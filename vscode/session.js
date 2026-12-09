@@ -1,0 +1,151 @@
+// One conversation with the orchestrator: each message is a headless dsh turn
+// resuming the same session. No vscode dependency, so it is testable alone.
+const { spawn } = require('child_process')
+const fs = require('fs')
+const os = require('os')
+const path = require('path')
+
+class Session {
+  constructor(root, cwd, state, onChange) {
+    this.root = root
+    this.cwd = cwd
+    this.onChange = onChange
+    this.state = state ?? { sessionId: null, messages: [], requests: [], tokens: { in: 0, out: 0 } }
+    for (const r of this.state.requests) for (const a of r.agents) if (a.status === 'en cours' || a.status === 'demandé') a.status = 'interrompu'
+    this.child = null
+  }
+
+  // After a conversation is resumed from the history its teams are gone, but their wikis remain on disk:
+  // tell the orchestrator once, so that it can start a new team that inherits them.
+  resumeNote() {
+    if (!this.state.resumed) return ''
+    const known = new Map()
+    for (const r of this.state.requests) for (const id of r.threads ?? []) {
+      if (fs.existsSync(path.join(this.cwd, '.forum', 'wiki', `${id}.md`))) known.set(id, r.squad ?? known.get(id))
+    }
+    if (!known.size) return ''
+    return `[Conversation resumed from the history. The earlier teams no longer exist: their members are gone. Their wikis remain: ${[...known].map(([id, squad]) => `${id}${squad ? ` (team ${squad})` : ''}`).join(', ')}. To continue that work, create a NEW team with forum_team and from_thread=<that thread>: it inherits the wiki (status, decisions, dead ends, interfaces), so the new members start informed. Read a wiki with forum_wiki_read first if you need to judge what is left to do.]\n\n`
+  }
+
+  get busy() { return this.child !== null }
+
+  send(text, writable = []) {
+    if (this.busy || !text.trim()) return
+    const config = require(path.join(this.root, 'lib', 'config.js'))
+    config.generate()
+    const events = path.join(os.tmpdir(), `harness-events-${process.pid}-${Date.now()}.jsonl`)
+    fs.writeFileSync(events, '', { mode: 0o600 })
+    const request = { title: text.slice(0, 120), at: Date.now(), agents: [], threads: [] }
+    this.state.requests.push(request)
+    this.state.messages.push({ who: 'user', text })
+    const patch = name => ['--patch', path.join(this.root, 'dsh', name)]
+    const args = ['--profile', 'agents-cli', ...patch('agents.patch.yml'), ...patch('orchestrator.patch.yml'), ...patch('orchestrator.model.yml'),
+      '--json', ...(this.state.sessionId ? ['--session-id', this.state.sessionId] : []), '-']
+    const profile = path.join(process.env.DSH_HOME || path.join(os.homedir(), '.dsh'), 'profiles', 'agents-cli')
+    // detached: own process group, so that stop() also ends the workers.
+    const child = spawn(path.join(this.root, 'node_modules', '.bin', 'dsh'), args, {
+      cwd: this.cwd, detached: true,
+      env: { ...process.env, HARNESS_ROOT: this.root, DSH_PROFILE_DIR: profile, HARNESS_EVENTS: events, HARNESS_LOCAL_KEY: 'local', HARNESS_WRITABLE: writable.join(':') },
+    })
+    this.child = child
+    let buffer = ''
+    let errors = ''
+    let read = 0
+    const pollAgents = () => {
+      const lines = fs.readFileSync(events, 'utf8').split('\n').filter(Boolean)
+      for (; read < lines.length; read++) this.agentEvent(request, JSON.parse(lines[read]))
+    }
+    const timer = setInterval(() => { try { pollAgents(); this.onChange() } catch {} }, 1000)
+    child.stdout.setEncoding('utf8').on('data', data => {
+      const lines = (buffer + data).split('\n')
+      buffer = lines.pop()
+      for (const line of lines) {
+        try { this.dshEvent(request, JSON.parse(line)) } catch {}
+      }
+      this.onChange()
+    })
+    child.stderr.setEncoding('utf8').on('data', d => { errors = (errors + d).slice(-2000) })
+    const finish = code => {
+      if (this.child !== child) return
+      clearInterval(timer)
+      try { pollAgents() } catch {}
+      fs.rmSync(events, { force: true })
+      for (const a of request.agents) if (a.status === 'en cours' || a.status === 'demandé') a.status = 'interrompu'
+      if (code !== 0) this.state.messages.push({ who: 'error', text: child.stopped ? 'Arrêté.' : `dsh a échoué (${code}). ${errors.trim()}` })
+      this.child = null
+      this.onChange()
+    }
+    child.on('error', e => { errors = e.message; finish(-1) })
+    child.on('close', finish)
+    child.stdin.on('error', () => {})
+    child.stdin.end(this.resumeNote() + text)
+    this.state.resumed = false
+    this.onChange()
+  }
+
+  dshEvent(request, e) {
+    if (e.type === 'session') this.state.sessionId = e.sessionId
+    if (e.type === 'text' && e.text.trim()) this.state.messages.push({ who: 'orchestrator', text: e.text })
+    if (e.type === 'status' && e.usage) {
+      this.state.tokens.in += e.usage.inputTokens || 0
+      this.state.tokens.out += e.usage.outputTokens || 0
+      request.tokens ??= { in: 0, out: 0 }
+      request.tokens.in += e.usage.inputTokens || 0
+      request.tokens.out += e.usage.outputTokens || 0
+    }
+    if (e.type === 'tool_call') {
+      if (e.tool === 'mcp__forum__forum_team') {
+        request.team = (e.input.members || []).map(m => ({ agent: m.agent, grade: m.grade, duty: m.tasks }))
+      }
+      if (e.tool.startsWith('agent_')) {
+        const id = e.tool.slice(6).replace(/_/g, '-')
+        // Copies of an agent are told apart by the "You are <name> (<id>)" of their task.
+        const name = new RegExp(`You are ([^()\\n"\\\\]{1,40}) \\(${id}\\)`).exec(JSON.stringify(e.input))?.[1].trim()
+        const member = request.team?.find(m => m.agent === id && m.name === name) ?? request.team?.find(m => m.agent === id)
+        request.agents.push({ id, name, grade: member?.grade, duty: member?.duty, callId: e.callId, task: e.input.description || '', status: 'demandé' })
+      }
+      if (e.tool.startsWith('mcp__forum__') && e.input.thread && !request.threads.includes(e.input.thread)) request.threads.push(e.input.thread)
+    }
+    if (e.type === 'tool_result') {
+      const agent = request.agents.find(a => a.callId === e.callId)
+      if (agent && e.status !== 'completed') agent.status = 'refusé'
+      const opened = /^opened thread (\S+)/.exec(String(e.result))
+      if (opened) request.threads.push(opened[1])
+      const updated = /^updated thread ([a-z0-9-]+)/.exec(String(e.result))
+      if (updated) request.threads.push(updated[1])
+      const squad = /\nteam: (.+)/.exec(String(e.result))
+      if (squad) Object.assign(request, { squad: squad[1].trim(), squadThread: (opened || updated)?.[1] })
+      const names = /\nnames: (.+)/.exec(String(e.result))
+      if (names) {
+        // "agent=Name" pairs, in the order of the members.
+        const pairs = names[1].trim().split(', ').map(p => p.split('='))
+        pairs.forEach(([, name], i) => { if (request.team?.[i]) request.team[i].name = name })
+      }
+    }
+  }
+
+  agentEvent(request, e) {
+    if (e.event === 'usage') {
+      // Running totals, one per process or local run: replaced, never added twice.
+      let mine = request.agents.filter(a => (e.runId ? a.runId === e.runId : a.id === e.agent))
+      if (e.instance && mine.some(a => a.name === e.instance)) mine = mine.filter(a => a.name === e.instance)
+      const agent = mine.find(a => a.usage?.[e.key]) ?? mine.findLast(a => a.status === 'en cours') ?? mine.at(-1)
+      if (agent) (agent.usage ??= {})[e.key] = { in: e.in, cached: e.cached, out: e.out }
+    } else if (e.event === 'start') {
+      // spawn-backed (local) agents report "spawn": match them with any pending one.
+      const agent = request.agents.find(a => !a.runId && a.status === 'demandé' && (a.id === e.provider || e.provider === 'spawn'))
+      if (agent) Object.assign(agent, { runId: e.runId, status: 'en cours', started: e.at })
+    } else {
+      const agent = request.agents.find(a => a.runId === e.runId)
+      if (agent) Object.assign(agent, { status: e.stopReason === 'completed' ? 'terminé' : e.stopReason, ended: e.at })
+    }
+  }
+
+  stop() {
+    if (!this.child) return
+    this.child.stopped = true
+    try { process.kill(-this.child.pid, 'SIGTERM') } catch {}
+  }
+}
+
+module.exports = { Session }

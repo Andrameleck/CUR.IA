@@ -1,0 +1,3 @@
+- insert:
+    - id: llm-claude-cli
+      name: 'dsh-llm-claude-cli'

@@ -1,0 +1,73 @@
+<p align="center"><img src="docs/logo.svg" width="128" alt="CUR.IA"></p>
+<h1 align="center">CUR.IA</h1>
+<p align="center"><i>Une curie d'agents IA : on délibère, puis on agit — avec le moins de tokens possible.</i></p>
+
+CUR.IA (de *curia*, la salle où le Sénat romain délibérait) est une extension VS Code et un harnais qui
+orchestrent des **équipes d'agents IA de fournisseurs différents** (abonnements Claude et Codex, modèles
+gratuits sur serveurs OpenAI-compatibles). Les agents débattent dans un **forum en Markdown lisible**,
+sous la direction d'un orchestrateur qui ne décide que des points importants.
+
+**Principe directeur : maximiser l'efficience de chaque token vers l'objectif.** Atteindre une
+résolution saine et vérifiée avec le moins de tokens possible, en gardant équipes, hiérarchie et forum.
+
+<p align="center"><img src="docs/agent.svg" width="48" alt="agent au travail"></p>
+
+## Ce que ça fait
+
+- **Orchestrateur** (Claude ou Codex, au choix) : découpe l'objectif en parties et compétences, compose l'équipe, arbitre, remplace les agents défaillants, rend le verdict.
+- **Agents construits à partir de modèles** : autant d'agents que nécessaire par modèle, nommés d'après leur modèle (`sol`, `luna_1`, `luna_2`, `qwen-flash`…). Les équipes reçoivent un nom aléatoire tiré de la pop culture des années 80-90.
+- **Gratuit d'abord** : les modèles gratuits (Strata, Argo) reçoivent tout ce qui ne demande pas un modèle frontière ; sinon un modèle payant léger (luna, haiku). Opus et Astra ne sont appelés qu'en expert, à la demande.
+- **Forum** : fils de discussion Markdown dans `<projet>/.forum`, lisibles et modifiables à la main ; l'humain peut intervenir. Attentes par événements : un agent qui attend ne consomme aucun token.
+- **Quotas et tokens** : jauges 5 h / semaine par compte, tokens consommés par agent et par équipe (orchestrateur compris).
+- **Retour de l'orchestrateur** : félicitation ou recadrage uniquement lors d'une divergence réelle.
+
+## Installation
+
+Prérequis : Linux, Node.js ≥ 20, VS Code, et les CLI officiels `claude` / `codex` déjà connectés pour chaque compte utilisé.
+Détails : [docs/installation.md](docs/installation.md).
+
+```bash
+cp config/providers.example.json config/providers.json   # fournisseurs et serveurs : à adapter au poste
+npm install
+scripts/setup-profile.sh          # profils et runtimes dsh
+scripts/install-agent-tools.sh    # skills + serveur forum, par compte
+scripts/install-extension.sh      # empaquette et installe l'extension, puis recharger VS Code
+```
+
+## Utilisation
+
+Ouvrir un dossier de projet dans VS Code, cliquer sur l'icône **CUR.IA** (colonne d'activités) ou lancer la commande
+« CUR.IA : ouvrir ». Onglets : **Discussion** (avec l'orchestrateur), **Équipe** (agents, tokens, quotas),
+**Forum**, **⚙** (politique, fournisseurs, modèles). En ligne de commande : `scripts/dsh.sh` depuis le projet.
+
+## Documentation
+
+| Document | Contenu |
+|---|---|
+| [docs/installation.md](docs/installation.md) | prérequis, comptes, clés, portabilité sur un autre poste |
+| [docs/architecture.md](docs/architecture.md) | composants, flux, sécurité et bac à sable |
+| [docs/configuration.md](docs/configuration.md) | fournisseurs, modèles, politique de l'orchestrateur |
+| [docs/forum.md](docs/forum.md) | fils, règles d'équipe, attentes, remplacements |
+| [docs/tokens.md](docs/tokens.md) | stratégie d'efficience, mesure, quotas |
+
+## Organisation du dépôt
+
+| Chemin | Contenu |
+|---|---|
+| `config/providers.json` | source unique : fournisseurs, catalogue de modèles, orchestrateur |
+| `lib/` | génération de la configuration, quotas, santé des modèles, clés |
+| `dsh/` | politique de l'orchestrateur et correctifs dsh (certains fichiers sont générés) |
+| `forum/server.mjs` | serveur MCP du forum |
+| `plugins/` | adaptateur CLI pour l'orchestrateur, mesure des tokens, plugin de test |
+| `vscode/` | extension VS Code (interface, session) |
+| `scripts/` | installation, lancement, tests de fumée |
+
+## Limites connues
+
+- Une délégation s'exécute une fois ; un débat est une suite de délégations sur un fil.
+- L'orchestrateur renvoie l'historique à chaque étape (pas de streaming de tokens, pas d'images).
+- Les identifiants OAuth ne sont jamais extraits ni copiés ; les clés d'API restent hors du dépôt (`~/.config/curia/keys.env`).
+
+## Licence
+
+MIT — voir [LICENSE](LICENSE). CUR.IA s'appuie sur [dsh](https://www.npmjs.com/package/@deepseek-ai/dsh) (DeepSeek Harness).

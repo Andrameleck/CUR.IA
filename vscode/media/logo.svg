@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="256" height="256" role="img" aria-label="CUR.IA">
+  <rect width="128" height="128" rx="28" fill="#1d1814"/>
+  <rect x="3" y="3" width="122" height="122" rx="25" fill="none" stroke="#c9a24b" stroke-opacity=".45" stroke-width="1.5"/>
+  <polygon points="15,52 64,21 113,52" fill="#2b2118" stroke="#c9a24b" stroke-width="3.5" stroke-linejoin="round"/>
+  <g transform="translate(64 41)" fill="#efe6d2">
+    <g id="p"><ellipse cy="-8.5" rx="2.6" ry="5.2"/></g>
+    <use href="#p" transform="rotate(45)"/><use href="#p" transform="rotate(90)"/><use href="#p" transform="rotate(135)"/>
+    <use href="#p" transform="rotate(180)"/><use href="#p" transform="rotate(225)"/><use href="#p" transform="rotate(270)"/><use href="#p" transform="rotate(315)"/>
+    <circle r="3.4" fill="#c9a24b"/>
+  </g>
+  <rect x="15" y="54" width="98" height="7" fill="#c9a24b"/>
+  <g fill="#efe6d2">
+    <rect x="23" y="63" width="13" height="30"/><rect x="46" y="63" width="13" height="30"/>
+    <rect x="69" y="63" width="13" height="30"/><rect x="92" y="63" width="13" height="30"/>
+  </g>
+  <g fill="#c9a24b">
+    <rect x="21" y="61" width="17" height="3"/><rect x="44" y="61" width="17" height="3"/><rect x="67" y="61" width="17" height="3"/><rect x="90" y="61" width="17" height="3"/>
+    <rect x="21" y="92" width="17" height="3"/><rect x="44" y="92" width="17" height="3"/><rect x="67" y="92" width="17" height="3"/><rect x="90" y="92" width="17" height="3"/>
+    <rect x="14" y="97" width="100" height="5"/><rect x="9" y="103" width="110" height="6"/>
+  </g>
+</svg>

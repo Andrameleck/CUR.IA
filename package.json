@@ -1,0 +1,22 @@
+{
+  "name": "curia",
+  "version": "0.1.0",
+  "description": "CUR.IA — orchestrated multi-agent teams across providers, with a readable forum",
+  "scripts": {
+    "config": "node lib/config.js",
+    "smoke": "bash scripts/smoke-test.sh"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [],
+  "author": "Andrameleck",
+  "license": "MIT",
+  "private": true,
+  "dependencies": {
+    "@deepseek-ai/dsh": "^0.2.2-rc.5"
+  },
+  "devDependencies": {
+    "pnpm": "^12.26.0"
+  }
+}

@@ -1,0 +1,29 @@
+.cco/
+.claude/
+CLAUDE.md
+config/health.json
+config/quotas.json
+config/providers.json
+dsh/orchestrator.md
+dsh/*.generated.md
+dsh/orchestrator.model.yml
+.forum/
+.forum/tmp/
+node_modules/
+.orchestrator/
+upstream/
+vendor/
+vscode/root.txt
+*.vsix
+dsh/agents.patch.yml
+
+# Démos et sorties de mission : elles vivent hors dépôt (curia-demos/).
+# Une mission qui écrit dans le dépôt le fait dans demos/<nom>/, jamais à la racine.
+demos/
+coeur-de-jade/
+convertisseur-temperatures/
+gestionnaire_depenses/
+potager-galactique/
+textstats/
+unit-converter/
+/*.zip

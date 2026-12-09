@@ -1,0 +1,248 @@
+const vscode = require('vscode')
+const { execFile } = require('child_process')
+const crypto = require('crypto')
+const fs = require('fs')
+const path = require('path')
+const { Session } = require('./session')
+
+function activate(context) {
+  const views = new Set()
+  let session
+  let panel
+  let quotas = null
+  let loadingQuotas = false
+
+  const root = () => vscode.workspace.getConfiguration('curia').get('root') || context.globalState.get('root') || defaultRoot()
+  const defaultRoot = () => { try { return fs.readFileSync(path.join(__dirname, 'root.txt'), 'utf8').trim() } catch { return '' } }
+  const lib = name => require(path.join(root(), 'lib', name))
+  const folder = () => vscode.workspace.workspaceFolders?.[0]?.uri.fsPath
+  const post = message => { for (const v of views) v.postMessage(message) }
+  const fail = error => vscode.window.showErrorMessage(`CUR.IA : ${error.message}`)
+
+  const getSession = () => {
+    if (!session && folder()) {
+      session = new Session(root(), folder(), context.workspaceState.get('session'), () => {
+        context.workspaceState.update('session', session.state)
+        push()
+      })
+    }
+    return session
+  }
+
+  // Past conversations: archived on "new conversation", resumable from the History tab.
+  const history = () => context.workspaceState.get('history', [])
+  const spentIn = st => st.requests.reduce((t, r) => t + (r.tokens ? r.tokens.in + r.tokens.out : 0) + r.agents.reduce((n, a) => n + Object.values(a.usage ?? {}).reduce((m, u) => m + u.in + u.out, 0), 0), 0)
+  const archiveOf = st => ({ at: st.requests[0]?.at ?? Date.now(), title: (st.messages.find(m => m.who === 'user')?.text ?? 'Sans titre').slice(0, 100),
+    squads: [...new Set(st.requests.map(r => r.squad).filter(Boolean))], missions: st.requests.length, tokens: spentIn(st), state: st })
+  const archiveCurrent = () => session?.state?.messages?.length ? context.workspaceState.update('history', [archiveOf(session.state), ...history()].slice(0, 40)) : Promise.resolve()
+
+  function threads() {
+    const dir = path.join(folder() ?? '', '.forum')
+    try {
+      return fs.readdirSync(dir).filter(f => f.endsWith('.md')).sort().reverse().map(f => ({ id: f.slice(0, -3), text: fs.readFileSync(path.join(dir, f), 'utf8'), wiki: (() => { try { return fs.readFileSync(path.join(dir, 'wiki', f), 'utf8') } catch { return '' } })() }))
+    } catch { return [] }
+  }
+
+  function push() {
+    let config = null
+    let policy = ''
+    try { config = lib('config.js').load(); policy = lib('config.js').policy() } catch (error) { fail(error) }
+    const s = getSession()
+    post({ type: 'state', health: lib('health.js').read(), history: history().map(({ state, ...meta }) => meta), folder: folder() ?? null, busy: s?.busy ?? false, session: s?.state ?? null, threads: threads(), config, policy, quotas, loadingQuotas })
+  }
+
+  // Local agents are offered to the orchestrator only if they answer.
+  async function checkLocal(force) {
+    try {
+      await lib('health.js').check(lib('config.js').load().agents, { force })
+    } catch (error) { fail(error) }
+    push()
+  }
+
+  async function refreshQuotas() {
+    if (loadingQuotas) return
+    loadingQuotas = true
+    push()
+    try {
+      quotas = { at: Date.now(), list: await lib('quota.js').quotas(lib('config.js').load().providers) }
+      lib('config.js').saveQuotas(quotas)
+    } catch (error) { fail(error) }
+    loadingQuotas = false
+    push()
+  }
+
+  // Folders outside the project that the human allowed the agents to write in.
+  const once = new Set() // this conversation only
+  const always = () => context.workspaceState.get('writable', [])
+  const inside = (dir, parent) => dir === parent || dir.startsWith(parent + path.sep)
+  const SYSTEM = ['/usr', '/etc', '/bin', '/sbin', '/lib', '/lib64', '/proc', '/dev', '/sys', '/tmp', '/var', '/opt', '/boot', '/run']
+  const real = p => { try { return fs.realpathSync(p) } catch { return null } }
+
+  // Absolute paths written in the message that lie outside the project.
+  function outsideFolders(text) {
+    const here = real(folder() ?? '') ?? ''
+    const found = new Set()
+    for (const m of text.matchAll(/(?:^|[\s"'`(])((?:~|\/)[^\s"'`)<>,;:]*)/g)) {
+      let p = m[1].replace(/^~(?=\/|$)/, require('os').homedir()).replace(/[.!?]+$/, '')
+      if (!path.isAbsolute(p) || p.length < 3) continue
+      if (!fs.existsSync(p) && /\.[A-Za-z0-9]{1,8}$/.test(path.basename(p))) p = path.dirname(p) // a file to create
+      let resolved = real(p) ?? path.resolve(p)
+      if (!fs.existsSync(resolved)) {
+        // Not there yet: the existing project that contains it, else just the new folder.
+        let top = resolved
+        for (let up = path.dirname(top); !fs.existsSync(up); up = path.dirname(up)) top = up
+        const parent = path.dirname(top)
+        const project = ['.git', 'package.json', 'CLAUDE.md', '.claude'].some(f => fs.existsSync(path.join(parent, f)))
+        resolved = project ? (real(parent) ?? parent) : top
+      }
+      if (SYSTEM.some(s => inside(resolved, s)) || inside(resolved, here) || resolved === path.parse(resolved).root) continue
+      if (resolved === require('os').homedir()) continue // never the whole home
+      found.add(resolved)
+    }
+    return [...found]
+  }
+
+  async function allowFolders(text) {
+    const known = [...once, ...always()]
+    const asked = outsideFolders(text).filter(d => !known.some(k => inside(d, k)))
+    for (const dir of asked) {
+      const exists = fs.existsSync(dir)
+      const choice = await vscode.window.showWarningMessage(`Autoriser les agents à écrire dans ${dir} ?`,
+        { modal: true, detail: `Ce dossier est hors du projet ouvert${exists ? '' : ' et n’existe pas : il sera créé'}. Les agents Claude, Codex et Argo pourront y créer, modifier et supprimer des fichiers. Sans autorisation, ils sont bloqués en « lecture seule ».` },
+        'Cette conversation', 'Toujours pour ce projet')
+      if (!choice) return false
+      if (!exists) fs.mkdirSync(dir, { recursive: true })
+      if (choice === 'Toujours pour ce projet') await context.workspaceState.update('writable', [...always(), dir])
+      else once.add(dir)
+    }
+    return true
+  }
+
+  const handlers = {
+    ready: () => {
+      push()
+      if (!quotas) refreshQuotas() // tells which accounts are connected
+      checkLocal(false)
+    },
+    orchestrator: m => {
+      if (session?.busy) return
+      const config = lib('config.js').load()
+      config.orchestrator = { agent: m.agent, effort: m.effort }
+      lib('config.js').save(config)
+      push()
+    },
+    send: async m => {
+      if (!folder()) return fail(new Error('ouvre d’abord un dossier de projet'))
+      if (!vscode.workspace.isTrusted) return fail(new Error('le dossier doit être approuvé (Workspace Trust)'))
+      if (!await allowFolders(m.text)) { post({ type: 'restore', text: m.text }); return vscode.window.showInformationMessage('CUR.IA : message non envoyé (dossier non autorisé).') }
+      getSession().send(m.text, [...new Set([...once, ...always()].map(real).filter(Boolean))])
+    },
+    stop: () => session?.stop(),
+    reset: async () => {
+      if (session?.busy) return
+      await archiveCurrent()
+      session = undefined
+      once.clear()
+      context.workspaceState.update('session', undefined).then(push)
+    },
+    historyView: m => { const h = history()[m.index]; if (h) post({ type: 'historyView', index: m.index, state: h.state }) },
+    historyResume: async m => {
+      if (session?.busy) return
+      const list = history(), h = list[m.index]
+      if (!h) return
+      await archiveCurrent()
+      const rest = history().filter(x => x.at !== h.at || x.title !== h.title)
+      await context.workspaceState.update('history', rest)
+      session = undefined
+      once.clear()
+      await context.workspaceState.update('session', { ...h.state, resumed: true })
+      push()
+    },
+    historyDelete: async m => { await context.workspaceState.update('history', history().filter((_, i) => i !== m.index)); push() },
+    quotas: () => { refreshQuotas(); checkLocal(true) },
+    save: m => {
+      lib('config.js').save(m.config)
+      quotas = null
+      checkLocal(false)
+      vscode.window.showInformationMessage('CUR.IA : configuration enregistrée.')
+      push()
+    },
+    savePolicy: m => {
+      lib('config.js').savePolicy(m.text)
+      vscode.window.showInformationMessage('CUR.IA : politique enregistrée, appliquée au prochain message.')
+      push()
+    },
+    defaultPolicy: () => post({ type: 'policy', text: lib('config.js').defaultPolicy() }),
+    models: async m => {
+      let reply
+      try { reply = await lib('models.js').listModels(m.address, m.apiKeyEnv) } catch (error) { reply = { error: error.message } }
+      post({ type: 'models', address: m.address, ...reply })
+    },
+    install: () => {
+      const terminal = vscode.window.createTerminal('CUR.IA : skills + forum')
+      terminal.show()
+      terminal.sendText(`'${path.join(root(), 'scripts', 'install-agent-tools.sh').replace(/'/g, "'\\''")}'`)
+    },
+    login: m => {
+      const agent = lib('config.js').load().providers.find(a => a.id === m.id)
+      if (!agent || agent.type === 'openai') return
+      const dir = lib('config.js').expand(agent.configDir)
+      fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
+      const env = agent.type === 'claude' ? { CLAUDE_CONFIG_DIR: dir } : { CODEX_HOME: dir }
+      const terminal = vscode.window.createTerminal({ name: `Connexion ${agent.id}`, env })
+      terminal.show()
+      terminal.sendText(agent.type === 'claude' ? 'claude auth login' : 'codex login')
+    },
+    // Posted through the forum server itself: same format, lock and limits.
+    forumPost: m => {
+      if (!folder() || !/^[a-z0-9-]+$/.test(m.id)) return
+      const child = execFile('node', [path.join(root(), 'forum', 'server.mjs')], { env: { ...process.env, FORUM_AGENT: 'humain', FORUM_DIR: path.join(folder(), '.forum') }, timeout: 20000 }, (error, out) => {
+        let result
+        try { result = JSON.parse(out).result } catch {}
+        if (error || !result || result.isError) fail(new Error(result?.content[0].text ?? error?.message ?? 'message non envoyé'))
+        else post({ type: 'forumPosted' })
+        push()
+      })
+      child.stdin.end(`${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'forum_post', arguments: { thread: m.id, type: 'info', message: m.text } } })}\n`)
+    },
+    openThread: m => {
+      if (!/^[a-z0-9-]+$/.test(m.id) || !folder()) return
+      vscode.window.showTextDocument(vscode.Uri.file(path.join(folder(), '.forum', `${m.id}.md`)))
+    },
+  }
+
+  function attach(webview) {
+    webview.options = { enableScripts: true, localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, 'media')] }
+    const uri = f => webview.asWebviewUri(vscode.Uri.joinPath(context.extensionUri, 'media', f))
+    const nonce = crypto.randomBytes(16).toString('base64')
+    webview.html = fs.readFileSync(path.join(__dirname, 'media', 'index.html'), 'utf8')
+      .replace(/\{csp\}/g, webview.cspSource).replace(/\{nonce\}/g, nonce)
+      .replace('{css}', uri('main.css')).replace('{js}', uri('main.js'))
+    webview.onDidReceiveMessage(async m => {
+      try { await handlers[m.type]?.(m) } catch (error) { fail(error) }
+    })
+    views.add(webview)
+  }
+
+  context.subscriptions.push(
+    vscode.window.registerWebviewViewProvider('curia.view', {
+      resolveWebviewView(view) {
+        attach(view.webview)
+        view.onDidDispose(() => views.delete(view.webview))
+      },
+    }, { webviewOptions: { retainContextWhenHidden: true } }),
+    vscode.commands.registerCommand('curia.open', () => {
+      if (panel) return panel.reveal()
+      panel = vscode.window.createWebviewPanel('curia', 'CUR.IA', vscode.ViewColumn.One, { retainContextWhenHidden: true })
+      const webview = panel.webview
+      attach(webview)
+      panel.onDidDispose(() => { views.delete(webview); panel = undefined })
+    }),
+    { dispose: () => session?.stop() },
+  )
+
+  const watcher = vscode.workspace.createFileSystemWatcher('**/.forum/*.md')
+  context.subscriptions.push(watcher, watcher.onDidCreate(push), watcher.onDidChange(push), watcher.onDidDelete(push))
+}
+
+module.exports = { activate, deactivate() {} }

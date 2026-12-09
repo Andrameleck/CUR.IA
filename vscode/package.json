@@ -1,0 +1,23 @@
+{
+  "name": "curia",
+  "displayName": "CUR.IA",
+  "description": "CUR.IA — a curia of AI agents: orchestrator chat, team, token quotas and a readable forum",
+  "icon": "media/logo.png",
+  "categories": ["AI", "Other"],
+  "version": "0.1.0",
+  "publisher": "local",
+  "private": true,
+  "license": "MIT",
+  "repository": { "type": "git", "url": "local" },
+  "engines": { "vscode": "^1.85.0" },
+  "main": "extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "commands": [{ "command": "curia.open", "title": "CUR.IA : ouvrir", "icon": "$(organization)" }],
+    "viewsContainers": { "activitybar": [{ "id": "curia", "title": "CUR.IA", "icon": "media/icon.svg" }] },
+    "views": { "curia": [{ "type": "webview", "id": "curia.view", "name": "Orchestrateur" }] },
+    "configuration": { "title": "CUR.IA", "properties": {
+      "curia.root": { "type": "string", "default": "", "scope": "machine", "description": "Chemin du dépôt CUR.IA (dossier qui contient scripts/dsh.sh)" }
+    } }
+  }
+}

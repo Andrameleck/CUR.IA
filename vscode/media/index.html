@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src {csp}; font-src {csp}; script-src 'nonce-{nonce}';">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="{css}">
+</head>
+<body>
+<header class="brand">
+  <svg class="mark" viewBox="0 0 128 128" aria-hidden="true"><polygon points="15,52 64,21 113,52" fill="none" stroke="currentColor" stroke-width="8" stroke-linejoin="round"/><rect x="15" y="56" width="98" height="8" fill="currentColor"/><g fill="currentColor"><rect x="23" y="68" width="14" height="30"/><rect x="46" y="68" width="14" height="30"/><rect x="69" y="68" width="14" height="30"/><rect x="92" y="68" width="14" height="30"/><rect x="9" y="102" width="110" height="10"/></g></svg>
+  <span class="word">CUR<i>·</i>IA</span><span class="tag">délibérer · agir</span>
+</header>
+<svg class="meander" width="100%" height="8" aria-hidden="true"><defs><pattern id="mea" width="12" height="8" patternUnits="userSpaceOnUse"><path d="M0 7.5H12M0.5 7.5V0.5H9.5V5.5H3.5V3H6.5" fill="none" stroke="currentColor" stroke-width="1"/></pattern></defs><rect width="100%" height="8" fill="url(#mea)"/></svg>
+<nav>
+  <button data-tab="chat" class="on">Discussion</button>
+  <button data-tab="team">Équipe</button>
+  <button data-tab="forum">Forum</button>
+  <button data-tab="settings" class="gear" title="Paramètres"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z"/><path d="M10.3 2.8h3.4l.5 2.4 1.7.7 2-1.4 2.4 2.4-1.4 2 .7 1.7 2.4.5v3.4l-2.4.5-.7 1.7 1.4 2-2.4 2.4-2-1.4-1.7.7-.5 2.4h-3.4l-.5-2.4-1.7-.7-2 1.4-2.4-2.4 1.4-2-.7-1.7-2.4-.5v-3.4l2.4-.5.7-1.7-1.4-2 2.4-2.4 2 1.4 1.7-.7z"/></svg></button>
+</nav>
+<main>
+<section id="chat" class="on">
+  <div class="chatbar"><span id="chatTitle" class="dim"></span><span class="grow"></span>
+    <button id="histBtn" class="ghost" title="Historique des travaux"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5M12 7.5V12l3 2"/></svg></button>
+    <button id="reset" class="ghost" title="Nouvelle conversation"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  </div>
+  <div id="historyPanel" hidden>
+    <div id="historyList"></div>
+    <div id="historyDetail" hidden>
+      <div class="row"><button id="historyBack" class="ghost">← Historique</button><span class="grow"></span><button id="historyResume" class="alt">Reprendre cette conversation</button></div>
+      <div id="historyBody"></div>
+    </div>
+  </div>
+  <div id="messages" class="scroll"></div>
+  <div id="working" hidden><svg class="rosette" viewBox="0 0 64 64" aria-hidden="true"><g class="spin"><ellipse class="p" cx="32" cy="14" rx="4.6" ry="10" style="animation-delay:0.0s"/><ellipse class="p" cx="32" cy="14" rx="4.6" ry="10" transform="rotate(45 32 32)" style="animation-delay:0.2s"/><ellipse class="p" cx="32" cy="14" rx="4.6" ry="10" transform="rotate(90 32 32)" style="animation-delay:0.4s"/><ellipse class="p" cx="32" cy="14" rx="4.6" ry="10" transform="rotate(135 32 32)" style="animation-delay:0.6s"/><ellipse class="p" cx="32" cy="14" rx="4.6" ry="10" transform="rotate(180 32 32)" style="animation-delay:0.8s"/><ellipse class="p" cx="32" cy="14" rx="4.6" ry="10" transform="rotate(225 32 32)" style="animation-delay:1.0s"/><ellipse class="p" cx="32" cy="14" rx="4.6" ry="10" transform="rotate(270 32 32)" style="animation-delay:1.2s"/><ellipse class="p" cx="32" cy="14" rx="4.6" ry="10" transform="rotate(315 32 32)" style="animation-delay:1.4s"/></g><circle class="c" cx="32" cy="32" r="5"/></svg><span id="workingText"></span></div>
+  <div class="composer">
+    <textarea id="input" rows="1" placeholder="Message à l’orchestrateur"></textarea>
+    <div class="bar">
+      <select id="model" title="Modèle de l’orchestrateur"></select>
+      <select id="effort" title="Effort de raisonnement"><option>low</option><option>medium</option><option>high</option></select>
+      <span class="grow"></span>
+      <button id="stop" class="round" title="Arrêter">■</button>
+      <button id="send" class="round" title="Envoyer (Entrée)">↑</button>
+    </div>
+  </div>
+</section>
+<section id="team"><div class="scroll">
+  <div id="teams"></div>
+  <div class="head"><h3>Quotas</h3><span class="dim sub">5 h · semaine, % utilisé</span><span class="grow"></span><button id="refresh" class="ghost">Actualiser</button></div>
+  <div id="quotas"></div>
+  <p id="tokens" class="dim"></p>
+</div></section>
+<section id="forum">
+  <div id="threads" class="scroll"></div>
+  <div id="conversation" hidden>
+    <header><button id="back" class="ghost">←</button><div><b id="threadTitle"></b><div id="threadMembers" class="dim"></div></div><button id="wikiBtn" class="ghost" title="Wiki de l’équipe : mémoire partagée des agents" hidden>Wiki</button><button id="openFile" class="ghost" title="Ouvrir le fichier">⧉</button></header>
+    <div id="bubbles" class="scroll"></div>
+    <div class="composer">
+      <textarea id="reply" rows="1" maxlength="600" placeholder="Intervenir dans le fil"></textarea>
+      <div class="bar"><span class="grow"></span><button id="replySend" class="round" title="Envoyer (Entrée)">↑</button></div>
+    </div>
+  </div>
+</section>
+<section id="settings"><div class="scroll">
+  <h3>Politique de l’orchestrateur</h3>
+  <p class="dim">Texte lu par l’orchestrateur seul : routage, équipes, sobriété. La liste des agents est ajoutée automatiquement. <span id="policySize"></span></p>
+  <textarea id="policy" rows="14" spellcheck="false"></textarea>
+  <div class="row"><button id="policySave">Enregistrer la politique</button><button id="policyDefault" class="alt">Version par défaut</button></div>
+  <p id="orchestrator" class="dim"></p>
+  <h3>Fournisseurs</h3>
+  <p class="dim">Comptes et serveurs qui donnent accès aux modèles.</p>
+  <div id="providers"></div>
+  <div class="row"><button id="addProvider" class="alt">+ Fournisseur</button></div>
+  <h3>Modèles</h3>
+  <p class="dim">L’orchestrateur lit ces fiches pour créer ses agents, autant que nécessaire par modèle.</p>
+  <div id="models"></div>
+  <div class="row"><button id="addModel" class="alt">+ Modèle</button><button id="save">Enregistrer</button></div>
+  <p class="dim">Après l’ajout d’un compte : « Enregistrer », « Connexion », puis installer skills et forum.</p>
+  <button id="install" class="alt">Installer skills et forum sur les comptes</button>
+</div></section>
+</main>
+<div id="toasts" aria-live="polite"></div>
+<script nonce="{nonce}" src="{js}"></script>
+</body>
+</html>

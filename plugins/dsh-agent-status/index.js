@@ -1,0 +1,63 @@
+// Appends subagent start/end and token usage events to $HARNESS_EVENTS (JSON lines) for the UI.
+import { appendFileSync } from 'node:fs'
+import { identify, meter } from './meter.js'
+
+export const name = 'agent-status'
+// Token economy: Claude Code sends every tool description at each step. Workers
+// only get these (about 20,000 tokens less per step); MCP tools are unaffected.
+const CLAUDE_TOOLS = 'Read,Edit,Write,Bash,Glob,Grep,Skill,WebFetch,WebSearch'
+export const inject = ['subagents', 'subprocess']
+
+export function apply(ctx) {
+  const file = process.env.HARNESS_EVENTS
+  if (!file) return
+  const append = line => {
+    try {
+      appendFileSync(file, `${JSON.stringify(line)}\n`)
+    } catch (error) {
+      ctx.logger.warn('agent-status: %o', error)
+    }
+  }
+  const children = new Map() // child session id -> runId (in-process agents)
+  const write = (event, info) => append({ event, at: Date.now(), runId: info.runId, provider: info.provider, stopReason: info.stopReason })
+  ctx.on('subagent/start', info => { children.set(info.id, info.runId); write('start', info) })
+  ctx.on('subagent/end', info => write('end', info))
+
+  // Local agents run inside dsh: their usage is in their session log.
+  const totals = new Map()
+  ctx.on('session/event', (session, event) => {
+    const runId = children.get(session.id)
+    const u = event.data?.usage
+    if (!runId || !u || !/^assistant\/(message|attempt)$/.test(event.type)) return
+    const t = totals.get(runId) ?? { in: 0, cached: 0, out: 0 }
+    t.in += (u.inputTokens || 0) + (u.cacheReadTokens || 0) + (u.cacheWriteTokens || 0)
+    t.cached += u.cacheReadTokens || 0
+    t.out += u.outputTokens || 0
+    totals.set(runId, t)
+    append({ event: 'usage', runId, key: runId, ...t })
+  })
+
+  // Claude and Codex agents are CLI processes: read the counters from their output.
+  const service = ctx.subprocess
+  const spawn = service.spawn
+  let count = 0
+  service.spawn = function (spec) {
+    if (spec.env?.HARNESS_AGENT && spec.argv) {
+      // Folders the human allowed (HARNESS_WRITABLE, set by the extension).
+      const dirs = (process.env.HARNESS_WRITABLE || '').split(':').filter(Boolean)
+      if (spec.env.CLAUDE_CONFIG_DIR) spec = { ...spec, argv: [...spec.argv, '--tools', CLAUDE_TOOLS, ...dirs.flatMap(d => ['--add-dir', d])] }
+      else if (dirs.length) spec = { ...spec, argv: [...spec.argv, '-c', `sandbox_workspace_write.writable_roots=${JSON.stringify(dirs)}`] }
+    }
+    if (process.env.HARNESS_DEBUG_ARGV) append({ event: 'argv', argv: spec.argv })
+    const child = spawn.call(this, spec)
+    const agent = spec.env?.HARNESS_AGENT
+    if (agent && child.stdout) {
+      const key = `${process.pid}-${Date.now()}-${++count}`
+      let instance
+      identify(child.stdin, agent, found => { instance ??= found })
+      meter(child.stdout, usage => append({ event: 'usage', agent, instance, key, ...usage }))
+    }
+    return child
+  }
+  ctx.effect(() => () => { service.spawn = spawn })
+}

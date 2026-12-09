@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Agent au travail">
+  <style>
+    .spin { transform-origin: 32px 32px; animation: turn 9s linear infinite; }
+    .p { fill: #c9a24b; opacity: .22; animation: glow 1.6s ease-in-out infinite; }
+    .c { fill: #efe6d2; transform-origin: 32px 32px; animation: beat 1.6s ease-in-out infinite; }
+    @keyframes turn { to { transform: rotate(360deg); } }
+    @keyframes glow { 0%, 100% { opacity: .22; } 35% { opacity: 1; } }
+    @keyframes beat { 0%, 100% { transform: scale(.8); } 35% { transform: scale(1.15); } }
+  </style>
+  <g class="spin">
+    <ellipse class="p" cx="32" cy="14" rx="4.6" ry="10" style="animation-delay:0s"/>
+    <ellipse class="p" cx="32" cy="14" rx="4.6" ry="10" transform="rotate(45 32 32)" style="animation-delay:.2s"/>
+    <ellipse class="p" cx="32" cy="14" rx="4.6" ry="10" transform="rotate(90 32 32)" style="animation-delay:.4s"/>
+    <ellipse class="p" cx="32" cy="14" rx="4.6" ry="10" transform="rotate(135 32 32)" style="animation-delay:.6s"/>
+    <ellipse class="p" cx="32" cy="14" rx="4.6" ry="10" transform="rotate(180 32 32)" style="animation-delay:.8s"/>
+    <ellipse class="p" cx="32" cy="14" rx="4.6" ry="10" transform="rotate(225 32 32)" style="animation-delay:1s"/>
+    <ellipse class="p" cx="32" cy="14" rx="4.6" ry="10" transform="rotate(270 32 32)" style="animation-delay:1.2s"/>
+    <ellipse class="p" cx="32" cy="14" rx="4.6" ry="10" transform="rotate(315 32 32)" style="animation-delay:1.4s"/>
+  </g>
+  <circle class="c" cx="32" cy="32" r="5"/>
+</svg>
