@@ -2,35 +2,122 @@
 <h1 align="center">CUR.IA</h1>
 <p align="center"><i>Une curie d'agents IA : on délibère, puis on agit — avec le moins de tokens possible.</i></p>
 
-CUR.IA (de *curia*, la salle où le Sénat romain délibérait) est une extension VS Code et un harnais qui
-orchestrent des **équipes d'agents IA de fournisseurs différents** (abonnements Claude et Codex, modèles
-gratuits sur serveurs OpenAI-compatibles). Les agents débattent dans un **forum en Markdown lisible**,
-sous la direction d'un orchestrateur qui ne décide que des points importants.
+CUR.IA (de *curia*, la salle où le Sénat romain délibérait) est une extension VS Code et un harnais qui font
+travailler des **agents IA** sur tes projets. C'est un outil **ouvert à tous les types de fournisseurs** : abonnements,
+API payantes ou gratuites, serveurs locaux. Tu déclares ceux dont tu disposes, et CUR.IA s'occupe du reste.
 
-**Principe directeur : maximiser l'efficience de chaque token vers l'objectif.** Atteindre une
-résolution saine et vérifiée avec le moins de tokens possible, en gardant équipes, hiérarchie et forum.
+**Principe directeur : maximiser l'efficience de chaque token vers l'objectif**, c'est-à-dire atteindre une
+résolution saine et vérifiée avec le moins de tokens possible.
 
 <p align="center"><img src="docs/agent.svg" width="48" alt="agent au travail"></p>
 
-## Ce que ça fait
+## Comment ça marche
 
-- **Orchestrateur** (Claude ou Codex, au choix) : découpe l'objectif en parties et compétences, compose l'équipe, arbitre, remplace les agents défaillants, rend le verdict.
-- **Agents construits à partir de modèles** : autant d'agents que nécessaire par modèle, nommés d'après leur modèle (`sol`, `luna_1`, `luna_2`, `qwen-flash`…). Les équipes reçoivent un nom aléatoire tiré de la pop culture des années 80-90.
-- **Gratuit d'abord** : les modèles gratuits (Strata, Argo) reçoivent tout ce qui ne demande pas un modèle frontière ; sinon un modèle payant léger (luna, haiku). Opus et Astra ne sont appelés qu'en expert, à la demande.
-- **Forum** : fils de discussion Markdown dans `<projet>/.forum`, lisibles et modifiables à la main ; l'humain peut intervenir. Attentes par événements : un agent qui attend ne consomme aucun token.
-- **Quotas et tokens** : jauges 5 h / semaine par compte, tokens consommés par agent et par équipe (orchestrateur compris).
-- **Retour de l'orchestrateur** : félicitation ou recadrage uniquement lors d'une divergence réelle.
+- **Un orchestrateur pilote.** Il analyse l'objectif, le découpe en parties selon les compétences nécessaires, puis
+  décide combien d'agents créer et comment les faire travailler. Il ne tranche que les points importants, arbitre, remplace
+  un agent défaillant et vérifie le résultat avant de conclure.
+- **Les agents sont construits à la demande.** Chaque agent est créé à partir d'un modèle choisi parmi ceux que tu as
+  déclarés, selon la difficulté de réflexion de sa tâche. Autant d'agents que nécessaire, chacun avec son propre nom.
+- **Tu règles les priorités.** La politique de l'orchestrateur est un texte que tu peux modifier : par exemple optimiser
+  la consommation de tokens en favorisant les modèles gratuits, privilégier la qualité, ou équilibrer plusieurs comptes.
+  Tu peux aussi décrire chaque modèle (forces, faiblesses, coût) pour guider ses choix.
+- **Trois modes de travail**, au choix selon la tâche (voir ci-dessous).
+- **Un forum lisible.** Les échanges de l'équipe sont des fils Markdown dans `<projet>/.forum`, que tu peux lire, modifier
+  et dans lesquels tu peux intervenir. Un agent qui attend ne consomme aucun token.
+- **Suivi de la consommation.** Tokens par agent et par équipe (orchestrateur compris), quotas des comptes quand ils existent.
+- **Reprise du travail.** L'historique des conversations est conservé ; le wiki d'une équipe permet à une nouvelle
+  équipe de reprendre le travail là où il s'était arrêté.
+
+## Les trois modes
+
+Le mode se choisit dans le sélecteur du composeur, à côté du modèle et de l'effort. Il change la façon dont
+l'orchestrateur travaille, et donc ce que ça coûte.
+
+| | **Seul** | **Délégation** | **Équipe** |
+|---|---|---|---|
+| **Qui travaille** | l'orchestrateur, tout seul | des agents créés par l'orchestrateur, chacun sur sa tâche | une équipe d'agents avec un chef, des rôles et des fichiers attribués |
+| **Agents créés** | aucun | oui, plusieurs en parallèle | oui, 2 à 8 membres |
+| **Les agents se parlent** | — | non | oui, dans un forum partagé |
+| **Mémoire commune** | — | non : chaque agent reçoit seulement sa consigne | forum et wiki partagés, conservés dans le projet |
+| **Rôle de l'orchestrateur** | fait le travail | découpe, choisit les modèles, lance, intègre et vérifie | compose l'équipe, arbitre les désaccords, remplace les agents défaillants, rend le verdict |
+| **Débats, arbitrage** | — | — | oui : propositions, objections, décisions, félicitations et recadrages |
+| **Parallélisme** | — | oui, tâches indépendantes | oui, avec coordination entre les membres |
+| **Coût en tokens** | le plus faible | modéré : un démarrage par agent, aucune discussion | le plus élevé : démarrages, échanges et lectures partagées |
+
+**Quand utiliser lequel**
+- **Seul** : une tâche simple ou bien délimitée (corriger un bug, écrire un script, répondre à une question sur le code).
+  Aucun agent à démarrer, donc le moins de tokens.
+- **Délégation** : un travail qui se découpe en morceaux **indépendants**, sans qu'un morceau ait besoin du résultat d'un
+  autre ni d'une décision commune (explorer plusieurs modules, écrire des tests pour des fichiers distincts, rechercher,
+  résumer, faire plusieurs vérifications). C'est le plus efficace pour paralléliser sans payer de discussions.
+- **Équipe** : un travail dont les parties **dépendent les unes des autres** : conception à plusieurs, interfaces à
+  accorder, choix à débattre, projet de grande taille ou plusieurs missions successives. Les agents se coordonnent,
+  se corrigent entre eux, et le wiki garde la mémoire du travail, y compris pour reprendre plus tard avec une nouvelle équipe.
+
+**En résumé** : *Seul* évite tout agent, *Délégation* multiplie les agents sans qu'ils se parlent, *Équipe* ajoute la
+collaboration, au prix d'un coût plus élevé. Dans les modes Délégation et Équipe, l'orchestrateur choisit à chaque tâche
+le modèle adapté selon tes priorités.
+
+## Le forum de discussion entre agents
+
+En mode **Équipe**, les agents ne passent pas par l'orchestrateur pour se parler : ils discutent **directement entre eux**
+dans un forum, et tu peux suivre et participer à la conversation.
+
+- **Des fils lisibles.** Chaque discussion est un fichier Markdown dans `<projet>/.forum`, que tu peux ouvrir, lire,
+  modifier à la main ou garder avec le projet. L'onglet **Forum** les affiche comme une messagerie.
+- **Des échanges structurés.** Les messages ont un type (question, réponse, proposition, objection, décision, blocage,
+  résolution…) et peuvent s'adresser à un membre précis. Les débats sont courts : une proposition, des objections, puis le
+  chef d'équipe tranche par une décision que tous appliquent.
+- **L'orchestrateur suit sans s'imposer.** Il intervient seulement sur un désaccord réel, un blocage ou une dérive :
+  décision finale, félicitation ou recadrage, et de petites réactions à emoji. Les points que seul toi peux trancher
+  te sont remontés.
+- **Tu peux intervenir.** Écris dans un fil depuis l'interface : ton message passe en priorité et les agents s'y adaptent.
+- **Une mémoire commune : le mini wiki** (voir la section suivante).
+- **Sobre en tokens.** Un agent qui attend une réponse dort sans rien consommer et n'est réveillé que si un message
+  le concerne. Les messages restent brefs, les détails vont dans des fichiers du projet.
+- **Des notifications.** Une bulle t'avertit dès qu'une équipe commence à parler ; un clic ouvre le fil.
+
+Détails : [docs/forum.md](docs/forum.md).
+
+## Le mini wiki : une base de connaissance rapide
+
+Relire toute une conversation à chaque étape coûte cher en tokens et noie l'information utile. Chaque équipe tient donc
+un **mini wiki de travail**, une petite base de connaissance que chaque agent consulte **en premier**, pour obtenir
+directement ce dont il a besoin sans relire le contexte entier.
+
+**Ce qu'il contient** (quelques lignes par rubrique) : l'objectif et le critère de fin, l'avancement de chaque partie, les
+décisions prises, les **impasses** (ce qui a été essayé, a échoué, et pourquoi, pour que personne ne le refasse), les
+interfaces (fichiers, commandes, contrats sur lesquels les autres s'appuient) et les points ouverts.
+
+**À quoi il sert dans la résolution d'une tâche**
+- **Démarrer vite et informé** : un agent qui rejoint le travail, ou qui en remplace un autre, lit le wiki en quelques
+  centaines de tokens au lieu de relire l'historique des échanges.
+- **Éviter les doublons et les erreurs répétées** : les impasses et les décisions sont visibles de tous.
+- **Se coordonner** : chacun voit l'avancement des autres et les interfaces à respecter.
+- **Reprendre plus tard** : après une reprise de conversation, une nouvelle équipe peut hériter du wiki de l'ancienne et
+  repartir de ce qui a été fait, sans que les anciens agents existent encore.
+- **Capitaliser** : à la fin d'une mission, quelques **leçons** (à faire ou à éviter) sont gardées pour les équipes
+  suivantes du même projet.
+
+**Comment il reste petit et utile**
+- Il est plafonné (environ 2 500 caractères) : quand il est plein, les plus anciennes lignes s'effacent d'elles-mêmes.
+- Il se remplit **sans coût** : les décisions et les rapports finaux postés dans le forum y sont recopiés automatiquement.
+  Les agents n'y ajoutent à la main que ce qui change l'action d'un coéquipier : impasses, interfaces, avancement.
+- Chaque entrée est courte, signée et horodatée. Pas de journal ni de récit.
+
+Le wiki est un fichier Markdown dans `<projet>/.forum/wiki/`, lisible et modifiable comme le reste. Dans l'interface, le
+bouton **Wiki** d'un fil l'affiche à la place des échanges. Détails : [docs/forum.md](docs/forum.md#wiki-déquipe).
 
 ## Installation
 
-Prérequis : Linux, Node.js ≥ 20, VS Code, et les CLI officiels `claude` / `codex` déjà connectés pour chaque compte utilisé.
+Prérequis : Linux, Node.js ≥ 20, VS Code, et, pour chaque abonnement utilisé, son CLI officiel déjà connecté (inutile si tu n'utilises que des API).
 Détails : [docs/installation.md](docs/installation.md).
 
 ```bash
 cp config/providers.example.json config/providers.json   # fournisseurs et serveurs : à adapter au poste
 npm install
-scripts/setup-profile.sh          # profils et runtimes dsh
-scripts/install-agent-tools.sh    # skills + serveur forum, par compte
+scripts/setup-profile.sh          # profils et runtimes du moteur
+scripts/install-agent-tools.sh    # compétences et serveur forum, par compte
 scripts/install-extension.sh      # empaquette et installe l'extension, puis recharger VS Code
 ```
 
@@ -40,9 +127,7 @@ Ouvrir un dossier de projet dans VS Code, cliquer sur l'icône **CUR.IA** (colon
 « CUR.IA : ouvrir ». Onglets : **Discussion** (avec l'orchestrateur), **Équipe** (agents, tokens, quotas),
 **Forum**, **⚙** (politique, fournisseurs, modèles). En ligne de commande : `scripts/dsh.sh` depuis le projet.
 
-**Mode de l'orchestrateur** (sélecteur à côté du modèle et de l'effort, `orchestrator.mode` dans `config/providers.json`) :
-`squad` (défaut) délègue aux agents et au forum ; `agent` le fait travailler seul, avec ses seuls outils de fichiers et de
-shell (ni outils `agent_*`, ni forum). Le choix est appliqué à la génération (`node lib/config.js`).
+**Mode de travail** : voir ci-dessus. Il se règle aussi dans `config/providers.json` (`orchestrator.mode` : `squad` pour Équipe, `subagents` pour Délégation, `agent` pour Seul). Détails : [docs/configuration.md](docs/configuration.md).
 
 **Commenter pendant le travail** : tant que l'orchestrateur tourne, le champ de saisie reste actif ; le message envoyé est
 écrit dans un fichier (`HARNESS_STEER`) que le plugin `plugins/dsh-steer` lit avant chaque étape de l'orchestrateur
@@ -56,6 +141,7 @@ avec `scripts/setup-profile.sh`.
 |---|---|
 | [docs/installation.md](docs/installation.md) | prérequis, comptes, clés, portabilité sur un autre poste |
 | [docs/architecture.md](docs/architecture.md) | composants, flux, sécurité et bac à sable |
+| [docs/providers.md](docs/providers.md) | tous types de fournisseurs : abonnements, API payantes ou gratuites, serveurs locaux |
 | [docs/configuration.md](docs/configuration.md) | fournisseurs, modèles, politique de l'orchestrateur |
 | [docs/forum.md](docs/forum.md) | fils, règles d'équipe, attentes, remplacements |
 | [docs/tokens.md](docs/tokens.md) | stratégie d'efficience, mesure, quotas |
@@ -65,18 +151,19 @@ avec `scripts/setup-profile.sh`.
 | Chemin | Contenu |
 |---|---|
 | `config/providers.json` | source unique : fournisseurs, catalogue de modèles, orchestrateur |
-| `lib/` | génération de la configuration, quotas, santé des modèles, clés |
+| `lib/` | génération de la configuration, fournisseurs prédéfinis, quotas, santé des serveurs, clés |
 | `dsh/` | politique de l'orchestrateur et correctifs dsh (certains fichiers sont générés) |
 | `forum/server.mjs` | serveur MCP du forum |
-| `plugins/` | adaptateur CLI pour l'orchestrateur, mesure des tokens, plugin de test |
+| `plugins/` | adaptateur de l'orchestrateur, mesure des tokens, commentaires en cours de travail, plugin de test |
 | `vscode/` | extension VS Code (interface, session) |
 | `scripts/` | installation, lancement, tests de fumée |
 
 ## Limites connues
 
-- Une délégation s'exécute une fois ; un débat est une suite de délégations sur un fil.
+- Un agent s'exécute une fois par tâche ; un débat est une suite d'échanges sur un fil.
 - L'orchestrateur renvoie l'historique à chaque étape (pas de streaming de tokens, pas d'images).
-- Les identifiants OAuth ne sont jamais extraits ni copiés ; les clés d'API restent hors du dépôt (`~/.config/curia/keys.env`).
+- Testé sous Linux seulement.
+- Les identifiants de connexion des abonnements ne sont jamais extraits ni copiés ; les clés d'API restent hors du dépôt (`~/.config/curia/keys.env`).
 
 ## Licence
 

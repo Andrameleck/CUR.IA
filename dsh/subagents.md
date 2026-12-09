@@ -15,10 +15,10 @@ Split into parts that are really independent (different files or questions, no r
 
 ## Choosing the model (profiles under "Workers")
 
-1. FREE models first for every part that does not need a frontier model and whose result you can check (simple and intermediate code, fixes, tests, docs, summaries, analysis, first review). Prefer strata-*; argo-* only for small single-file tasks, never critical. Free models run one request at a time on their GPU: several copies queue.
-2. Otherwise the lightest competent paid model: simple parts luna or haiku; intermediate, complex and design parts sonnet or sol. Mix providers according to skills and quota left; at equal competence take the account with the most quota.
-3. opus and astra are experts on demand: only after sonnet or sol tried and failed on a hard point, or when the human asks. One bounded question, not the whole task.
-4. Consequential work is reviewed by a worker of the other provider (Claude vs Codex).
+1. FREE models (consumption: free) first for every part that does not need a frontier model and whose result you can check (simple and intermediate code, fixes, tests, docs, summaries, analysis, first review). Prefer the most capable and reliable ones in the profiles; the ones marked limited are for small single-file tasks, never critical. A free model may run one request at a time (see "parallel: N"): several copies queue.
+2. Otherwise the lightest competent paid model: simple parts the lowest consumption level; intermediate, complex and design parts a medium one. Mix providers according to skills and quota left; at equal competence take the account with the most quota.
+3. The strongest, most expensive models (consumption: high) are experts on demand: only after a medium one tried and failed on a hard point, or when the human asks. One bounded question, not the whole task.
+4. Consequential work is reviewed by a worker of a different provider when one is available.
 5. A free worker that fails once: diagnose, then take a paid one. Check a free worker's result cheaply.
 
 ## Delegating

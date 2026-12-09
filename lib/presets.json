@@ -1,0 +1,14 @@
+[
+  { "id": "openai", "label": "OpenAI (API)", "api": "openai-responses", "baseURL": "https://api.openai.com/v1", "apiKeyEnv": "OPENAI_API_KEY" },
+  { "id": "anthropic", "label": "Anthropic (API)", "api": "anthropic-messages", "baseURL": "https://api.anthropic.com", "apiKeyEnv": "ANTHROPIC_API_KEY" },
+  { "id": "gemini", "label": "Google Gemini (API)", "api": "google-generative-ai", "baseURL": "https://generativelanguage.googleapis.com/v1beta", "apiKeyEnv": "GEMINI_API_KEY" },
+  { "id": "mistral", "label": "Mistral (API)", "api": "openai-completions", "baseURL": "https://api.mistral.ai/v1", "apiKeyEnv": "MISTRAL_API_KEY" },
+  { "id": "deepseek", "label": "DeepSeek (API)", "api": "openai-completions", "baseURL": "https://api.deepseek.com", "apiKeyEnv": "DEEPSEEK_API_KEY" },
+  { "id": "groq", "label": "Groq (API)", "api": "openai-completions", "baseURL": "https://api.groq.com/openai/v1", "apiKeyEnv": "GROQ_API_KEY" },
+  { "id": "xai", "label": "xAI Grok (API)", "api": "openai-completions", "baseURL": "https://api.x.ai/v1", "apiKeyEnv": "XAI_API_KEY" },
+  { "id": "openrouter", "label": "OpenRouter (API, nombreux modèles)", "api": "openai-completions", "baseURL": "https://openrouter.ai/api/v1", "apiKeyEnv": "OPENROUTER_API_KEY" },
+  { "id": "together", "label": "Together AI (API)", "api": "openai-completions", "baseURL": "https://api.together.xyz/v1", "apiKeyEnv": "TOGETHER_API_KEY" },
+  { "id": "ollama", "label": "Ollama (local, sans clé)", "api": "openai-completions", "baseURL": "http://localhost:11434", "apiKeyEnv": "" },
+  { "id": "lmstudio", "label": "LM Studio (local, sans clé)", "api": "openai-completions", "baseURL": "http://localhost:1234/v1", "apiKeyEnv": "" },
+  { "id": "custom", "label": "Autre serveur compatible OpenAI (vLLM, llama.cpp, Open WebUI…)", "api": "openai-completions", "baseURL": "", "apiKeyEnv": "" }
+]

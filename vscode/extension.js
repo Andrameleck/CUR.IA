@@ -51,7 +51,7 @@ function activate(context) {
     let policy = ''
     try { config = lib('config.js').load(); policy = lib('config.js').policy() } catch (error) { fail(error) }
     const s = getSession()
-    post({ type: 'state', health: lib('health.js').read(), history: history().map(({ state, ...meta }) => meta), folder: folder() ?? null, busy: s?.busy ?? false, session: s?.state ?? null, threads: threads(), config, policy, quotas, loadingQuotas })
+    post({ type: 'state', health: lib('health.js').read(), presets: lib('config.js').PRESETS, history: history().map(({ state, ...meta }) => meta), folder: folder() ?? null, busy: s?.busy ?? false, session: s?.state ?? null, threads: threads(), config, policy, quotas, loadingQuotas })
   }
 
   // Local agents are offered to the orchestrator only if they answer.
@@ -179,7 +179,7 @@ function activate(context) {
     defaultPolicy: () => post({ type: 'policy', text: lib('config.js').defaultPolicy() }),
     models: async m => {
       let reply
-      try { reply = await lib('models.js').listModels(m.address, m.apiKeyEnv) } catch (error) { reply = { error: error.message } }
+      try { reply = await lib('models.js').listModels(m.address, m.apiKeyEnv, m.api) } catch (error) { reply = { error: error.message } }
       post({ type: 'models', address: m.address, ...reply })
     },
     install: () => {

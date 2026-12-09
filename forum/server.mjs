@@ -391,7 +391,7 @@ function team({ title, goal, done_when, members, thread, from_thread, single_pro
   const usable = m => m.cost === 'free' && !m.disabled && m.worker !== false && health[m.id]?.ok !== false
   const free = id => catalogue().find(m => m.id === id)?.cost === 'free'
   if (members.length >= 3 && catalogue().some(usable) && !members.some(m => free(String(m.agent))) && !oneLine(no_free_model_reason ?? '')) {
-    throw new Error('no free model in this team. Free models are the default: give them every part that does not need a frontier model (qwen-flash is enough for most coding, tests and review), or explain in "no_free_model_reason".')
+    throw new Error('no free model in this team. Free models are the default: give them every part that does not need a frontier model (the most capable free one is enough for most coding, tests and review), or explain in "no_free_model_reason".')
   }
   const providers = new Set(members.map(m => providerOf(String(m.agent))).filter(Boolean))
   if (members.length >= 3 && providers.size === 1 && !oneLine(single_provider_reason ?? '')) {
@@ -502,7 +502,7 @@ const TOOLS = {
     schema({ thread: str('thread id'), after: { type: 'integer', description: 'last entry number you have read' }, timeout_seconds: { type: 'integer' }, as: str('your member name, in a team') }, ['thread', 'after']), wait],
   forum_team: ['Create the thread of a team of 2 to 8 members (the same agent may be listed several times, one entry per job) (charter, grades, tasks, file ownership, protocol) BEFORE delegating to them.',
     schema({ from_thread: str('ONLY to start a NEW team that continues earlier work (e.g. after a conversation was resumed): the old team thread; its wiki is copied into the new team\'s wiki'), thread: str('ONLY to give a new mission to an existing team: its thread id (keeps team and member names)'), title: str('short title'), single_provider_reason: str('only if a team of 3+ must use one provider: why'), no_free_model_reason: str('only if a team of 3+ has no free model: why none can do any part'), goal: str('self-contained goal'), done_when: str('checkable completion criterion'),
-      members: { type: 'array', items: schema({ agent: str('e.g. claude-sonnet'), grade: { type: 'string', enum: GRADES }, tasks: str('what this member does'), replaces: str('name of the member this one replaces after a failure'), files: { type: 'array', items: { type: 'string' } } }, ['agent', 'grade', 'tasks']) } },
+      members: { type: 'array', items: schema({ agent: str('agent id from the Workers list'), grade: { type: 'string', enum: GRADES }, tasks: str('what this member does'), replaces: str('name of the member this one replaces after a failure'), files: { type: 'array', items: { type: 'string' } } }, ['agent', 'grade', 'tasks']) } },
       ['title', 'goal', 'done_when', 'members']), team],
   forum_wiki_read: ['Read the team wiki: goal, status, decisions, dead ends, interfaces, open points in a few lines. Do this FIRST instead of re-reading the whole thread.',
     schema({ thread: str('team thread id'), section: { type: 'string', enum: Object.keys(WIKI), description: 'optional: only this section' } }, ['thread']), wikiRead],

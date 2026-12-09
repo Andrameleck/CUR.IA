@@ -159,7 +159,7 @@ function renderPicker() {
   const silent = id => state.health?.[id]?.ok === false
   if (changed('picker', [config.agents, [...down], config.agents.map(a => silent(a.id))])) {
     $('model').replaceChildren(...config.agents.filter(a => !a.disabled).map(a => el('option', { value: a.id, disabled: down.has(a.provider),
-      textContent: `${a.id}${silent(a.id) ? ' (ne répond pas)' : down.has(a.provider) ? ' (non connecté)' : /haiku|luna/i.test(a.model) ? ' (déconseillé)' : ''}` })))
+      textContent: `${a.id}${silent(a.id) ? ' (ne répond pas)' : down.has(a.provider) ? ' (non connecté)' : a.cost === 'low' ? ' (léger : déconseillé pour piloter)' : ''}` })))
   }
   $('model').value = config.orchestrator.agent
   $('effort').value = config.orchestrator.effort
@@ -291,7 +291,10 @@ function tube(w) {
 
 // A server answers if at least one of its models does.
 function localState(provider) {
-  const tested = (state.config?.agents ?? []).filter(a => a.provider === provider).map(a => state.health?.[a.id]).filter(Boolean)
+  const mine = (state.config?.agents ?? []).filter(a => a.provider === provider)
+  // Only free chat-completions servers are probed; a paid or other-protocol API is assumed available.
+  if (!mine.some(a => (a.api ?? 'openai-completions') === 'openai-completions' && a.cost === 'free')) return 'API'
+  const tested = mine.map(a => state.health?.[a.id]).filter(Boolean)
   return !tested.length ? 'à tester' : tested.some(h => h.ok) ? '● répond' : '○ muet'
 }
 
@@ -304,7 +307,7 @@ function renderQuota() {
     el('div', { className: 'gauge', title: q.error ?? (q.local ?? q.plan ?? '') },
       el('div', { className: 'name', textContent: q.id }),
       el('div', { className: 'tubes' }, ...(q.windows ?? []).map(tube),
-        q.windows ? null : el('div', { className: 'dim state', textContent: q.local ? localState(q.id) : '⚠' }))))))
+        q.windows ? null : el('div', { className: 'dim state', textContent: q.api ? localState(q.id) : '⚠' }))))))
 }
 
 // Bubble on the right when a team starts talking on the forum; a click opens that thread.
@@ -417,7 +420,7 @@ function fetchModels(p) {
   const address = (p.baseURL ?? '').trim()
   if (!address) return
   catalogs.set(address, { loading: true })
-  vscode.postMessage({ type: 'models', address, apiKeyEnv: p.apiKeyEnv })
+  vscode.postMessage({ type: 'models', address, apiKeyEnv: p.apiKeyEnv, api: p.api })
   renderSettings()
 }
 
@@ -452,14 +455,25 @@ function card(object, title, list, ...content) {
 }
 
 function providerCard(p) {
-  const type = field(p, 'type', 'Type', [['claude', 'Claude Code (abonnement)'], ['codex', 'Codex (abonnement)'], ['openai', 'Ollama / compatible OpenAI']])
+  const type = field(p, 'type', 'Type', [['claude', 'Claude Code (abonnement)'], ['codex', 'Codex (abonnement)'], ['openai', 'API (OpenAI, Anthropic, Gemini, Mistral, OpenRouter, Ollama, serveur local…)']])
   type.querySelector('select').onchange = e => { p.type = e.target.value; renderSettings() }
   const catalog = catalogOf(p)
   let specific
   if (p.type === 'openai') {
-    const address = field(p, 'baseURL', 'Adresse (ex. http://localhost:11434)')
+    const preset = el('label', {}, 'Modèle de fournisseur (pré-remplit les champs)', el('select', { onchange: e => {
+      const t = (state.presets ?? []).find(x => x.id === e.target.value)
+      if (!t) return
+      Object.assign(p, { api: t.api, baseURL: t.baseURL, apiKeyEnv: t.apiKeyEnv })
+      if (!p.id) p.id = t.id
+      renderSettings()
+      if (p.baseURL) fetchModels(p)
+    } }, el('option', { value: '', textContent: 'Choisir…' }), ...(state.presets ?? []).map(t => el('option', { value: t.id, textContent: t.label }))))
+    const protocol = field(p, 'api', 'Protocole', [['openai-completions', 'Compatible OpenAI (chat completions)'], ['openai-responses', 'OpenAI Responses'], ['anthropic-messages', 'Anthropic Messages'], ['google-generative-ai', 'Google Gemini']])
+    protocol.querySelector('select').onchange = e => { p.api = e.target.value; renderSettings() }
+    const address = field(p, 'baseURL', 'Adresse de l’API (ex. https://api.openai.com/v1 ou http://localhost:11434)')
     address.querySelector('input').onchange = () => fetchModels(p)
-    specific = [address, field(p, 'apiKeyEnv', 'Variable d’environnement de la clé (optionnel)'),
+    specific = [preset, protocol, address, field(p, 'apiKeyEnv', 'Nom de la variable qui contient la clé (vide si aucune)'),
+      el('div', { className: 'dim', textContent: 'La clé elle-même ne se saisit pas ici : ajoute une ligne NOM=clé dans ~/.config/curia/keys.env.' }),
       el('div', { className: 'row' }, el('button', { className: 'alt', textContent: catalog?.loading ? 'Interrogation…' : 'Lister les modèles', disabled: !!catalog?.loading, onclick: () => fetchModels(p) })),
       catalog?.error ? el('div', { className: 'failure', textContent: `Liste indisponible : ${catalog.error}. Tu peux saisir le nom à la main.` }) : null]
   } else {

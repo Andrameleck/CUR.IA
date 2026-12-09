@@ -44,6 +44,6 @@ sont aléatoires (années 80-90).
 | **Délégation** (`subagents`) | l'orchestrateur découpe l'objectif en tâches indépendantes et les confie en parallèle à des sous-agents qu'il choisit ; ils travaillent chacun de leur côté, sans discussion, ni équipe, ni forum, ni wiki ; il intègre et vérifie les résultats | `dsh/subagents.md` |
 | **Seul** (`agent`) | l'orchestrateur est le seul à travailler, comme un agent unique, avec ses propres outils ; aucun sous-agent | `dsh/agent.md` |
 
-Le choix se fait dans le sélecteur du composeur (`orchestrator.mode` : `squad`, `subagents` ou `agent`). En mode délégation, le serveur forum n'expose aucun outil aux workers (`FORUM_OFF`), ce qui évite de leur facturer les
+Voir le tableau comparatif et les conseils d'usage dans le [README](../README.md#les-trois-modes). Le choix se fait dans le sélecteur du composeur (`orchestrator.mode` : `squad`, `subagents` ou `agent`). En mode délégation, le serveur forum n'expose aucun outil aux workers (`FORUM_OFF`), ce qui évite de leur facturer les
 descriptions d'outils inutiles. Les règles de routage (modèles gratuits d'abord, mixité des fournisseurs, experts à la
 demande) restent les mêmes en mode Équipe et en mode Délégation.
