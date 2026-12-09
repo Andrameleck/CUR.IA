@@ -80,4 +80,8 @@ avec `scripts/setup-profile.sh`.
 
 ## Licence
 
-MIT — voir [LICENSE](LICENSE). CUR.IA s'appuie sur [dsh](https://www.npmjs.com/package/@deepseek-ai/dsh) (DeepSeek Harness).
+Copyright (C) 2026 Andrameleck. CUR.IA est un logiciel libre sous licence **GNU AGPL v3** : voir [LICENSE](LICENSE).
+Si tu modifies CUR.IA et le mets à disposition d'utilisateurs, y compris par un service en réseau, tu dois leur fournir le code source modifié sous la même licence.
+
+Composants tiers : [dsh](https://www.npmjs.com/package/@deepseek-ai/dsh) (DeepSeek Harness), installé par `npm`, sous sa propre licence ;
+polices Cinzel, Share Tech Mono et Source Serif 4 sous licence SIL OFL (voir `vscode/media/fonts/OFL.txt`).

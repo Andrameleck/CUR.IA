@@ -11,7 +11,7 @@
   },
   "keywords": [],
   "author": "Andrameleck",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "private": true,
   "dependencies": {
     "@deepseek-ai/dsh": "^0.2.2-rc.5"
