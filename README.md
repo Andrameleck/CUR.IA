@@ -40,6 +40,16 @@ Ouvrir un dossier de projet dans VS Code, cliquer sur l'icône **CUR.IA** (colon
 « CUR.IA : ouvrir ». Onglets : **Discussion** (avec l'orchestrateur), **Équipe** (agents, tokens, quotas),
 **Forum**, **⚙** (politique, fournisseurs, modèles). En ligne de commande : `scripts/dsh.sh` depuis le projet.
 
+**Mode de l'orchestrateur** (sélecteur à côté du modèle et de l'effort, `orchestrator.mode` dans `config/providers.json`) :
+`squad` (défaut) délègue aux agents et au forum ; `agent` le fait travailler seul, avec ses seuls outils de fichiers et de
+shell (ni outils `agent_*`, ni forum). Le choix est appliqué à la génération (`node lib/config.js`).
+
+**Commenter pendant le travail** : tant que l'orchestrateur tourne, le champ de saisie reste actif ; le message envoyé est
+écrit dans un fichier (`HARNESS_STEER`) que le plugin `plugins/dsh-steer` lit avant chaque étape de l'orchestrateur
+(hook `agent/pre-step`) pour l'ajouter à l'étape. Il est pris en compte à l'étape suivante, pas au milieu d'un appel
+de modèle ou d'un outil en cours ; un commentaire écrit après la dernière étape du tour est perdu. Le plugin s'installe
+avec `scripts/setup-profile.sh`.
+
 ## Documentation
 
 | Document | Contenu |

@@ -102,8 +102,9 @@ document.querySelectorAll('nav button').forEach(button => {
 const grow = () => { $('input').style.height = 'auto'; $('input').style.height = `${$('input').scrollHeight}px` }
 const submit = () => {
   const text = $('input').value.trim()
-  if (!text || state.busy || !state.folder) return
-  vscode.postMessage({ type: 'send', text })
+  if (!text || !state.folder) return
+  // While the orchestrator works, the text is a comment injected into the running turn.
+  vscode.postMessage({ type: state.busy ? 'steer' : 'send', text })
   $('input').value = ''
   grow()
 }
@@ -112,9 +113,10 @@ $('input').oninput = grow
 $('input').onkeydown = e => {
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit() }
 }
-const choose = () => vscode.postMessage({ type: 'orchestrator', agent: $('model').value, effort: $('effort').value })
+const choose = () => vscode.postMessage({ type: 'orchestrator', agent: $('model').value, effort: $('effort').value, mode: $('mode').value })
 $('model').onchange = choose
 $('effort').onchange = choose
+$('mode').onchange = choose
 for (const [id, type] of [['stop', 'stop'], ['reset', 'reset'], ['refresh', 'quotas'], ['install', 'install']]) {
   $(id).onclick = () => vscode.postMessage({ type })
 }
@@ -144,7 +146,7 @@ function renderChat() {
   const running = request?.agents.filter(a => a.status === 'en cours') ?? []
   $('working').hidden = !state.busy
   $('workingText').textContent = running.length ? `${running.map(a => a.name ?? a.id).join(', ')} au travail` : 'L’orchestrateur réfléchit'
-  $('send').hidden = state.busy
+  $('send').title = state.busy ? 'Commenter pendant le travail (Entrée)' : 'Envoyer (Entrée)'
   $('stop').hidden = !state.busy
   $('send').disabled = !state.folder
   $('reset').disabled = state.busy
@@ -163,6 +165,8 @@ function renderPicker() {
   $('effort').value = config.orchestrator.effort
   $('model').disabled = state.busy
   $('effort').disabled = state.busy
+  $('mode').value = config.orchestrator.mode ?? 'squad'
+  $('mode').disabled = state.busy
 }
 
 const BADGES = { 'prévu': '', 'en cours': 'running', 'terminé': 'done', 'demandé': '', 'interrompu': 'failed', 'refusé': 'failed', error: 'failed' }
@@ -196,13 +200,15 @@ function renderTeam() {
       .map(m => ({ id: m.agent, name: m.name, grade: m.grade, duty: m.duty, task: m.duty, status: 'prévu' }))
     const members = [...r.agents, ...planned]
     if (!members.length) continue
-    const key = r.squadThread ?? r.at
+    // One card per team; sub-agent and solo runs of the conversation share a single "Délégation" card.
+    const key = r.squadThread ?? 'delegation'
     const team = teams.get(key) ?? { missions: [], usage: {}, orchestrator: [] }
     teams.delete(key) // most recently active last
     teams.set(key, team)
     team.name = r.squad ?? team.name
+    if (!r.squadThread) team.delegation = true
     team.missions.push(r.title)
-    team.members = members // the current composition
+    team.members = r.squadThread ? members : [...(team.members ?? []), ...members] // a team: its current composition; delegation: every run
     for (const a of r.agents) (team.usage[a.name ?? a.id] ??= []).push(...Object.values(a.usage ?? {}))
     if (r.tokens) team.orchestrator.push(r.tokens)
   }
@@ -211,7 +217,7 @@ function renderTeam() {
     const lead = total(t.orchestrator)
     return el('article', { className: 'team' },
       el('header', {},
-        el('div', { className: 'title' }, el('h3', { textContent: t.name ?? 'Sans équipe' }),
+        el('div', { className: 'title' }, el('h3', { textContent: t.name ?? 'Délégation' }),
           el('div', { className: 'dim mission', textContent: t.missions.length > 1 ? `${t.missions.length} missions · dernière : ${t.missions.at(-1)}` : t.missions[0] })),
         all ? el('div', { className: 'chip', title: spent(total([...Object.values(t.usage).flat(), lead])) }, el('b', { textContent: short(all) }), el('span', { textContent: 'tokens' })) : null),
       // One row per named agent: copies of a model are separate agents.

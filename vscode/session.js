@@ -35,6 +35,10 @@ class Session {
     config.generate()
     const events = path.join(os.tmpdir(), `harness-events-${process.pid}-${Date.now()}.jsonl`)
     fs.writeFileSync(events, '', { mode: 0o600 })
+    // Comments written while the turn runs (one JSON string per line), read by plugins/dsh-steer.
+    const steer = `${events}.steer`
+    fs.writeFileSync(steer, '', { mode: 0o600 })
+    this.steerFile = steer
     const request = { title: text.slice(0, 120), at: Date.now(), agents: [], threads: [] }
     this.state.requests.push(request)
     this.state.messages.push({ who: 'user', text })
@@ -45,7 +49,7 @@ class Session {
     // detached: own process group, so that stop() also ends the workers.
     const child = spawn(path.join(this.root, 'node_modules', '.bin', 'dsh'), args, {
       cwd: this.cwd, detached: true,
-      env: { ...process.env, HARNESS_ROOT: this.root, DSH_PROFILE_DIR: profile, HARNESS_EVENTS: events, HARNESS_LOCAL_KEY: 'local', HARNESS_WRITABLE: writable.join(':') },
+      env: { ...process.env, HARNESS_ROOT: this.root, DSH_PROFILE_DIR: profile, HARNESS_EVENTS: events, HARNESS_STEER: steer, HARNESS_LOCAL_KEY: 'local', HARNESS_WRITABLE: writable.join(':') },
     })
     this.child = child
     let buffer = ''
@@ -70,6 +74,8 @@ class Session {
       clearInterval(timer)
       try { pollAgents() } catch {}
       fs.rmSync(events, { force: true })
+      fs.rmSync(steer, { force: true })
+      this.steerFile = null
       for (const a of request.agents) if (a.status === 'en cours' || a.status === 'demandé') a.status = 'interrompu'
       if (code !== 0) this.state.messages.push({ who: 'error', text: child.stopped ? 'Arrêté.' : `dsh a échoué (${code}). ${errors.trim()}` })
       this.child = null
@@ -81,6 +87,15 @@ class Session {
     child.stdin.end(this.resumeNote() + text)
     this.state.resumed = false
     this.onChange()
+  }
+
+  // A comment for the running turn: picked up before the orchestrator's next step.
+  steer(text) {
+    if (!this.busy || !this.steerFile || !text.trim()) return false
+    fs.appendFileSync(this.steerFile, `${JSON.stringify(text.trim())}\n`)
+    this.state.messages.push({ who: 'user', text })
+    this.onChange()
+    return true
   }
 
   dshEvent(request, e) {

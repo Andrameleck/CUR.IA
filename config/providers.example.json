@@ -1,7 +1,8 @@
 {
   "orchestrator": {
     "agent": "strata-qwen3-8-flash-next",
-    "effort": "low"
+    "effort": "low",
+    "mode": "squad"
   },
   "providers": [
     {

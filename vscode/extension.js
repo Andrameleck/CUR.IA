@@ -14,7 +14,10 @@ function activate(context) {
 
   const root = () => vscode.workspace.getConfiguration('curia').get('root') || context.globalState.get('root') || defaultRoot()
   const defaultRoot = () => { try { return fs.readFileSync(path.join(__dirname, 'root.txt'), 'utf8').trim() } catch { return '' } }
-  const lib = name => require(path.join(root(), 'lib', name))
+  const lib = name => {
+    if (!root()) throw new Error('dépôt CUR.IA introuvable : renseigne le réglage « curia.root » (le dossier qui contient scripts/dsh.sh), ou relance scripts/install-extension.sh')
+    return require(path.join(root(), 'lib', name))
+  }
   const folder = () => vscode.workspace.workspaceFolders?.[0]?.uri.fsPath
   const post = message => { for (const v of views) v.postMessage(message) }
   const fail = error => vscode.window.showErrorMessage(`CUR.IA : ${error.message}`)
@@ -127,7 +130,7 @@ function activate(context) {
     orchestrator: m => {
       if (session?.busy) return
       const config = lib('config.js').load()
-      config.orchestrator = { agent: m.agent, effort: m.effort }
+      config.orchestrator = { agent: m.agent, effort: m.effort, mode: ['agent', 'subagents'].includes(m.mode) ? m.mode : 'squad' }
       lib('config.js').save(config)
       push()
     },
@@ -137,6 +140,7 @@ function activate(context) {
       if (!await allowFolders(m.text)) { post({ type: 'restore', text: m.text }); return vscode.window.showInformationMessage('CUR.IA : message non envoyé (dossier non autorisé).') }
       getSession().send(m.text, [...new Set([...once, ...always()].map(real).filter(Boolean))])
     },
+    steer: m => session?.steer(m.text),
     stop: () => session?.stop(),
     reset: async () => {
       if (session?.busy) return

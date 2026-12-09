@@ -529,7 +529,7 @@ createInterface({ input: process.stdin }).on('line', async line => {
   } else if (method === 'ping') {
     send({ id, result: {} })
   } else if (method === 'tools/list') {
-    send({ id, result: { tools: Object.entries(TOOLS).map(([name, [description, inputSchema]]) => ({ name, description, inputSchema })) } })
+    send({ id, result: { tools: process.env.FORUM_OFF ? [] : Object.entries(TOOLS).map(([name, [description, inputSchema]]) => ({ name, description, inputSchema })) } })
   } else if (method === 'tools/call') {
     try {
       if (!Object.hasOwn(TOOLS, params.name)) throw new Error(`unknown tool: ${params.name}`)

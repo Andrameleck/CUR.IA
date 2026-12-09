@@ -296,3 +296,21 @@ nav button[data-tab]:not([data-tab=settings])::before { font-family: var(--mono)
 /* bouton paramètres : icône plus grande, à droite de la barre d'onglets */
 nav button.gear { margin-left: auto; padding: 5px 9px; display: grid; place-items: center; }
 nav button.gear svg { width: 20px; height: 20px; display: block; }
+
+/* sélecteurs du composeur : modèle, effort, mode (agent / squad) — compacts, sur une ligne, repliables si étroit */
+.bar { flex-wrap: wrap; row-gap: 2px; }
+.bar select { min-width: 0; font: 12px var(--mono); padding: 3px 4px; cursor: pointer; border-radius: 4px; }
+.bar select:hover { color: var(--ink); background: var(--hover); }
+.bar select#model { max-width: 40%; }
+.bar select#mode { color: var(--gold); border: 1px solid var(--line); }
+
+/* sélecteurs du composeur harmonisés : trois pastilles identiques (modèle, effort, mode) */
+.bar { gap: 6px; }
+.bar select { appearance: none; -webkit-appearance: none; height: 26px; padding: 0 24px 0 10px; font: 12px var(--mono); line-height: 24px; color: var(--ink); background-color: var(--panel2); border: 1px solid var(--line); border-radius: 13px; cursor: pointer; width: auto; max-width: 100%;
+  background-image: linear-gradient(45deg, transparent 50%, var(--dim) 50%), linear-gradient(135deg, var(--dim) 50%, transparent 50%);
+  background-position: calc(100% - 13px) 11px, calc(100% - 9px) 11px; background-size: 4px 4px, 4px 4px; background-repeat: no-repeat; }
+.bar select:hover { border-color: var(--gold); background-color: var(--panel2); color: var(--ink); }
+.bar select:focus { outline: 0; border-color: var(--gold); box-shadow: var(--glow); }
+.bar select#model { max-width: 46%; text-overflow: ellipsis; }
+.bar select#mode { color: var(--gold); border-color: var(--gold); background-color: var(--gold-soft); }
+.bar select option { background: var(--panel); color: var(--ink); }

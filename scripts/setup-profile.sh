@@ -2,7 +2,8 @@
 # (Re)create the dsh profiles used by this project:
 #   agents      — from the shipped "web" template (interactive use)
 #   agents-cli  — from the shipped "headless" template (scripted runs / tests),
-#                 plus the local test-only plugin plugins/dsh-llm-script
+#                 plus the local test-only plugin plugins/dsh-llm-script and
+#                 plugins/dsh-steer (comments injected while a turn runs)
 #
 # Each profile gets the Claude Code and Codex subagent bundles, with the
 # runtimes they pin overridden because they are too old for current models:
@@ -39,8 +40,8 @@ EOF
   echo "Profile ready: $dir"
 }
 
-setup agents web "link:$ROOT/plugins/dsh-llm-claude-cli" "link:$ROOT/plugins/dsh-agent-status"
-setup agents-cli headless "link:$ROOT/plugins/dsh-llm-script" "link:$ROOT/plugins/dsh-llm-claude-cli" "link:$ROOT/plugins/dsh-agent-status"
+setup agents web "link:$ROOT/plugins/dsh-llm-claude-cli" "link:$ROOT/plugins/dsh-agent-status" "link:$ROOT/plugins/dsh-steer"
+setup agents-cli headless "link:$ROOT/plugins/dsh-llm-script" "link:$ROOT/plugins/dsh-llm-claude-cli" "link:$ROOT/plugins/dsh-agent-status" "link:$ROOT/plugins/dsh-steer"
 
 echo
 echo "Interactive: scripts/dsh.sh   (skills + forum: scripts/install-agent-tools.sh)"
