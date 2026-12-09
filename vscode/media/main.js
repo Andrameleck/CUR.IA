@@ -121,7 +121,6 @@ for (const [id, type] of [['stop', 'stop'], ['reset', 'reset'], ['refresh', 'quo
   $(id).onclick = () => vscode.postMessage({ type })
 }
 $('addProvider').onclick = () => { draft.providers.push({ id: '', type: 'claude', configDir: '' }); renderSettings() }
-$('addModel').onclick = () => { draft.models.push({ id: '', provider: draft.providers[0]?.id ?? '', model: '', cost: 'medium', strengths: '', weaknesses: '', tasks: '' }); renderSettings() }
 $('save').onclick = () => vscode.postMessage({ type: 'save', config: draft })
 const reply = () => {
   const text = $('reply').value.trim()
@@ -413,35 +412,49 @@ function field(object, key, label, options) {
   return el('label', {}, label, input)
 }
 
-const catalogs = new Map() // address -> { models } | { error } | { loading }
 const openCards = new WeakSet()
+const catalogs = new Map() // address -> { models } | { error } | { loading }
+const KNOWN = { claude: ['opus', 'sonnet', 'haiku'] }
 
 function fetchModels(p) {
   const address = (p.baseURL ?? '').trim()
-  if (!address) return
+  if (p.type !== 'openai' || !address || catalogs.has(address)) return
   catalogs.set(address, { loading: true })
   vscode.postMessage({ type: 'models', address, apiKeyEnv: p.apiKeyEnv, api: p.api })
-  renderSettings()
 }
 
 function receiveModels({ address, baseURL, models, error }) {
   catalogs.set(address, error ? { error } : { models })
-  if (baseURL && baseURL !== address) {
-    catalogs.set(baseURL, { models })
-    for (const p of draft.providers) if ((p.baseURL ?? '').trim() === address) p.baseURL = baseURL
-  }
+  if (baseURL && baseURL !== address) catalogs.set(baseURL, { models })
+  let added = 0
+  if (!error) for (const p of draft?.providers ?? []) if (p.type === 'openai' && [address, baseURL].includes((p.baseURL ?? '').trim())) added += adopt(p, models)
   renderSettings()
+  if (added) vscode.postMessage({ type: 'save', config: draft }) // new models are usable (and selectable) at once
 }
 
-const catalogOf = p => catalogs.get((p?.baseURL ?? '').trim())
+// Every model a provider serves becomes usable by the orchestrator; the level is guessed from the name.
+const LOW = /mini|small|flash|lite|haiku|nano|instant|\b(1|3|7|8|9)b\b/i, HIGH = /opus|large|\bpro\b|reason|think|ultra|max|\bo[134]\b|r1|(70|120|235|405)b/i
+const levelOf = (p, name) => !p.apiKeyEnv ? 'free' : HIGH.test(name) ? 'high' : LOW.test(name) ? 'low' : 'medium'
+function adopt(p, names) {
+  let count = 0
+  const have = new Set(draft.models.filter(m => m.provider === p.id).map(m => m.model))
+  const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+  for (const name of names.filter(n => !have.has(n)).slice(0, 25)) {
+    const base = slug(`${p.id}-${name}`).slice(0, 26) || 'modele'
+    let id = base, n = 2
+    while (draft.models.some(m => m.id === id)) id = `${base}-${n++}`
+    draft.models.push({ id, provider: p.id, model: name, cost: levelOf(p, name), strengths: '', weaknesses: '', tasks: '' })
+    count++
+  }
+  return count
+}
 
-function modelField(m) {
-  const provider = draft.providers.find(p => p.id === m.provider)
-  const catalog = provider?.type === 'openai' ? catalogOf(provider) : null
-  if (!catalog?.models) return field(m, 'model', 'Nom du modèle')
-  m.model ||= catalog.models[0]
-  const names = catalog.models.includes(m.model) ? catalog.models : [m.model, ...catalog.models]
-  return field(m, 'model', `Nom du modèle (${catalog.models.length} disponibles)`, names.map(n => [n, n]))
+function providerModels(p) {
+  const catalog = p.type === 'openai' ? catalogs.get((p.baseURL ?? '').trim()) : null
+  const names = [...new Set([...draft.models.filter(m => m.provider === p.id).map(m => m.model), ...(catalog?.models ?? KNOWN[p.type] ?? [])])]
+  const status = catalog?.loading ? ' — interrogation…' : catalog?.error ? ` — liste indisponible (${catalog.error})` : ''
+  return el('div', { className: 'group' }, el('div', { className: 'dim', textContent: `${p.id}${status}` }),
+    el('div', { className: 'modelbox', textContent: names.join('\n') || '—' }))
 }
 
 const check = (checked, onchange, text) => el('label', {}, el('input', { type: 'checkbox', className: 'check', checked, onchange: e => onchange(e.target.checked) }), ` ${text}`)
@@ -455,47 +468,32 @@ function card(object, title, list, ...content) {
 }
 
 function providerCard(p) {
-  const type = field(p, 'type', 'Type', [['claude', 'Claude Code (abonnement)'], ['codex', 'Codex (abonnement)'], ['openai', 'API (OpenAI, Anthropic, Gemini, Mistral, OpenRouter, Ollama, serveur local…)']])
-  type.querySelector('select').onchange = e => { p.type = e.target.value; renderSettings() }
-  const catalog = catalogOf(p)
-  let specific
-  if (p.type === 'openai') {
-    const preset = el('label', {}, 'Modèle de fournisseur (pré-remplit les champs)', el('select', { onchange: e => {
-      const t = (state.presets ?? []).find(x => x.id === e.target.value)
-      if (!t) return
+  const presets = state.presets ?? []
+  const current = p.type !== 'openai' ? p.type : (presets.find(t => t.baseURL && t.baseURL === p.baseURL)?.id ?? 'custom')
+  const type = el('label', {}, 'Type', el('select', { onchange: e => {
+    const v = e.target.value
+    if (v === 'claude' || v === 'codex') { p.type = v; delete p.baseURL; delete p.apiKeyEnv; delete p.api; p.configDir ||= v === 'codex' ? '~/.codex' : '~/.claude-perso' }
+    else {
+      const t = presets.find(x => x.id === v)
+      p.type = 'openai'; delete p.configDir
       Object.assign(p, { api: t.api, baseURL: t.baseURL, apiKeyEnv: t.apiKeyEnv })
       if (!p.id) p.id = t.id
-      renderSettings()
-      if (p.baseURL) fetchModels(p)
-    } }, el('option', { value: '', textContent: 'Choisir…' }), ...(state.presets ?? []).map(t => el('option', { value: t.id, textContent: t.label }))))
+    }
+    renderSettings()
+  } }, el('option', { value: 'claude', textContent: 'Claude Code (abonnement)' }), el('option', { value: 'codex', textContent: 'Codex (abonnement)' }),
+    ...presets.map(t => el('option', { value: t.id, textContent: t.label }))))
+  type.querySelector('select').value = current
+  let specific
+  if (p.type === 'openai') {
     const protocol = field(p, 'api', 'Protocole', [['openai-completions', 'Compatible OpenAI (chat completions)'], ['openai-responses', 'OpenAI Responses'], ['anthropic-messages', 'Anthropic Messages'], ['google-generative-ai', 'Google Gemini']])
-    protocol.querySelector('select').onchange = e => { p.api = e.target.value; renderSettings() }
-    const address = field(p, 'baseURL', 'Adresse de l’API (ex. https://api.openai.com/v1 ou http://localhost:11434)')
-    address.querySelector('input').onchange = () => fetchModels(p)
-    specific = [preset, protocol, address, field(p, 'apiKeyEnv', 'Nom de la variable qui contient la clé (vide si aucune)'),
-      el('div', { className: 'dim', textContent: 'La clé elle-même ne se saisit pas ici : ajoute une ligne NOM=clé dans ~/.config/curia/keys.env.' }),
-      el('div', { className: 'row' }, el('button', { className: 'alt', textContent: catalog?.loading ? 'Interrogation…' : 'Lister les modèles', disabled: !!catalog?.loading, onclick: () => fetchModels(p) })),
-      catalog?.error ? el('div', { className: 'failure', textContent: `Liste indisponible : ${catalog.error}. Tu peux saisir le nom à la main.` }) : null]
+    protocol.querySelector('select').onchange = e => { p.api = e.target.value }
+    specific = [protocol, field(p, 'baseURL', 'Adresse de l’API (ex. https://api.openai.com/v1 ou http://localhost:11434)'), field(p, 'apiKeyEnv', 'Nom de la variable qui contient la clé (vide si aucune)'),
+      el('div', { className: 'dim', textContent: 'La clé elle-même ne se saisit pas ici : ajoute une ligne NOM=clé dans ~/.config/curia/keys.env.' })]
   } else {
     specific = [field(p, 'configDir', 'Dossier du compte (ex. ~/.claude-perso)'),
       el('div', { className: 'row' }, el('button', { className: 'alt', textContent: 'Connexion', onclick: () => vscode.postMessage({ type: 'login', id: p.id }) }))]
   }
   return card(p, p.id || 'Nouveau fournisseur', draft.providers, field(p, 'id', 'Nom (minuscules et tirets)'), type, ...specific)
-}
-
-const COSTS = { free: 'gratuit', low: 'faible', medium: 'moyen', high: 'fort' }
-function modelCard(m) {
-  const provider = field(m, 'provider', 'Fournisseur', draft.providers.map(p => [p.id, p.id]))
-  provider.querySelector('select').onchange = e => { m.provider = e.target.value; renderSettings() }
-  const local = draft.providers.find(p => p.id === m.provider)?.type === 'openai'
-  return card(m, m.id ? `${m.id} — ${COSTS[m.cost]}${m.disabled ? ' (désactivé)' : ''}` : 'Nouveau modèle', draft.models,
-    check(!m.disabled, on => { if (on) delete m.disabled; else m.disabled = true }, 'Activé'),
-    check(m.worker !== false, on => { if (on) delete m.worker; else m.worker = false }, 'Peut recevoir des tâches (décoché : orchestrateur seulement)'),
-    field(m, 'id', 'Nom (minuscules et tirets)'), field(m, 'short', 'Nom court de l’agent (ex. sol, luna ; _1, _2 si plusieurs)'), provider, modelField(m),
-    field(m, 'cost', 'Consommation de tokens', Object.entries(COSTS)),
-    field(m, 'strengths', 'Points forts (en anglais de préférence)'), field(m, 'weaknesses', 'Points faibles'), field(m, 'tasks', 'Tâches les plus adaptées'),
-    local ? field(m, 'parallel', 'Agents simultanés au maximum') : null,
-    local ? field(m, 'contextWindow', 'Taille de contexte chargée par le serveur (défaut 32768)') : null)
 }
 
 function renderSettings() {
@@ -504,14 +502,16 @@ function renderSettings() {
   $('orchestrator').replaceChildren(`Orchestrateur : ${o.agent} (${o.effort}), à choisir dans Discussion.`,
     check(!!draft.claudeCommands, on => { draft.claudeCommands = on }, 'Autoriser les agents Claude à exécuter des commandes (mode « auto » de Claude Code)'))
   $('providers').replaceChildren(...draft.providers.map(providerCard))
-  $('models').replaceChildren(...draft.models.map(modelCard))
+  draft.models = draft.models.filter(m => draft.providers.some(p => p.id === m.provider))
+  draft.providers.forEach(fetchModels)
+  $('models').replaceChildren(...draft.providers.map(providerModels))
 }
 
 window.addEventListener('message', ({ data }) => {
+  if (data.type === 'models') return receiveModels(data)
   if (data.type === 'policy') return setPolicy(data.text)
   if (data.type === 'restore') { if (!$('input').value) { $('input').value = data.text; grow() } return }
   if (data.type === 'forumPosted') return ($('reply').value = '') // kept if the post failed
-  if (data.type === 'models') return receiveModels(data)
   if (data.type === 'historyView') return showHistory(data.index, data.state)
   if (data.type !== 'state') return
   state = data

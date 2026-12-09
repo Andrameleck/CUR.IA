@@ -71,3 +71,12 @@ choisi en priorité quand il suffit. Réglages utiles :
 Un abonnement dont le CLI n'est ni `claude` ni `codex` (par exemple Gemini CLI) ne se branche pas directement :
 il faudrait un adaptateur dédié (voir `plugins/dsh-llm-claude-cli` comme modèle). Si le service offre aussi une API,
 utilise-la.
+
+## Importer depuis Zoo Code / Roo Code
+
+```
+node scripts/import-zoo.js export.json           # aperçu
+node scripts/import-zoo.js export.json --apply   # fusion dans config/providers.json
+```
+
+L'export `settings.json` de Zoo/Roo Code (`providerProfiles.apiConfigs`) est lu profil par profil : le fournisseur est converti en préréglage CUR.IA, l'adresse et le modèle sont repris, ainsi que la taille de contexte quand elle est indiquée. **Les clés de l'export sont ignorées** : le script affiche la variable d'environnement à renseigner (`~/.config/curia/keys.env`). Les fournisseurs sans équivalent (Bedrock, Vertex, VS Code LM, OAuth…) sont listés comme ignorés.
