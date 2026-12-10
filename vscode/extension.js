@@ -76,6 +76,35 @@ function activate(context) {
     if (found) pushSetup()
   }
 
+  // The Install / Update button: the command runs in a terminal, where the user sees it, then CUR.IA checks again
+  // until the program is there.
+  let watching = null
+  function repair(fix) {
+    if (!fix.command) return vscode.env.openExternal(vscode.Uri.parse(fix.url))
+    const terminal = vscode.window.createTerminal(`CUR.IA: ${fix.action.toLowerCase()} ${fix.name}`)
+    terminal.show()
+    terminal.sendText(fix.command)
+    clearInterval(watching)
+    let tries = 0
+    watching = setInterval(async () => {
+      if (++tries >= 120) clearInterval(watching)
+      const still = await setup.requirements().catch(() => null)
+      if (!still || still.fixes.some(f => f.name === fix.name)) return
+      clearInterval(watching)
+      vscode.window.showInformationMessage(`CUR.IA: ${fix.name} is ready.`)
+      found = null
+      setupError = ''
+      if (views.size) handlers.ready()
+    }, 5000)
+  }
+  context.subscriptions.push({ dispose: () => clearInterval(watching) })
+
+  // At each launch, before the view is even opened.
+  if (managed() && setup.supported()) setup.requirements().then(({ fixes }) => {
+    const fix = fixes[0]
+    if (fix) vscode.window.showWarningMessage(`CUR.IA: ${fix.why}.`, fix.action).then(choice => { if (choice) repair(fix) })
+  }).catch(fail)
+
   // The first setup waits for the user; an update starts by itself and keeps their choices.
   async function prepare(m) {
     if (installing || !needsSetup() || !setup.supported()) return pushSetup()
@@ -234,6 +263,8 @@ function activate(context) {
 
   const handlers = {
     prepare,
+    // Only the commands found here are run, never one sent by the view.
+    fix: m => { const fix = found?.fixes.find(f => f.name === m.name); if (fix) repair(fix) },
     recheck: () => { found = null; setupError = ''; pushSetup() },
     ready: () => {
       if (needsSetup()) return setupError ? pushSetup() : prepare()

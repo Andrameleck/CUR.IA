@@ -650,12 +650,22 @@ function renderSetup(s) {
   const ready = !!f?.node && !!f.found?.compatible
   const boxes = (f?.providers ?? []).map(p => ({ p, box: el('input', { type: 'checkbox', className: 'check', checked: true }) }))
   const status = (ok, text, note) => el('p', {}, `${ok ? '✓' : '✗'} ${text}`, el('span', { className: 'dim', textContent: note ? ` ${note}` : '' }))
-  const todo = (text, command) => el('div', {}, el('div', { className: 'dim', textContent: text }), command ? el('pre', { className: 'command', textContent: command }) : null)
+  // The button of what is missing or outdated, with the command it will run.
+  const repair = name => {
+    const fix = f.fixes.find(x => x.name === name)
+    if (!fix) return null
+    const blocked = name === 'dsh' && !f.node
+    return el('div', {},
+      el('div', { className: 'dim', textContent: blocked ? 'Install Node.js first.' : fix.command ? 'The button runs this in a terminal:' : 'The button opens the download page.' }),
+      fix.command && !blocked ? el('pre', { className: 'command', textContent: fix.command }) : null,
+      el('div', { className: 'row' }, el('button', { textContent: `${fix.action} ${name}`, disabled: blocked, onclick: () => vscode.postMessage({ type: 'fix', name }) })),
+      name === 'Node.js' ? el('div', { className: 'dim', textContent: 'Restart VS Code once it is installed.' }) : null)
+  }
   const form = () => [
     status(!!f.node, f.node ? `Node.js ${f.node.slice(1)}` : 'Node.js 20 or later', f.node ? '' : 'not found'),
-    f.node ? null : el('div', {}, todo('Install it from this page, then restart VS Code:'), el('a', { href: 'https://nodejs.org', textContent: 'https://nodejs.org' })),
+    repair('Node.js'),
     status(!!f.found?.compatible, f.found?.compatible ? `dsh ${f.found.version}` : `dsh ${f.version}`, f.found?.compatible ? '' : f.found ? `needed, you have ${f.found.version}` : 'not found'),
-    f.found?.compatible ? null : todo('CUR.IA runs on dsh. Install it, in a terminal:', `npm install -g @deepseek-ai/dsh@${f.version}`),
+    repair('dsh'),
     ready && boxes.length ? el('p', { textContent: 'Models found on this machine:' }) : null,
     ...(ready ? boxes.map(({ p, box }) => el('label', { className: 'choice' }, box, el('span', {}, p.label, el('span', { className: 'dim', textContent: ` (${p.note})` })))) : []),
     ready ? el('p', { className: 'dim', textContent: `${boxes.length ? 'You can add others' : 'Then add the models of your choice'} in the ⚙ tab: an API, a local server or a subscription.` }) : null,

@@ -12,12 +12,15 @@ Two ways: from the VS Code Marketplace (recommended), or from the repository if 
    ```
 
 3. In VS Code, open the Extensions view, search for **CUR.IA** and click **Install**.
-4. Open the CUR.IA view. It checks Node.js and dsh (and says what to do if one is missing), then shows the models you
+4. Open the CUR.IA view. It checks Node.js and dsh (with an **Install** or **Update** button if one is missing or
+   outdated), then shows the models you
    can already use: local servers that answer, API keys already set, subscription accounts. Tick what you want and
    click **Start**.
 5. In the ⚙ tab, add any other provider.
 
-CUR.IA does not install Node.js or dsh. It only downloads what it adds to them: a few small packages, and the Claude
+CUR.IA checks Node.js and dsh each time VS Code starts. It never installs them by itself: when you click **Install** or
+**Update**, the command runs in a terminal where you can see it (for Node.js on Linux, the button opens the download
+page). Apart from that, it only downloads what it adds to them: a few small packages, and the Claude
 Code or Codex connector (about 420 MB each) if you configure that subscription. Updates keep your configuration.
 
 ## From the repository

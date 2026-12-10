@@ -1,6 +1,6 @@
-// Marketplace install: the extension carries its own files (engine/) and sets them up in its storage folder. It does
-// not install Node.js or dsh: the user does, and the view says how. Nothing of the user's is in engine/, so copying
-// it again on an update keeps their configuration.
+// Marketplace install: the extension carries its own files (engine/) and sets them up in its storage folder. Node.js
+// and dsh belong to the user: it never installs them by itself, it offers a button that runs the command in a
+// terminal. Nothing of the user's is in engine/, so copying it again on an update keeps their configuration.
 const fs = require('fs')
 const path = require('path')
 const { spawn, execFile } = require('child_process')
@@ -18,10 +18,40 @@ const supported = () => ['linux', 'darwin', 'win32'].includes(process.platform)
 // shell on Windows: npm is npm.cmd there. Only fixed arguments go through it.
 const run = (command, args) => new Promise(resolve => execFile(command, args, { timeout: 15000, shell: WINDOWS }, (error, out) => resolve(error ? null : String(out).trim())))
 
+const MIN_NODE = 20
+const recent = node => Number(node?.slice(1).split('.')[0]) >= MIN_NODE
+
 // The version of Node.js, or null if there is none recent enough (with npm).
 async function nodeVersion() {
   const [node, npm] = await Promise.all([run('node', ['--version']), run('npm', ['--version'])])
-  return npm && node && Number(node.slice(1).split('.')[0]) >= 20 ? node : null
+  return npm && recent(node) ? node : null
+}
+
+// How to get Node.js: a command where the system has a package manager for it without sudo, else its download page.
+async function nodeFix() {
+  if (await nodeVersion()) return null
+  const old = await run('node', ['--version'])
+  const action = old && !recent(old) ? 'Update' : 'Install'
+  const verb = action === 'Update' ? 'upgrade' : 'install'
+  let command = null
+  if (WINDOWS && await run('winget', ['--version'])) command = `winget ${verb} -e --id OpenJS.NodeJS.LTS`
+  else if (process.platform === 'darwin' && await run('brew', ['--version'])) command = `brew ${verb} node`
+  const why = old && !recent(old) ? `Node.js ${old.slice(1)} is too old, CUR.IA needs ${MIN_NODE} or later` : old ? 'npm is not found' : 'Node.js is not installed'
+  return { name: 'Node.js', action, why, command, url: 'https://nodejs.org/en/download' }
+}
+
+function dshFix(found, tested) {
+  if (found?.compatible) return null
+  const why = found ? `dsh ${found.version} is installed, CUR.IA needs ${tested}` : 'dsh is not installed'
+  return { name: 'dsh', action: found ? 'Update' : 'Install', why, command: `npm install -g @deepseek-ai/dsh@${tested}` }
+}
+
+// What is missing or outdated among Node.js and dsh. Node.js comes first: dsh is installed with its npm.
+async function requirements() {
+  const dsh = require(path.join(EMBEDDED, 'lib', 'dsh.js'))
+  const [node, forNode] = await Promise.all([nodeVersion(), nodeFix()])
+  const found = dsh.find(), version = dsh.TESTED.at(-1)
+  return { node, found, version, fixes: [forNode, dshFix(found, version)].filter(Boolean) }
 }
 
 function step(command, args, cwd, log) {
@@ -35,9 +65,8 @@ function step(command, args, cwd, log) {
 
 // What the machine has: Node.js, dsh and model providers.
 async function check() {
-  const dsh = require(path.join(EMBEDDED, 'lib', 'dsh.js'))
-  const [node, providers] = await Promise.all([nodeVersion(), require(path.join(EMBEDDED, 'lib', 'detect.js')).providers()])
-  return { node, version: dsh.TESTED.at(-1), found: dsh.find(), providers }
+  const [needs, providers] = await Promise.all([requirements(), require(path.join(EMBEDDED, 'lib', 'detect.js')).providers()])
+  return { ...needs, providers }
 }
 
 // choices: { dsh: folder of the user's dsh; providers: those to configure } on a first setup; absent on an update,
@@ -76,4 +105,4 @@ async function addRuntimes(dir, log) {
 // Makes the next check show the install screen again.
 const invalidate = dir => fs.rmSync(marker(dir), { force: true })
 
-module.exports = { embedded, ready, installed, invalidate, supported, nodeVersion, check, install, addRuntimes }
+module.exports = { embedded, ready, installed, invalidate, supported, nodeVersion, requirements, check, install, addRuntimes }
