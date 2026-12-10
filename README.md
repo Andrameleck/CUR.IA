@@ -114,7 +114,7 @@ Prérequis : Linux, Node.js ≥ 20, VS Code, et, pour chaque abonnement utilisé
 Détails : [docs/installation.md](docs/installation.md).
 
 ```bash
-cp config/providers.example.json config/providers.json   # fournisseurs et serveurs : à adapter au poste
+cp config/providers.example.json config/providers.json   # exemple avec Claude Code et Codex : à adapter (onglet ⚙)
 npm install
 scripts/setup-profile.sh          # profils et runtimes du moteur
 scripts/install-agent-tools.sh    # compétences et serveur forum, par compte

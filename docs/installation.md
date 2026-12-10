@@ -7,7 +7,7 @@
 | Linux (testé), Node.js ≥ 20, npm | le bac à sable utilise `bubblewrap` / Landlock |
 | VS Code ≥ 1.85 et la commande `code` | pour l'extension |
 | CLI `claude` et/ou `codex` | connectés par compte avec leur login officiel |
-| Clés d'API (facultatif) | modèles gratuits Argo / Strata, dans `~/.config/curia/keys.env` |
+| Clés d'API (facultatif) | pour les fournisseurs API, dans `~/.config/curia/keys.env` |
 | git et accès réseau | `install-agent-tools.sh` clone des dépôts |
 | python3 | seulement pour les tests de fumée |
 
@@ -17,8 +17,8 @@ L'ancien fichier `~/.config/agent-harness/keys.env` est toujours lu s'il n'exist
 
 ```bash
 cp config/providers.example.json config/providers.json
-                                 # fournisseurs, modèles, adresses des serveurs gratuits : à adapter au poste
-                                 # (le vrai fichier n'est pas dans le dépôt : il contient vos serveurs)
+                                 # exemple avec Claude Code et Codex ; ajoutez vos API et serveurs locaux
+                                 # depuis l'onglet ⚙ (le vrai fichier n'est pas dans le dépôt)
 npm install
 scripts/setup-profile.sh         # profils dsh + runtimes (claude-code, codex)
 scripts/install-agent-tools.sh   # skills + serveur forum sur chaque compte, tool_timeout 600 s

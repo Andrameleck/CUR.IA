@@ -1,6 +1,6 @@
 {
   "orchestrator": {
-    "agent": "strata-qwen3-8-flash-next",
+    "agent": "claude-sonnet",
     "effort": "low",
     "mode": "squad"
   },
@@ -14,33 +14,9 @@
       "id": "codex",
       "type": "codex",
       "configDir": "~/.codex"
-    },
-    {
-      "id": "argo",
-      "type": "openai",
-      "baseURL": "https://mon-gateway-argo.example.org/api",
-      "apiKeyEnv": "ARGO_API_KEY"
-    },
-    {
-      "id": "strata",
-      "type": "openai",
-      "baseURL": "http://localhost:8081/v1",
-      "apiKeyEnv": "STRATA_API_KEY"
     }
   ],
   "models": [
-    {
-      "id": "strata-qwen3-8-flash-next",
-      "provider": "strata",
-      "model": "qwen3.8-flash-next-iq3_s",
-      "cost": "free",
-      "strengths": "MoE 125B (6B active), faster and more reliable than local ollama models, a notch above qwen 3.8 27b",
-      "weaknesses": "one request at a time on the local GPU: parts queue when several agents use it",
-      "tasks": "FIRST CHOICE for everything that does not need a frontier model: code, bug fixes, tests, analysis, first review, documentation; also a team member",
-      "parallel": 1,
-      "contextWindow": 262144,
-      "short": "qwen-flash"
-    },
     {
       "id": "claude-opus",
       "provider": "claude",
@@ -100,30 +76,6 @@
       "weaknesses": "expert on demand only; costly",
       "tasks": "demanding mathematics, subtle bug the team cannot solve",
       "short": "astra"
-    },
-    {
-      "id": "argo-gpt-oss-120b",
-      "provider": "argo",
-      "model": "chat-gpt-oss-120b",
-      "cost": "free",
-      "strengths": "small isolated text work",
-      "weaknesses": "limited for our tools: reasoning eats its output budget, fails on long or multi-file work, hard to check",
-      "tasks": "only small single-file tasks: summaries, short docs, simple data or text edits, one-off questions. Never on the critical path, never a team member",
-      "parallel": 2,
-      "contextWindow": 128000,
-      "short": "gpt-oss"
-    },
-    {
-      "id": "argo-qwen3-8-27b",
-      "provider": "argo",
-      "model": "qwen-3-8-27b",
-      "cost": "free",
-      "strengths": "small isolated text work",
-      "weaknesses": "limited for our tools: reasoning eats its output budget, fails on long or multi-file work, hard to check",
-      "tasks": "only small single-file tasks: summaries, short docs, simple data or text edits, one-off questions. Never on the critical path, never a team member",
-      "parallel": 2,
-      "contextWindow": 128000,
-      "short": "qwen-27b"
     }
   ]
 }
