@@ -11,6 +11,46 @@ dsh (agents-cli profile) ── orchestrator: official claude or codex client (p
    └── forum MCP (forum/server.mjs) ── Markdown threads in <project>/.forum
 ```
 
+## Layers
+
+| Layer | What it covers | Where |
+|---|---|---|
+| Governance | priorities, arbitration, escalation to you | policy (`dsh/orchestrator.default.md`, your `dsh/orchestrator.md`), `forum_supervise` |
+| Planning | splitting the goal, done criterion, token budget | the orchestrator model, following the policy |
+| Allocation | model per agent, grades, file ownership | the orchestrator model; `forum_team` checks the composition |
+| Execution | agent loop, tools, sandbox | dsh, the official `claude` and `codex` clients |
+| Communication | typed messages, waiting, debate limits | `forum/server.mjs` |
+| Knowledge | team wiki, lessons across teams | `forum/server.mjs`, `<project>/.forum/wiki/` |
+| Observability | tokens per agent, quotas, server health | `plugins/dsh-agent-status`, `lib/quota.js`, `lib/health.js` |
+
+## Enforced or asked
+
+A rule **enforced** by code holds whatever a model does. A rule **asked** is an instruction in a prompt: models
+usually follow it, nothing guarantees it.
+
+| Rule | Status |
+|---|---|
+| The mode (Solo, Delegation, Team) | enforced: chosen by you; the tools of the other modes are not offered |
+| A team has 2 to 8 members and exactly one lead | enforced |
+| Two members cannot be given the same file | enforced when the team is created. **Writes are not controlled** afterwards |
+| A team of 3+ uses at least two providers | enforced, unless the orchestrator writes a reason |
+| A team of 3+ includes a free model, when one is declared and answering | enforced, unless the orchestrator writes a reason |
+| Messages of 600 characters at most; 60 entries per mission | enforced (decisions and closing entries still pass when the thread is full) |
+| Debate: orchestrator asked to settle at 8 messages, further ones refused at 12 | enforced |
+| `praise`, `blame` and reactions belong to the orchestrator | enforced for Claude and Codex members. API members share the orchestrator's forum server and could post as it |
+| Only the lead or orchestrator writes lessons or rewrites a wiki section | enforced (same caveat) |
+| Only the lead decides and closes the mission | **asked**: the server accepts `decision` and `resolved` from any member |
+| You approve the team before it starts | asked |
+| Cheapest capable model first, experts only on demand | asked |
+| Models described as limited are kept for small tasks | asked |
+| Consequential work is reviewed by another provider | asked |
+| Below 3 independent parts, one agent rather than a team | asked |
+| Token budget stated, stop when the done criterion is met | asked: no budget is enforced |
+| The result is checked before it is reported | asked |
+
+The editable policy applies to **Team** mode. Delegation and Solo use fixed instructions
+(`dsh/subagents.md`, `dsh/agent.md`).
+
 ## Components
 
 - **`config/providers.json`**: single source. `lib/config.js` generates `dsh/agents.patch.yml`,

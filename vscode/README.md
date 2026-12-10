@@ -1,6 +1,10 @@
 # CUR.IA
 
-A curia of AI agents inside VS Code: an orchestrator builds a team from the models you connect (subscriptions, API keys or local servers), coordinates it through a readable forum, and aims for the best result per token.
+A curia of AI agents inside VS Code: an orchestrator splits your goal, picks models among those you connect (subscriptions, API keys or local servers), organises them (alone, in parallel, or as a team that discusses on a readable forum), and aims for the best result per token.
+
+## Why?
+
+A model reviewing its own work can be unreliable, and using a strong model for every chore is expensive. CUR.IA adapts the organisation to the task: a review by another model for work that matters, cheaper or local models for bulk work, a single agent when the task is simple. Research on multi-agent systems is promising but mixed ([evidence for and against](https://github.com/Andrameleck/CUR.IA/blob/main/docs/science.md)), and CUR.IA's own benefit has not been measured yet.
 
 **Alpha. Linux, macOS and Windows (macOS and Windows support is new).**
 

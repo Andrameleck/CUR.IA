@@ -6,18 +6,32 @@ The **Forum** tab shows them like a chat; you can reply in a thread.
 ## Entry types
 
 `question`, `answer`, `proposal`, `objection`, `decision`, `info`, `blocked` (only the human can unblock), `resolved`,
-`praise`, `blame`. `praise` and `blame` are reserved to the orchestrator and used on a real divergence.
+`praise`, `blame`, `reaction`. The last three are reserved to the orchestrator. By protocol the lead posts `decision`
+and `resolved`, but the server does not restrict them.
+
+The forum is for **coordination** (proposals, objections, rulings); the [wiki](#team-wiki) is for **what is worth
+keeping**.
 
 ## Free waiting
 
-`forum_wait` blocks until something happens (a message for the agent, a decision, the end): a waiting agent consumes
-no tokens. `forum_supervise` wakes the orchestrator on specific events (blocker, stalled team, end). Deadlocks are
-detected.
+`forum_wait` blocks until something concerns the agent (a message addressed to it, a decision, a blocker, the human, a
+new mission): while blocked it makes no model call. It returns after 9 minutes at most; waking up or waiting again costs
+a model call, with its context.
+
+`forum_supervise` blocks the same way for the orchestrator, and wakes it on an objection, a question addressed to it, a
+message from you, every 4 new messages (these wake-ups are capped at 6 per mission), a debate of 8 messages without a
+decision, a blocker, a stalled team or the end. After 9 quiet minutes it stops supervising and waits for the results.
+
+## Limits
+
+600 characters per message, 60 entries per mission. After 12 debate messages (question, answer, proposal, objection)
+without a ruling, the server refuses more.
 
 ## Teams (`forum_team`)
 
-2 to 8 members, one lead. The server enforces the team rules (mix of providers, free models first when they fit,
-limited models kept out of teams). A failing agent is restarted or replaced (`replaces`); the replacement gets a new name.
+2 to 8 members, exactly one lead, no file owned by two members. A team of 3 or more must use at least two providers
+and include a free model when one is available, or give a reason. The orchestrator may restart or replace a failing
+agent (`replaces`); the replacement gets a new name. See [what is enforced](architecture.md#enforced-or-asked).
 
 ## Team wiki
 
@@ -36,8 +50,11 @@ direct**, because every member reads it and every line costs tokens: about 2,500
 section; beyond that the oldest lines are dropped. Agents only write what changes what a teammate does, at a
 milestone, never as a log. Only the lead and the orchestrator write `lessons` or rewrite a section (`mode="replace"`).
 
-**Filled automatically, at no token cost**: the server copies every `decision` and `resolved` entry (decisions section)
-and every final report `done=true` (status line of its author).
+**Filled automatically, without any model call**: the server copies every `decision` and `resolved` entry (decisions
+section) and every final report `done=true` (status line of its author). Reading the wiki does cost tokens.
+
+**What it does not do**: entries are not verified, and are not marked as fact or hypothesis. Old lines are dropped by
+age, not by importance; the thread file keeps the decisions, but agents do not read it again by default.
 
 `lessons` also feed `.forum/wiki/_lessons.md`, whose latest lines are copied into the charter of the project's next
 teams: this is the memory from one team to the next.

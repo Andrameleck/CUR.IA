@@ -17,18 +17,100 @@ See [providers.md](providers.md).
 
 Each entry: `id`, `provider`, `model`, `cost` (`free` / `low` / `medium` / `high`), `short` (prefix of the agent name),
 `strengths`, `weaknesses`, `tasks`, `parallel`, `contextWindow`. The orchestrator reads these entries to choose: free
-models come first, `high` ones only as experts.
+policy asks it to try free models first and to keep `high` ones as experts.
 
 ## Orchestrator
 
-`orchestrator.agent`, `orchestrator.effort` (`low` / `medium` / `high`) and `orchestrator.mode`. Its policy is editable
-in the ⚙ tab and saved in `dsh/orchestrator.md`; `dsh/orchestrator.default.md` is the default.
+`orchestrator.agent`, `orchestrator.effort` (`low` / `medium` / `high`, for the orchestrator only) and
+`orchestrator.mode`. The Team mode policy is editable in the ⚙ tab and saved in `dsh/orchestrator.md`;
+`dsh/orchestrator.default.md` is the default. Delegation and Solo use fixed instructions.
+
+## Complete example
+
+One subscription to lead, a second one for variety, a hosted API and a local model. Keep only what you have: a single
+provider with a single model is enough to start.
+
+`config/providers.json`:
+
+```json
+{
+  "orchestrator": { "agent": "claude-sonnet", "effort": "low", "mode": "squad" },
+  "providers": [
+    { "id": "claude", "type": "claude", "configDir": "~/.claude" },
+    { "id": "codex", "type": "codex", "configDir": "~/.codex" },
+    { "id": "mistral", "type": "openai", "baseURL": "https://api.mistral.ai/v1", "apiKeyEnv": "MISTRAL_API_KEY" },
+    { "id": "ollama", "type": "openai", "baseURL": "http://localhost:11434/v1" }
+  ],
+  "models": [
+    {
+      "id": "claude-sonnet", "provider": "claude", "model": "claude-sonnet-5-5", "short": "sonnet",
+      "cost": "medium",
+      "strengths": "fast and reliable",
+      "tasks": "team lead, design, code, debugging, review"
+    },
+    {
+      "id": "claude-opus", "provider": "claude", "model": "claude-opus-5-5", "short": "opus",
+      "cost": "high",
+      "strengths": "complex architecture, scientific writing",
+      "weaknesses": "costly: expert on demand only",
+      "tasks": "hard design the team cannot settle"
+    },
+    {
+      "id": "codex-sol", "provider": "codex", "model": "gpt-6.1-sol", "short": "sol",
+      "cost": "medium",
+      "strengths": "technical documentation, planning, math",
+      "tasks": "implementation, documentation, review"
+    },
+    {
+      "id": "mistral-large", "provider": "mistral", "model": "mistral-large-latest", "short": "mistral",
+      "cost": "low",
+      "tasks": "bounded implementation parts, tests"
+    },
+    {
+      "id": "qwen-local", "provider": "ollama", "model": "qwen3-coder:30b", "short": "qwen",
+      "cost": "free",
+      "weaknesses": "slow; check its output",
+      "tasks": "exploration, summaries, repetitive edits",
+      "parallel": 1,
+      "contextWindow": 32768
+    }
+  ]
+}
+```
+
+| Setting | Meaning |
+|---|---|
+| `orchestrator.agent` | the `id` of the model that directs the work |
+| `orchestrator.mode` | `squad` (Team), `subagents` (Delegation) or `agent` (Solo) |
+| `apiKeyEnv` | the **name** of the variable holding the key, never the key itself; put `MISTRAL_API_KEY=…` in `~/.config/curia/keys.env` |
+| `cost` | how sparingly the orchestrator should use the model |
+| `strengths`, `weaknesses`, `tasks` | free text the orchestrator reads to choose who does what: be concrete |
+| `parallel` | how many copies may run at once (useful for a local server) |
+
+Model names change: use the ones your provider offers.
+
+### Adding your own rules
+
+The policy is plain text. In the ⚙ tab, add your rules to it, for example:
+
+```markdown
+## Project rules
+
+- Teams of 3 members at most.
+- A model from another provider reviews every change to the public API.
+- Documentation goes to sol.
+- Never call opus without asking me first.
+- A task is done only when `npm test` passes.
+```
+
+These rules are instructions given to the orchestrator, not limits [enforced by the code](architecture.md#enforced-or-asked).
+They apply to Team mode only.
 
 ## The three modes
 
 | Mode | How it works | Policy |
 |---|---|---|
-| **Team** (`squad`, default) | the orchestrator builds teams of agents that discuss on the forum and share a wiki | `dsh/orchestrator.md` |
+| **Team** (`squad`, default) | the orchestrator builds teams of agents that discuss on the forum and share a wiki | `dsh/orchestrator.md` (editable) |
 | **Delegation** (`subagents`) | the orchestrator splits the goal into independent tasks and hands them, in parallel, to sub-agents it picks; no discussion, team, forum or wiki; it integrates and checks the results | `dsh/subagents.md` |
 | **Solo** (`agent`) | the orchestrator works alone with its own tools; no sub-agent | `dsh/agent.md` |
 
