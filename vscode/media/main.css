@@ -357,3 +357,7 @@ body.needs-setup nav, body.needs-setup main { display: none; }
 #ask label.option input { width: auto; margin: 0; flex: none; }
 #ask label.option input.own { flex: 1; padding: 3px 6px; }
 #ask .row { margin-top: 4px; }
+
+#presence { font: .75em var(--mono); letter-spacing: .04em; padding: 4px 16px 6px; }
+#presence .on { animation: breathe 1.6s ease-in-out infinite; }
+@keyframes breathe { 50% { opacity: .45; } }

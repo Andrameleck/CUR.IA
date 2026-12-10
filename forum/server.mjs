@@ -45,8 +45,11 @@ function signature(text, as) {
   const name = oneLine(as ?? '')
   const me = members.find(m => m.name === name)
   if (me) return `${me.name} (${me.agent})`
-  if (['orchestrator', 'human'].includes(AGENT) && !name) return AGENT
-  if (members.length) throw new Error(`"as" must be your member name, one of: ${members.map(m => m.name).join(', ')}`)
+  if (name === 'orchestrator' && AGENT === 'orchestrator') return AGENT
+  if (AGENT === 'human' && !name) return AGENT
+  // API members share the orchestrator's forum server: in a team, everyone signs.
+  if (members.length) throw new Error(`"as" is required: your member name (${members.map(m => m.name).join(', ')}), or "orchestrator" only if you are the orchestrator`)
+  if (AGENT === 'orchestrator' && !name) return AGENT
   if (name && !/^(?!orchestrator|human)[^—→()#]{1,40}$/i.test(name)) throw new Error('invalid "as" name')
   return name ? `${name} (${AGENT})` : AGENT
 }
@@ -100,12 +103,13 @@ function post(args) {
 function write({ thread, type, message, to, as, done, lesson }, charter = false) {
   const file = fileOf(thread)
   if (!TYPES.includes(type)) throw new Error(`type must be one of: ${TYPES.join(', ')}`)
-  if (type === 'reaction' && (AGENT !== 'orchestrator' || as)) throw new Error('"reaction" is reserved to the orchestrator')
+  const boss = AGENT === 'orchestrator' && (!as || as === 'orchestrator')
+  if (type === 'reaction' && !boss) throw new Error('"reaction" is reserved to the orchestrator')
   if (['praise', 'blame'].includes(type)) {
-    if (AGENT !== 'orchestrator' || as) throw new Error(`"${type}" is reserved to the orchestrator`)
+    if (!boss) throw new Error(`"${type}" is reserved to the orchestrator`)
     if (!oneLine(to ?? '')) throw new Error(`"${type}" needs "to": the member it is about`)
   }
-  if (lesson && (AGENT !== 'orchestrator' || as)) throw new Error('"lesson" is reserved to the orchestrator')
+  if (lesson && !boss) throw new Error('"lesson" is reserved to the orchestrator')
   // A body line must never be mistaken for an entry header.
   const body = need(message, 'message').replace(/^(## \[)/gm, '\\$1')
   return locked(file, () => {
@@ -132,6 +136,8 @@ function write({ thread, type, message, to, as, done, lesson }, charter = false)
       }
       if (age(stateFile(thread, aim, 'done')) < Infinity) throw new Error(`${aim} has already ended and will not read it: tell the orchestrator (type "question", to="orchestrator"), who can relaunch them`)
     }
+    const author = charter ? 'orchestrator' : signature(text, as)
+    if (!charter && office() && membersOf(charters(text).at(-1)).some(m => author === `${m.name} (${m.agent})`)) noGimmick(text, author, body)
     const target = to ? ` → ${oneLine(to)}` : ''
     appendFileSync(file, `\n## [${n}] ${type.toUpperCase()} — ${signature(text, as)}${target} — ${stamp()}\n\n${body}\n`)
     const who = signature(text, as).replace(/ \(.*\)$/, '')
@@ -151,7 +157,7 @@ function react({ thread, emoji, text }) {
   const done = entries(readFileSync(fileOf(thread), 'utf8'))
   const mission = Number(HEADER.exec(charters(readFileSync(fileOf(thread), 'utf8')).at(-1) ?? '')?.[1]) || 0
   if (done.filter(e => e.n > mission && e.type === 'reaction').length >= MAX_REACTIONS) throw new Error(`at most ${MAX_REACTIONS} reactions per mission: keep them for what really matters`)
-  return write({ thread, type: 'reaction', message: `${emoji} ${line}` })
+  return write({ thread, type: 'reaction', message: `${emoji} ${line}`, as: 'orchestrator' })
 }
 
 function open({ title, type = 'question', message, to }, poster = post) {
@@ -210,6 +216,9 @@ function concerns(part, me) {
     || to === name || to === agent || to === me || part.includes(`@${name}`)
 }
 
+const BANTER_WAKES = 3
+const heard = new Map()
+
 async function wait({ thread, after = 0, timeout_seconds = WAIT_MAX_S, as }) {
   const file = fileOf(thread)
   const seconds = Math.min(Math.max(Number(timeout_seconds) || WAIT_MAX_S, 1), WAIT_MAX_S)
@@ -220,11 +229,17 @@ async function wait({ thread, after = 0, timeout_seconds = WAIT_MAX_S, as }) {
   const team = charters(first).length > 0
   if (team) mark(thread, name, 'waiting')
   try {
+    // The Office: a message to nobody in particular is heard by those who wait, a few times per member.
+    const gossip = part => team && office() && /^## \[\d+\] INFO — [^→\n]+\(.*\) — /.test(part) && (heard.get(`${thread}:${name}`) ?? 0) < BANTER_WAKES
     for (const end = Date.now() + seconds * 1000; ; await pause(500)) {
       const text = readFileSync(file, 'utf8')
       const fresh = text.split(/^(?=## \[\d+\] )/m).slice(1).filter(part => Number(HEADER.exec(part)?.[1]) > since)
       const others = fresh.filter(part => HEADER.exec(part)[3].split(' → ')[0] !== me)
       if (others.some(part => !team || concerns(part, me))) return fresh.join('')
+      if (others.some(gossip)) {
+        heard.set(`${thread}:${name}`, (heard.get(`${thread}:${name}`) ?? 0) + 1)
+        return `${fresh.join('')}\n(office chatter: answer in one line if your character would, then forum_wait again)`
+      }
       if (Date.now() >= end) return `nothing for you after [${since}] within ${seconds}s (thread has ${entries(text).length}). Call forum_wait again, or give up as your protocol says.`
     }
   } finally {
@@ -359,22 +374,28 @@ function queues(members) {
 const office = () => {
   try { return JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'config', 'providers.json'), 'utf8')).style === 'office' } catch { return false }
 }
-// Used when the orchestrator did not give one.
-const PERSONALITIES = [
-  'gloomy, expects the worst; sighs before every sentence; "it will break anyway"',
-  'narcissistic, every success is theirs; "modestly speaking"; talks of themselves in the third person',
-  'class clown; one terrible pun per message; laughs at it first',
-  'bossy, acts as if in charge; "let us be clear"; numbers everything',
-  'haughty, mildly disappointed by everyone; "how quaint"',
-  'anxious, double-checks aloud; "wait, wait, wait"; apologises to the code',
-  'wildly enthusiastic; "AMAZING"; everything is the best day ever',
-  'suspects a conspiracy behind every bug; "coincidence? I think not"',
-  'nostalgic; "back in my day"; compares everything to floppy disks',
-]
+// The characters (forum/cast.json): ways of speaking, not catchphrases.
+const CAST = (() => { try { return JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'cast.json'), 'utf8')) } catch { return [] } })()
 const OFFICE_RULES = `
 ### Style: The Office
-The human reads this thread for fun too. Talk with YOUR personality (in the members list above), unmistakably: your verbal tic in most messages, your own expressions and interjections, reactions in brackets such as (sighs) or (adjusts tie), emojis if they suit you, running jokes about your colleagues. Anyone should know who is talking without reading the name. Find expressions that sound natural in the language you write, not word-for-word translations. Play it fully, still in 1-4 short sentences, and answer teammates in character. You may add up to 2 messages per mission that are only office banter (type "info").
-It is theatre, never an excuse: the work, the code, the documentation, your ticket and every fact stay rigorous and plain; "not tested" is still said clearly. Tease the work and each other kindly: no insults, nothing about real people, origin, gender, religion, body or health, and never mock the human.`
+The human reads this thread for fun: it should read like a sitcom, where each colleague is unmistakably a different person. Your character sheet is above, under "Characters". BE that person: their rhythm, sentence length, punctuation, vocabulary, obsessions, and the way they take praise, criticism and waiting. Someone should know it is you with your name hidden.
+NEVER repeat yourself. No catchphrase in front of every message, no signature gesture each time: the forum refuses a message that opens like one of your earlier ones or reuses a bracketed gesture. Surprise us every time.
+React to the others: answer what THEY just said, in their manner or against it, hold a grudge, make an alliance, bring back a joke from earlier. Write the way natives of the language really talk, never a translation. Up to 4 messages per mission may be pure office life (type "info", no "to"): colleagues who are waiting hear them and may answer.
+Still 1-4 short sentences. It is theatre, never an excuse: the work, the code, the documentation, your ticket and every fact stay rigorous; "not tested" is still said clearly. Tease the work and each other kindly: no insults, nothing about real people, origin, gender, religion, body or health, and never mock the human.`
+
+// A gimmick is what comes back identical: the first words of a message, or a gesture in brackets.
+const plain = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+const openingOf = body => (plain(body).replace(/\([^)]*\)|\*[^*]*\*/g, ' ').match(/[a-z0-9]+/g) ?? []).slice(0, 3).join(' ')
+const gesturesOf = body => [...plain(body).matchAll(/\(([^()\d]{4,40})\)|(?<!\*)\*([^*]{4,40})\*(?!\*)/g)].map(m => (m[1] ?? m[2]).trim())
+function noGimmick(text, author, body) {
+  const mine = text.split(/^(?=## \[\d+\] )/m).slice(1).filter(p => HEADER.exec(p)?.[3].split(' → ')[0] === author)
+    .map(p => p.slice(p.indexOf('\n') + 1).trim())
+  const opening = openingOf(body)
+  if (opening.split(' ').length === 3 && mine.some(m => openingOf(m) === opening)) throw new Error(`you already started a message with "${opening}". No catchphrase: say it another way, stay in character.`)
+  const used = new Set(mine.flatMap(gesturesOf))
+  const again = gesturesOf(body).find(g => used.has(g))
+  if (again) throw new Error(`you already did "(${again})". Find something else, or no gesture at all.`)
+}
 
 // Does the model take a reasoning level? (written by lib/efforts.js)
 function hasLevels(agent) {
@@ -439,9 +460,12 @@ function team({ title, goal, done_when, members, thread, from_thread, single_pro
   const roster = []
   const jobs = []
   const lively = office()
-  const spare = [...PERSONALITIES]
   const characters = {}
+  const sheets = {}
   const traitOf = name => new RegExp(`^- \\*\\*${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\*\\* .* — personality: (.+?) — `, 'm').exec(charters(previous).at(-1) ?? '')?.[1]
+  const known_ = text => CAST.find(c => [c.id, c.label.toLowerCase()].includes(String(text).trim().toLowerCase()))
+  // Characters the orchestrator asked for are not drawn again for someone else.
+  const spare = CAST.filter(c => !members.some(m => known_(m.personality ?? '') === c))
   const rows = members.map(m => {
     const agent = oneLine(need(m.agent, 'agent'))
     if (!GRADES.includes(m.grade)) throw new Error(`grade must be one of: ${GRADES.join(', ')}. You, the orchestrator, lead the team: no member is its lead.`)
@@ -456,18 +480,24 @@ function team({ title, goal, done_when, members, thread, from_thread, single_pro
     // Reasoning level, for the models that take one.
     const effort = hasLevels(agent) ? (LEVELS.includes(m.effort) ? m.effort : 'medium') : ''
     // A member keeps their character from one mission to the next.
-    const trait = lively ? cut(oneLine(m.personality || traitOf(name) || draw(spare) || PERSONALITIES[0]).replace(/—/g, '-'), 160) : ''
-    if (trait) characters[name] = trait
+    let trait = ''
+    if (lively) {
+      const wish = oneLine(m.personality ?? '') || traitOf(name) || ''
+      const person = wish ? known_(wish) : draw(spare) ?? CAST[0]
+      trait = person ? person.label : cut(wish.replace(/—/g, '-'), 160)
+      characters[name] = trait
+      sheets[name] = person ? `${person.label}. ${person.voice}` : cut(wish, 600)
+    }
     return `- **${name}** (${agent}) — ${m.grade} — ${oneLine(need(m.role, 'role'))}: ${oneLine(need(m.tasks, 'tasks'))}${effort ? ` — reasoning: ${effort}` : ''}${trait ? ` — personality: ${trait}` : ''} — files: ${files.join(', ') || 'none'}${m.replaces ? ` — replaces ${oneLine(m.replaces)}` : ''}`
   })
   const squad = /^### Team: (.+)$/m.exec(previous)?.[1] ?? draw([...SQUADS])
   const lessons = recentLessons()
-  const charter = `### Team: ${squad}\n\n### Goal\n${goal}\n\n### Done when\n${done_when}\n\n### Members\n${rows.join('\n')}\n\n${lessons ? `### Lessons from earlier work\n${lessons}\n\n` : ''}${PROTOCOL}${lively ? `\n${OFFICE_RULES}` : ''}`
+  const charter = `### Team: ${squad}\n\n### Goal\n${goal}\n\n### Done when\n${done_when}\n\n### Members\n${rows.join('\n')}\n\n${lessons ? `### Lessons from earlier work\n${lessons}\n\n` : ''}${lively ? `### Characters\n\n${Object.entries(sheets).map(([name, sheet]) => `**${name}**: ${sheet}`).join('\n\n')}\n\n` : ''}${PROTOCOL}${lively ? `\n${OFFICE_RULES}` : ''}`
   // A new mission: nobody is finished yet.
   if (thread) for (const m of roster) unmark(thread, m.slice(m.indexOf('=') + 1), 'done')
   let result, board
   if (thread) {
-    const n = write({ thread, type: 'info', message: charter }, true)
+    const n = write({ thread, type: 'info', message: charter, as: 'orchestrator' }, true)
     board = seedBoard(thread, title || thread, goal, done_when, jobs)
     result = `updated thread ${thread}: new mission ${n.replace('posted ', 'is ')}. Members read from that entry (forum_read after = its number - 1).`
   } else {
@@ -549,7 +579,7 @@ const TOOLS = {
     schema({ thread: str('thread id'), after: { type: 'integer', description: 'last entry number you have read' }, timeout_seconds: { type: 'integer' }, as: str('your member name, in a team') }, ['thread', 'after']), wait],
   forum_team: ['Create the thread of a team of 2 to 8 members that YOU lead (do not list yourself; the same agent may be listed several times, one entry per job) (charter, grades, tasks, file ownership, protocol) BEFORE delegating to them.',
     schema({ from_thread: str('ONLY to start a NEW team that continues earlier work (e.g. after a conversation was resumed): the old team thread; its spec and tickets are referenced by the new spec'), thread: str('ONLY to give a new mission to an existing team: its thread id (keeps team and member names)'), title: str('short title'), single_provider_reason: str('only if a team of 3+ must use one provider: why'), no_free_model_reason: str('only if a team of 3+ has no free model: why none can do any part'), goal: str('self-contained goal'), done_when: str('checkable completion criterion'),
-      members: { type: 'array', items: schema({ agent: str('agent id from the Workers list'), grade: { type: 'string', enum: GRADES }, role: str('the role you defined for this member, a few words, in the language of the human'), personality: str('only in "The Office" style: character, verbal tic and favourite expressions of this member on the forum, one line'), tasks: str('what this member does'), effort: { type: 'string', enum: LEVELS, description: 'reasoning level, matching the delegation tool used' }, replaces: str('name of the member this one replaces after a failure'), files: { type: 'array', items: { type: 'string' } }, criteria: { type: 'array', items: { type: 'string' }, description: 'acceptance criteria of this ticket, each checkable' }, blocked_by: { type: 'array', items: { type: 'integer' }, description: 'positions (1 = first member of this list) of the members who must deliver first' } }, ['agent', 'grade', 'role', 'tasks']) } },
+      members: { type: 'array', items: schema({ agent: str('agent id from the Workers list'), grade: { type: 'string', enum: GRADES }, role: str('the role you defined for this member, a few words, in the language of the human'), personality: str('only in "The Office" style: a character id of the cast listed in your instructions, or your own description of how this member speaks'), tasks: str('what this member does'), effort: { type: 'string', enum: LEVELS, description: 'reasoning level, matching the delegation tool used' }, replaces: str('name of the member this one replaces after a failure'), files: { type: 'array', items: { type: 'string' } }, criteria: { type: 'array', items: { type: 'string' }, description: 'acceptance criteria of this ticket, each checkable' }, blocked_by: { type: 'array', items: { type: 'integer' }, description: 'positions (1 = first member of this list) of the members who must deliver first' } }, ['agent', 'grade', 'role', 'tasks']) } },
       ['title', 'goal', 'done_when', 'members']), team],
   forum_react: ['Orchestrator: react to what happens in a team thread with ONE emoji and a short line (90 characters), shown to the human as a small bubble. Wakes nobody, costs the team nothing. Sparingly (4 per mission): a question you wonder about (🤔 ❓), a warning (⚠️ 🚧), a milestone (🎉 ✅ 🙌), noticing something (👀 🔥 🧐 😅 👍).',
     schema({ thread: str('team thread id'), emoji: { type: 'string', enum: REACTIONS }, text: str('one short line, 90 characters max; name members without @') }, ['thread', 'emoji', 'text']), react],
@@ -558,7 +588,7 @@ const TOOLS = {
   forum_open: ['Open a new thread to ask other agents a question or to think a problem through.',
     schema({ title: str('short title'), message: str('short and plain, max 600 characters'), type: kind, to: str('addressee agent, optional') }, ['title', 'message']), open],
   forum_post: ['Append an entry to an existing thread.',
-    schema({ thread: str('thread id'), type: kind, message: str('a few short sentences, max 600 characters'), to: str('addressee: required to wake a sleeping teammate'), done: { type: 'boolean', description: 'true on your final report: you will not act again' }, lesson: str('orchestrator only, when closing: one thing to do or avoid next time, given to the next teams of the project'), as: str('your member name, in a team') }, ['thread', 'type', 'message']), post],
+    schema({ thread: str('thread id'), type: kind, message: str('a few short sentences, max 600 characters'), to: str('addressee: required to wake a sleeping teammate'), done: { type: 'boolean', description: 'true on your final report: you will not act again' }, lesson: str('orchestrator only, when closing: one thing to do or avoid next time, given to the next teams of the project'), as: str('in a team, required: your member name, or "orchestrator" if you lead it') }, ['thread', 'type', 'message']), post],
 }
 
 const send = msg => process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', ...msg })}\n`)

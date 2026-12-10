@@ -66,10 +66,31 @@ function activate(context) {
     return `### Tickets\n${lines.join('\n')}\n\n${spec.replace(/^# /, '### ').replace(/^## /gm, '#### ')}`
   }
 
+  // Who is asleep on the forum (the server leaves a file), and whom each member's open ticket waits for.
+  function presence(dir, id) {
+    let waiting = []
+    try {
+      const prefix = `${id}.waiting.`
+      waiting = fs.readdirSync(path.join(dir, '.state')).filter(f => f.startsWith(prefix)).map(f => decodeURIComponent(f.slice(prefix.length)))
+    } catch {}
+    const issues = path.join(folder() ?? '', '.scratch', id, 'issues')
+    let tickets = []
+    try {
+      tickets = fs.readdirSync(issues).filter(f => f.endsWith('.md')).map(f => {
+        const text = fs.readFileSync(path.join(issues, f), 'utf8')
+        const field = name => new RegExp(`^\\*\\*${name}:\\*\\* (.*)$`, 'm').exec(text)?.[1] ?? ''
+        return { number: f.split('-')[0], who: field('Assignee'), open: field('Status') === 'ready-for-agent', blockers: field('Blocked by').match(/\d+/g) ?? [] }
+      })
+    } catch {}
+    const waitsFor = {}
+    for (const t of tickets.filter(t => t.open)) waitsFor[t.who] = tickets.filter(b => b.open && t.blockers.includes(b.number)).map(b => b.who)
+    return { waiting, waitsFor }
+  }
+
   function threads() {
     const dir = path.join(folder() ?? '', '.forum')
     try {
-      return fs.readdirSync(dir).filter(f => f.endsWith('.md')).sort().reverse().map(f => ({ id: f.slice(0, -3), text: fs.readFileSync(path.join(dir, f), 'utf8'), board: board(f.slice(0, -3)) }))
+      return fs.readdirSync(dir).filter(f => f.endsWith('.md')).sort().reverse().map(f => ({ id: f.slice(0, -3), text: fs.readFileSync(path.join(dir, f), 'utf8'), board: board(f.slice(0, -3)), ...presence(dir, f.slice(0, -3)) }))
     } catch { return [] }
   }
 

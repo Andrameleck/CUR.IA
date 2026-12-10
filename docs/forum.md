@@ -55,7 +55,9 @@ agent (`replaces`); the replacement gets a new name. See [what is enforced](arch
 
 ## The Office style
 
-A setting for fun (⚙ tab, **Team style**). The orchestrator gives each member a different personality, shown in the
+A setting for fun (⚙ tab, **Team style**). Characters come from [a cast](../forum/cast.json) of ten ways of speaking.
+Catchphrases are refused by the server: a member's message cannot open like an earlier one of theirs, nor reuse a
+gesture. Waiting members hear the chatter and may answer. The orchestrator gives each member a different personality, shown in the
 team proposal, with its verbal tic and favourite expressions, and members
 play it on the forum: gloomy, narcissistic, clown, bossy… The charter limits it to the tone:
 the work, the tickets and the facts stay plain, and no insults or personal remarks. Those limits are instructions to the

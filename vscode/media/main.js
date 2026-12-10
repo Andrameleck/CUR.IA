@@ -90,7 +90,7 @@ function parseThread(thread) {
     return { type: m?.[2] ?? 'INFO', author, to, date: m?.[4] ?? '', time: m?.[5] ?? '', body: body.join('\n').trim() }
   })
   const members = [...(entries[0]?.body ?? '').matchAll(/^- \*\*(.+?)\*\* \((.+?)\) — /gm)].map(m => m[1])
-  return { id: thread.id, title: head.replace(/^# /, '').trim(), entries, members, board: thread.board ?? '' }
+  return { id: thread.id, title: head.replace(/^# /, '').trim(), entries, members, board: thread.board ?? '', waiting: thread.waiting ?? [], waitsFor: thread.waitsFor ?? {} }
 }
 
 document.querySelectorAll('nav button').forEach(button => {
@@ -264,12 +264,14 @@ $('perm').onclick = e => { e.stopPropagation(); showPermissions($('permMenu').hi
 document.addEventListener('click', e => { if (!$('permMenu').contains(e.target)) showPermissions(false) })
 document.addEventListener('keydown', e => { if (e.key === 'Escape') showPermissions(false) })
 
-const BADGES = { planned: '', running: 'running', done: 'done', requested: '', interrupted: 'failed', refused: 'failed', error: 'failed' }
+const BADGES = { planned: '', waiting: '', running: 'running', done: 'done', requested: '', interrupted: 'failed', refused: 'failed', error: 'failed' }
 const short = n => n < 1000 ? `${n}` : n < 1e6 ? `${(n / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 })} k` : `${(n / 1e6).toLocaleString('en-US', { maximumFractionDigits: 2 })} M`
 const total = list => list.reduce((t, u) => ({ in: t.in + u.in, cached: t.cached + (u.cached ?? 0), out: t.out + u.out }), { in: 0, cached: 0, out: 0 })
 const spent = u => `${short(u.in + u.out)} tokens (${short(u.in)} read${u.cached ? `, ${short(u.cached)} of them cached` : ''} · ${short(u.out)} written)`
 const sum = u => u.in + u.out
 function memberRow(a, name, usage, teamSpent) {
+  const asleep = a.status === 'running' && (state.threads ?? []).some(t => t.waiting?.includes(name))
+  const status = asleep ? 'waiting' : a.status
   const role = a.grade ? [a.role, GRADES[a.grade] ?? a.grade].filter(Boolean).join(' · ') : 'Single agent'
   const used = usage.length ? sum(total(usage)) : 0
   return el('div', { className: 'member', title: a.duty || a.task }, avatar(name),
@@ -278,7 +280,7 @@ function memberRow(a, name, usage, teamSpent) {
       el('div', { className: 'dim role', textContent: role }),
       a.personality ? el('div', { className: 'dim role', textContent: `🎭 ${a.personality}` }) : null,
       el('progress', { className: 'share', max: Math.max(teamSpent, 1), value: used })),
-    el('div', { className: 'stat' }, el('span', { className: `badge ${BADGES[a.status] ?? 'failed'}`, textContent: a.status }),
+    el('div', { className: 'stat' }, el('span', { className: `badge ${BADGES[status] ?? 'failed'}`, textContent: status }),
       el('div', { className: 'num', textContent: usage.length ? short(used) : '—', title: usage.length ? spent(total(usage)) : 'tokens not measured' })))
 }
 
@@ -468,6 +470,7 @@ function renderForum() {
   if (wikiFor !== thread.id) { wikiFor = thread.id; wikiOn = false }
   $('wikiBtn').hidden = !thread.board
   $('wikiBtn').classList.toggle('on', wikiOn && !!thread.board)
+  renderPresence(thread)
   if ($('bubbles').dataset.thread !== thread.id) $('reply').value = ''
   $('threadTitle').textContent = thread.title
   $('threadMembers').textContent = thread.members.length ? thread.members.join(', ') : `${thread.entries.length} messages`
@@ -493,6 +496,22 @@ function renderForum() {
     return separator ? [separator, bubble] : [bubble]
   }))
   if (first || atEnd) box.scrollTop = box.scrollHeight
+}
+
+// Under a team's thread, while it runs: who is working and who is waiting, for whom.
+function renderPresence(thread) {
+  const running = !state.busy ? [] : (state.session?.requests ?? []).filter(r => r.squadThread === thread.id)
+    .flatMap(r => r.agents).filter(a => a.status === 'running' && a.name)
+  const names = [...new Set(running.map(a => a.name))]
+  const working = names.filter(n => !thread.waiting.includes(n))
+  const asleep = names.filter(n => thread.waiting.includes(n))
+  const lines = [
+    ...working.map(n => el('div', { className: 'on' }, `● ${n} is working…`)),
+    ...asleep.map(n => el('div', { className: 'dim' }, `○ ${n} is waiting${thread.waitsFor[n]?.length ? ` for ${thread.waitsFor[n].join(' and ')}` : ''}`)),
+  ]
+  if (state.busy && !lines.length && (state.session?.requests.at(-1)?.squadThread === thread.id)) lines.push(el('div', { className: 'on' }, '● The orchestrator is working…'))
+  $('presence').replaceChildren(...lines)
+  $('presence').hidden = !lines.length
 }
 
 // Roughly 4 characters per token.
