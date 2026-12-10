@@ -13,6 +13,9 @@ A `task` follows the hierarchy, enforced by the server: a senior gives one to a 
 member can challenge another's work with a `question` or an `objection`; if they cannot agree, the orchestrator settles
 it.
 
+Members whose model answers a limited number of requests at a time (`parallel` in the configuration) are launched one
+after the other: the forum tells the orchestrator when the model is free.
+
 The forum is for **coordination** (proposals, objections, rulings); the [wiki](#team-wiki) is for **what is worth
 keeping**.
 

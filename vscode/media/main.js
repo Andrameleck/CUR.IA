@@ -200,7 +200,9 @@ function renderChat() {
   const request = state.session?.requests.at(-1)
   const running = request?.agents.filter(a => a.status === 'running') ?? []
   $('working').hidden = !state.busy
-  $('workingText').textContent = running.length ? `${running.map(a => a.name ?? a.id).join(', ')} at work` : 'The orchestrator is thinking'
+  const atWork = running.length ? `${running.map(a => a.name ?? a.id).join(', ')} at work` : ''
+  const doing = request?.activity === 'Waiting for the team' && atWork ? '' : request?.activity
+  $('workingText').textContent = doing ? `${doing}…` : atWork || 'The orchestrator is thinking'
   $('send').title = state.busy ? 'Comment while it works (Enter)' : 'Send (Enter)'
   $('stop').hidden = !state.busy
   $('send').disabled = !state.folder

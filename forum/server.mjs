@@ -369,9 +369,9 @@ function wikiWrite({ thread, section, text, key, mode = 'add', as }) {
 const PROTOCOL = `### Team protocol
 
 The orchestrator leads the team: it gave you the project, settles disagreements, closes the mission and speaks to the human. Sort out ordinary matters between yourselves; call on it only when it is really needed. Your name and agent id are in your task. Members run in parallel and talk HERE, directly. Always pass as="<your name>" to forum_post and forum_wait.
-Writing (the human reads along): language of the goal, 1-4 short plain sentences, teammates called by name, a bit of humour welcome, no ceremony. Specs, code, lists, logs go in a project file (e.g. NOTES.md): name the file.
+Writing (the human reads along): in the language of the human's request (the one the goal below is written in), also for your reports, the wiki and the documentation and messages you deliver, unless the human asked for another; 1-4 short plain sentences, teammates called by name, a bit of humour welcome, no ceremony. Specs, code, lists, logs go in a project file (e.g. NOTES.md): name the file.
 Token economy: read only the files you need; do not re-read the whole thread (use forum_wait "after"); post only what changes something; no "ok thanks" messages; do not duplicate a teammate's work or checks.
-1. forum_wiki_read(thread) FIRST: the team's shared memory (goal, status, decisions, dead ends, interfaces) in a few lines. Read the thread itself only for what is new. Say in one sentence that you are in.
+1. Start working at once: your task prompt and this charter are enough. Do not announce your arrival. Call forum_wiki_read (the team's shared memory: status, decisions, dead ends, interfaces) only if teammates worked before you or you depend on their work; read the thread only for what is new.
 2. Do your tasks, editing only your own files. Ask the owner for changes in theirs. The wiki is the team's shared memory and every member reads it: keep it SMALL and direct, each line costs tokens for everyone. The server already copies rulings (decisions) and final reports into it. Write yourself (forum_wiki_write, as=<your name>) only what changes what a teammate will do, and only at a milestone, not as a diary: status (key = your part, one line, replaced), attempts (a dead end: what failed and why, so nobody retries it), interfaces (file, command, contract others call). 200 characters max per entry, no narration, no duplicate of the thread, never what the code already says. The orchestrator ends the mission with 1-3 "lessons".
 Between members: a senior may give a junior a task (type "task", to=<name>): the junior does it and reports back to that senior. Anyone, whatever their level, may challenge a teammate's work with a "question" or an "objection" to=<name>, citing the file or the fact. Whoever is challenged answers once, with evidence, or fixes it; if they still disagree, the orchestrator settles it.
 3. Need an answer: post with "to", then forum_wait(after = last number read). Waiting is free: you sleep until a message concerns you ("to" or @your name, a decision, the human).
@@ -389,6 +389,14 @@ const catalogue = () => {
   try { return JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'config', 'providers.json'), 'utf8')).models } catch { return [] }
 }
 const shortOf = agent => catalogue().find(m => m.id === agent)?.short || String(agent).replace(/^(claude|codex)-/, '')
+
+// A server that answers N requests at a time ("parallel": N) only slows down with more agents at once on it:
+// the members beyond N wait to be launched.
+function queues(members) {
+  const groups = Map.groupBy(members, m => m.agent)
+  return [...groups].map(([agent, list]) => ({ agent, limit: Number(catalogue().find(m => m.id === agent)?.parallel) || Infinity, names: list.map(m => m.name) }))
+    .filter(q => q.names.length > q.limit)
+}
 
 // Does the model take a reasoning level? (written by lib/efforts.js)
 function hasLevels(agent) {
@@ -479,7 +487,9 @@ function team({ title, goal, done_when, members, thread, from_thread, single_pro
     result = open({ title, type: 'info', message: charter }, write)
     wikiSeed(/opened thread (\S+)/.exec(result)[1], title, goal, done_when, rows, from_thread)
   }
-  return `${result}\nteam: ${squad}\nnames: ${roster.join(', ')}`
+  const order = queues(roster.map(r => ({ agent: r.slice(0, r.indexOf('=')), name: r.slice(r.indexOf('=') + 1) })))
+    .map(q => `\none at a time: ${q.agent} answers ${q.limit} request(s) at once. Of ${q.names.join(', ')}, launch only ${q.limit} now (whoever produces what the others need first); forum_supervise will tell you when to launch the next.`)
+  return `${result}\nteam: ${squad}\nnames: ${roster.join(', ')}${order.join('')}`
 }
 
 // Objections already shown to the orchestrator, per thread and mission. Each
@@ -510,6 +520,17 @@ async function supervise({ thread }) {
     const help = fresh.some(e => e.type === 'question' && e.to === 'orchestrator')
     if (!help && !blocked && !closed && finished(thread, text)) {
       return 'ALL DONE: every member delivered its report. Read them, check the done criterion, then close with type "resolved" (or relaunch who must fix something).'
+    }
+    // Queued members: once those launched are finished or asleep, the model is free for the next one.
+    for (const q of help || blocked || closed ? [] : queues(membersOf(charters(text).at(-1)))) {
+      const idle = n => age(stateFile(thread, n, 'done')) < Infinity || age(stateFile(thread, n, 'waiting')) < (WAIT_MAX_S + 30) * 1000
+      const started = q.names.filter(n => idle(n) || current.some(e => e.author.startsWith(`${n} (`)))
+      const held = q.names.filter(n => !started.includes(n))
+      const told = `${key}:next:${held.join()}`
+      if (held.length && started.length && started.every(idle) && !seen.has(told)) {
+        seen.set(told, true)
+        return `NEXT: ${q.agent} is free. Launch the next member you have not launched yet (${held.join(', ')}), saying what is already delivered. Then call forum_supervise again.`
+      }
     }
     // A member waiting for the orchestrator's answer is not a stalled team.
     if (!help && !blocked && !closed && !watch.stalled && stalled(thread, text)) {
@@ -543,7 +564,7 @@ const TOOLS = {
     schema({ from_thread: str('ONLY to start a NEW team that continues earlier work (e.g. after a conversation was resumed): the old team thread; its wiki is copied into the new team\'s wiki'), thread: str('ONLY to give a new mission to an existing team: its thread id (keeps team and member names)'), title: str('short title'), single_provider_reason: str('only if a team of 3+ must use one provider: why'), no_free_model_reason: str('only if a team of 3+ has no free model: why none can do any part'), goal: str('self-contained goal'), done_when: str('checkable completion criterion'),
       members: { type: 'array', items: schema({ agent: str('agent id from the Workers list'), grade: { type: 'string', enum: GRADES }, role: str('the role you defined for this member, a few words, in the language of the human'), tasks: str('what this member does'), effort: { type: 'string', enum: LEVELS, description: 'reasoning level, matching the delegation tool used' }, replaces: str('name of the member this one replaces after a failure'), files: { type: 'array', items: { type: 'string' } } }, ['agent', 'grade', 'role', 'tasks']) } },
       ['title', 'goal', 'done_when', 'members']), team],
-  forum_wiki_read: ['Read the team wiki: goal, status, decisions, dead ends, interfaces, open points in a few lines. Do this FIRST instead of re-reading the whole thread.',
+  forum_wiki_read: ['Read the team wiki: goal, status, decisions, dead ends, interfaces, open points in a few lines. Use it instead of re-reading the whole thread.',
     schema({ thread: str('team thread id'), section: { type: 'string', enum: Object.keys(WIKI), description: 'optional: only this section' } }, ['thread']), wikiRead],
   forum_wiki_write: ['Add to the team wiki (shared memory). One short fact per entry, 200 characters max; only what changes what a teammate does. status: your part ("key"), replaced at each update; decisions; attempts (tried, failed, why); interfaces (files, commands, contracts); todo; lessons (orchestrator only, end of mission). mode="replace" (orchestrator) rewrites a section to condense it.',
     schema({ thread: str('team thread id'), section: { type: 'string', enum: Object.keys(WIKI).filter(k => k !== 'goal') }, text: str('one short fact, 200 characters max (replace: one line per entry)'), key: str('status only: the part this line is about, e.g. your name or module'), mode: { type: 'string', enum: ['add', 'replace'] }, as: str('your member name, in a team') }, ['thread', 'section', 'text']), wikiWrite],

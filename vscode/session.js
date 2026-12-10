@@ -5,6 +5,13 @@ const fs = require('fs')
 const os = require('os')
 const path = require('path')
 
+const ACTIVITIES = [
+  [/forum_team$/, 'Creating the team'], [/^(agent_|subagent)/, 'Launching the agents'], [/forum_supervise$/, 'Waiting for the team'],
+  [/forum_(post|react|wiki_write)$/, 'Writing to the team'], [/forum_/, 'Reading the forum'], [/^skill$/, 'Reading a skill'],
+  [/^(read|grep|glob|list)/, 'Reading the project'], [/^(bash|shell)/, 'Running a command'], [/^(write|edit)/, 'Editing files'],
+]
+const activity = tool => ACTIVITIES.find(([pattern]) => pattern.test(tool))?.[1] ?? 'Working'
+
 class Session {
   constructor(root, cwd, state, onChange) {
     this.root = root
@@ -110,6 +117,9 @@ class Session {
   }
 
   dshEvent(request, e) {
+    // What the orchestrator is doing right now, shown while the human waits.
+    if (e.type === 'tool_call') request.activity = activity(e.tool)
+    if (e.type === 'tool_result' || e.type === 'text') delete request.activity
     if (e.type === 'session') this.state.sessionId = e.sessionId
     if (e.type === 'text' && e.text.trim()) this.state.messages.push({ who: 'orchestrator', text: e.text })
     if (e.type === 'status' && e.usage) {
