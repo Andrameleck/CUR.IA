@@ -155,13 +155,19 @@ input, select, textarea { border-radius: 2px; }
 ::-webkit-scrollbar { width: 8px; } ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 0; }
 /* indicateur de travail : engrenage tiré de la frise, deux couronnes qui tournent en sens inverse */
 #working { font: .75em var(--mono); letter-spacing: .08em; text-transform: uppercase; }
-.gear { width: 28px; height: 28px; flex: none; filter: drop-shadow(0 0 4px var(--gold-soft)); }
-.gear .big, .gear .small { fill: none; stroke: var(--gold, #e0b04f); stroke-width: 2.2; transform-origin: 32px 32px; animation: turn 8s linear infinite; }
-.gear .small { stroke: var(--ink, currentColor); animation: turn 4s linear infinite reverse; }
-.gear .c { fill: var(--gold, #e0b04f); transform-origin: 32px 32px; animation: beat 1.6s ease-in-out infinite; }
+.cog { width: 28px; height: 28px; flex: none; filter: drop-shadow(0 0 4px var(--gold-soft)); }
+.cog .big, .cog .small { fill: none; stroke: var(--gold, #e0b04f); stroke-width: 2.2; transform-origin: 32px 32px; animation: turn 8s linear infinite; }
+.cog .small { stroke: var(--ink, currentColor); animation: turn 4s linear infinite reverse; }
+.cog .c { fill: var(--gold, #e0b04f); transform-origin: 32px 32px; animation: beat 1.6s ease-in-out infinite; }
 @keyframes turn { to { transform: rotate(360deg); } }
 @keyframes beat { 0%, 100% { transform: scale(.75); } 35% { transform: scale(1.15); } }
-@media (prefers-reduced-motion: reduce) { .gear .big, .gear .small, .gear .c { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .cog .big, .cog .small, .cog .c { animation: none; } }
+/* le même engrenage, grand et discret, au fond de la discussion */
+#chat { isolation: isolate; }
+.cog.backdrop { position: absolute; z-index: -1; top: 50%; left: 50%; width: min(80%, 440px); height: auto; aspect-ratio: 1; transform: translate(-50%, -50%); opacity: .07; filter: none; pointer-events: none; }
+.cog.backdrop .big, .cog.backdrop .small { stroke-width: 1.4; animation-duration: 90s; }
+.cog.backdrop .small { animation-duration: 45s; }
+.cog.backdrop .c { animation-duration: 6s; }
 
 /* ---- Typographie : Cinzel (inscriptions romaines), Share Tech Mono (interface technique), Source Serif (texte, comme le chat de Claude) ---- */
 .brand .word { font-family: var(--title); font-weight: 700; font-size: 15px; letter-spacing: .3em; }
