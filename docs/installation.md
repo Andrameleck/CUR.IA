@@ -4,7 +4,7 @@
 
 | Élément | Remarque |
 |---|---|
-| Linux (testé), Node.js ≥ 20, npm | le bac à sable utilise `bubblewrap` / Landlock |
+| Node.js ≥ 20, npm | Linux testé ; macOS et Windows pris en charge. Le bac à sable est celui de dsh (Landlock, Seatbelt, ACL Windows) |
 | VS Code ≥ 1.85 et la commande `code` | pour l'extension |
 | Client Claude Code et/ou Codex | seulement pour les abonnements ; [Claude Code](https://code.claude.com/docs/en/setup) (`npm install -g @anthropic-ai/claude-code`), [Codex](https://github.com/openai/codex) (`npm install -g @openai/codex`). Un compte dont le client manque est ignoré, avec un message |
 | Clés d'API (facultatif) | pour les fournisseurs API, dans `~/.config/curia/keys.env` |
@@ -51,3 +51,13 @@ modèle scripté (`plugins/dsh-llm-script`, aucun LLM pour l'orchestrateur) et c
 `<NOM>-OK`. Attention : les agents, eux, tournent sur leur CLI réel — donc un peu de quota. Par défaut les six
 agents payants, dont opus et astra : cibler, par exemple `scripts/smoke-test.sh agent_codex_luna agent_claude_haiku`.
 Nécessite `python3`, le profil `agents-cli` (posé par `setup-profile.sh`), `git` et le réseau.
+
+## Paquet pour le Marketplace
+
+`scripts/package-marketplace.sh` fabrique `dist/curia-<version>.vsix`, qui contient le moteur : pas de dépôt à
+cloner, ni git ni Node.js à installer. Au premier lancement, l'extension le copie dans son dossier de données
+et installe les dépendances toute seule (en téléchargeant Node.js s'il manque). Une nouvelle version de l'extension (champ `version` de `vscode/package.json`) propose la
+mise à jour ; la configuration est conservée. Si `curia.root` est renseigné, le dépôt indiqué est utilisé.
+
+Avant de publier : créer un éditeur sur <https://marketplace.visualstudio.com/manage>, mettre son identifiant
+dans `publisher` (`vscode/package.json`), puis refaire le paquet et l'envoyer depuis cette page.

@@ -28,6 +28,13 @@ résolution saine et vérifiée avec le moins de tokens possible.
 - **Reprise du travail.** L'historique des conversations est conservé ; le wiki d'une équipe permet à une nouvelle
   équipe de reprendre le travail là où il s'était arrêté.
 
+## Le moteur
+
+CUR.IA s'appuie sur [dsh (DeepSeek Harness)](https://github.com/deepseek-ai/deepseek-harness), un moteur d'agents libre
+(licence MIT). dsh fait tourner les agents : échanges avec les modèles, lecture et modification des fichiers, commandes,
+bac à sable. CUR.IA ajoute l'orchestrateur, les équipes, le forum, le wiki, le suivi de la consommation et l'interface
+VS Code. Malgré son nom, dsh n'impose pas les modèles DeepSeek.
+
 ## Les trois modes
 
 Le mode se choisit dans le sélecteur du composeur, à côté du modèle et de l'effort. Il change la façon dont
@@ -110,7 +117,7 @@ bouton **Wiki** d'un fil l'affiche à la place des échanges. Détails : [docs/f
 
 ## Installation
 
-Prérequis : Linux, Node.js ≥ 20, VS Code, et, pour chaque abonnement utilisé, son CLI officiel déjà connecté (inutile si tu n'utilises que des API).
+Prérequis pour installer depuis le dépôt : Node.js ≥ 20, git, VS Code, et, pour chaque abonnement utilisé, son CLI officiel déjà connecté (inutile si tu n'utilises que des API).
 Détails : [docs/installation.md](docs/installation.md).
 
 ```bash
@@ -162,7 +169,7 @@ avec `scripts/setup-profile.sh`.
 
 - Un agent s'exécute une fois par tâche ; un débat est une suite d'échanges sur un fil.
 - L'orchestrateur renvoie l'historique à chaque étape (pas de streaming de tokens, pas d'images).
-- Testé sous Linux seulement.
+- Testé sous Linux ; la prise en charge de macOS et Windows est récente.
 - Les identifiants de connexion des abonnements ne sont jamais extraits ni copiés ; les clés d'API restent hors du dépôt (`~/.config/curia/keys.env`).
 
 ## Licence

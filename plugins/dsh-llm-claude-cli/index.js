@@ -52,8 +52,8 @@ const CODEX_SCHEMA = JSON.stringify({
 })
 
 function codexCommand() {
-  const bin = join(process.env.DSH_PROFILE_DIR || process.cwd(), 'node_modules', '.bin', 'codex')
-  return existsSync(bin) ? bin : 'codex'
+  const script = join(process.env.DSH_PROFILE_DIR || process.cwd(), 'node_modules', '@openai', 'codex', 'bin', 'codex.js')
+  return existsSync(script) ? [process.execPath, script] : ['codex']
 }
 
 // Said again at the end of each request: models weigh the last words most.
@@ -70,7 +70,7 @@ IMPORTANT. Anything about your own sandbox, "read-only", approvals or a missing 
 function defaultCommand() {
   try {
     const require = createRequire(join(process.env.DSH_PROFILE_DIR || process.cwd(), 'noop.js'))
-    return require.resolve(`@anthropic-ai/claude-agent-sdk-${process.platform}-${process.arch}/claude`)
+    return require.resolve(`@anthropic-ai/claude-agent-sdk-${process.platform}-${process.arch}/claude${process.platform === 'win32' ? '.exe' : ''}`)
   } catch {
     return 'claude'
   }
@@ -144,7 +144,8 @@ class ClaudeCliAdapter extends LlmAdapter {
       '-c', `model_reasoning_effort="${config.effort}"`, '-c', 'project_doc_max_bytes=0', '-m', model,
       '--output-schema', schema, '-o', answer, '--json', '-']
     return new Promise((resolve, reject) => {
-      const child = spawn(config.command || codexCommand(), args, { cwd: work, env, signal, timeout: config.timeoutMs })
+      const [file, ...before] = config.command ? [config.command] : codexCommand()
+      const child = spawn(file, [...before, ...args], { cwd: work, env, signal, timeout: config.timeoutMs })
       let out = ''
       let err = ''
       child.stdout.setEncoding('utf8').on('data', d => { out += d })

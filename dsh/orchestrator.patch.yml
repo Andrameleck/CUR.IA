@@ -21,7 +21,7 @@
   config:
     mode: !!js process.env.DSH_PERMISSION_MODE ?? 'workspace-write'
     workspaceRoot: !!js process.cwd()
-    additionalWritableRoots: !!js (process.env.HARNESS_WRITABLE || '').split(':').filter(Boolean)
+    additionalWritableRoots: !!js "(process.env.HARNESS_WRITABLE || '').split(process.platform === 'win32' ? ';' : ':').filter(Boolean)"
 
 # The orchestrator follows dsh/orchestrator.md, not the project's CLAUDE.md (often a
 # Claude Code Orchestrator policy that does not exist here, and costly in tokens).

@@ -4,6 +4,7 @@ const crypto = require('crypto')
 const fs = require('fs')
 const path = require('path')
 const { Session } = require('./session')
+const setup = require('./setup')
 
 function activate(context) {
   const views = new Set()
@@ -12,8 +13,15 @@ function activate(context) {
   let quotas = null
   let loadingQuotas = false
 
-  const root = () => vscode.workspace.getConfiguration('curia').get('root') || context.globalState.get('root') || defaultRoot()
+  // A repository named by the user (setting, or root.txt written by scripts/install-extension.sh) wins;
+  // otherwise the engine installed by the extension itself.
+  const ownRoot = () => vscode.workspace.getConfiguration('curia').get('root') || context.globalState.get('root') || defaultRoot()
+  const engineDir = path.join(context.globalStorageUri.fsPath, 'engine')
+  const managed = () => !ownRoot() && setup.embedded()
+  const needsSetup = () => managed() && !setup.ready(engineDir)
+  const root = () => ownRoot() || (managed() && setup.ready(engineDir) ? engineDir : '')
   const defaultRoot = () => { try { return fs.readFileSync(path.join(__dirname, 'root.txt'), 'utf8').trim() } catch { return '' } }
+  if (managed()) setup.useNode(context.globalStorageUri.fsPath)
   const lib = name => {
     if (!root()) throw new Error('dépôt CUR.IA introuvable : renseigne le réglage « curia.root » (le dossier qui contient scripts/dsh.sh), ou relance scripts/install-extension.sh')
     return require(path.join(root(), 'lib', name))
@@ -46,7 +54,36 @@ function activate(context) {
     } catch { return [] }
   }
 
+  let installing = null // { step, log } while the engine is being set up
+  let setupError = ''
+  function pushSetup() {
+    if (needsSetup()) post({ type: 'setup', update: setup.installed(engineDir), supported: setup.supported(), installing, error: setupError })
+  }
+
+  // Starts by itself the first time the view is opened (and after an update); the button only retries.
+  async function prepare() {
+    if (installing || !needsSetup() || !setup.supported()) return pushSetup()
+    setupError = ''
+    installing = { step: 'Préparation', log: '' }
+    const output = vscode.window.createOutputChannel('CUR.IA : installation')
+    let last = 0
+    try {
+      await setup.install(engineDir, step => { installing.step = step; output.appendLine(`\n== ${step}`); pushSetup() }, text => {
+        output.append(text)
+        installing.log = (installing.log + text).slice(-600)
+        if (Date.now() - last > 1000) { last = Date.now(); pushSetup() }
+      })
+    } catch (error) {
+      setupError = `${error.message}. Détail dans la sortie « CUR.IA : installation ».`
+      output.show(true)
+    }
+    installing = null
+    if (needsSetup()) return pushSetup()
+    handlers.ready()
+  }
+
   function push() {
+    if (needsSetup()) return pushSetup()
     let config = null
     let policy = ''
     try { config = lib('config.js').load(); policy = lib('config.js').policy() } catch (error) { fail(error) }
@@ -90,19 +127,26 @@ function activate(context) {
     push()
   }
 
+  // A command line for the user's terminal: PowerShell on Windows, a POSIX shell elsewhere.
+  const shellLine = (...words) => process.platform === 'win32'
+    ? `& ${words.map(w => `'${w.replace(/'/g, "''")}'`).join(' ')}`
+    : words.map(w => `'${w.replace(/'/g, "'\\''")}'`).join(' ')
+
   // Folders outside the project that the human allowed the agents to write in.
   const once = new Set() // this conversation only
   const always = () => context.workspaceState.get('writable', [])
   const inside = (dir, parent) => dir === parent || dir.startsWith(parent + path.sep)
-  const SYSTEM = ['/usr', '/etc', '/bin', '/sbin', '/lib', '/lib64', '/proc', '/dev', '/sys', '/tmp', '/var', '/opt', '/boot', '/run']
+  const SYSTEM = process.platform === 'win32'
+    ? [process.env.SystemRoot, process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.ProgramData].filter(Boolean)
+    : ['/usr', '/etc', '/bin', '/sbin', '/lib', '/lib64', '/proc', '/dev', '/sys', '/tmp', '/var', '/opt', '/boot', '/run', '/System', '/Library', '/Applications', '/private']
   const real = p => { try { return fs.realpathSync(p) } catch { return null } }
 
   // Absolute paths written in the message that lie outside the project.
   function outsideFolders(text) {
     const here = real(folder() ?? '') ?? ''
     const found = new Set()
-    for (const m of text.matchAll(/(?:^|[\s"'`(])((?:~|\/)[^\s"'`)<>,;:]*)/g)) {
-      let p = m[1].replace(/^~(?=\/|$)/, require('os').homedir()).replace(/[.!?]+$/, '')
+    for (const m of text.matchAll(/(?:^|[\s"'`(])((?:~|\/|[A-Za-z]:[\\/])[^\s"'`)<>,;:]*)/g)) {
+      let p = m[1].replace(/^~(?=[\\/]|$)/, require('os').homedir()).replace(/[.!?]+$/, '')
       if (!path.isAbsolute(p) || p.length < 3) continue
       if (!fs.existsSync(p) && /\.[A-Za-z0-9]{1,8}$/.test(path.basename(p))) p = path.dirname(p) // a file to create
       let resolved = real(p) ?? path.resolve(p)
@@ -138,7 +182,9 @@ function activate(context) {
   }
 
   const handlers = {
+    prepare,
     ready: () => {
+      if (needsSetup()) return setupError ? pushSetup() : prepare()
       push()
       if (!quotas) refreshQuotas() // tells which accounts are connected
       checkLocal(false)
@@ -200,21 +246,21 @@ function activate(context) {
       post({ type: 'models', address: m.address, ...reply })
     },
     install: () => {
-      const terminal = vscode.window.createTerminal('CUR.IA : skills + forum')
+      const terminal = vscode.window.createTerminal({ name: 'CUR.IA : skills + forum', env: { PATH: process.env.PATH } })
       terminal.show()
-      terminal.sendText(`'${path.join(root(), 'scripts', 'install-agent-tools.sh').replace(/'/g, "'\\''")}'`)
+      terminal.sendText(shellLine('node', path.join(root(), 'scripts', 'install-agent-tools.js')))
     },
     login: m => {
       const agent = lib('config.js').load().providers.find(a => a.id === m.id)
       if (!agent || agent.type === 'openai') return
-      const bin = lib('clients.js').find(agent.type)
-      if (!bin) return warnClients([agent])
+      const client = lib('clients.js').command(agent.type)
+      if (!client) return warnClients([agent])
       const dir = lib('config.js').expand(agent.configDir)
       fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
       const env = agent.type === 'claude' ? { CLAUDE_CONFIG_DIR: dir } : { CODEX_HOME: dir }
-      const terminal = vscode.window.createTerminal({ name: `Connexion ${agent.id}`, env })
+      const terminal = vscode.window.createTerminal({ name: `Connexion ${agent.id}`, env: { ...env, PATH: process.env.PATH } })
       terminal.show()
-      terminal.sendText(`'${bin.replace(/'/g, "'\\''")}' ${agent.type === 'claude' ? 'auth login' : 'login'}`)
+      terminal.sendText(shellLine(client.file, ...client.args, ...(agent.type === 'claude' ? ['auth', 'login'] : ['login'])))
     },
     // Posted through the forum server itself: same format, lock and limits.
     forumPost: m => {

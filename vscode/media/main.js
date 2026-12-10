@@ -511,13 +511,31 @@ function renderSettings() {
   $('models').replaceChildren(...draft.providers.map(providerModels))
 }
 
+// First launch of a Marketplace install: nothing works until the engine is set up.
+function renderSetup(s) {
+  document.body.classList.add('needs-setup')
+  $('setup').hidden = false
+  $('setup').replaceChildren(
+    el('h3', { textContent: s.update ? 'Mise à jour de CUR.IA' : 'Installation de CUR.IA' }),
+    s.supported
+      ? el('p', { className: 'dim', textContent: s.update ? 'Ta configuration est conservée.' : 'Une seule fois : CUR.IA télécharge son moteur (plus d’1 Go, quelques minutes). Tu n’as rien à faire.' })
+      : el('p', { className: 'failure', textContent: 'CUR.IA ne fonctionne pas sur ce système (Linux, macOS ou Windows en x64 ou arm64 attendus).' }),
+    s.error ? el('p', { className: 'failure', textContent: s.error }) : null,
+    s.installing ? el('p', { textContent: `${s.installing.step}…` }) : null,
+    s.installing ? el('pre', { className: 'setuplog', textContent: s.installing.log }) : null,
+    s.error && !s.installing ? el('div', { className: 'row' }, el('button', { textContent: 'Réessayer', onclick: () => vscode.postMessage({ type: 'prepare' }) })) : null)
+}
+
 window.addEventListener('message', ({ data }) => {
+  if (data.type === 'setup') return renderSetup(data)
   if (data.type === 'models') return receiveModels(data)
   if (data.type === 'policy') return setPolicy(data.text)
   if (data.type === 'restore') { if (!$('input').value) { $('input').value = data.text; grow() } return }
   if (data.type === 'forumPosted') return ($('reply').value = '') // kept if the post failed
   if (data.type === 'historyView') return showHistory(data.index, data.state)
   if (data.type !== 'state') return
+  document.body.classList.remove('needs-setup')
+  $('setup').hidden = true
   state = data
   renderChat()
   renderPicker()

@@ -1,5 +1,6 @@
 // Appends subagent start/end and token usage events to $HARNESS_EVENTS (JSON lines) for the UI.
 import { appendFileSync } from 'node:fs'
+import { delimiter } from 'node:path'
 import { identify, meter } from './meter.js'
 
 export const name = 'agent-status'
@@ -44,7 +45,7 @@ export function apply(ctx) {
   service.spawn = function (spec) {
     if (spec.env?.HARNESS_AGENT && spec.argv) {
       // Folders the human allowed (HARNESS_WRITABLE, set by the extension).
-      const dirs = (process.env.HARNESS_WRITABLE || '').split(':').filter(Boolean)
+      const dirs = (process.env.HARNESS_WRITABLE || '').split(delimiter).filter(Boolean)
       if (spec.env.CLAUDE_CONFIG_DIR) spec = { ...spec, argv: [...spec.argv, '--tools', CLAUDE_TOOLS, ...dirs.flatMap(d => ['--add-dir', d])] }
       else if (dirs.length) spec = { ...spec, argv: [...spec.argv, '-c', `sandbox_workspace_write.writable_roots=${JSON.stringify(dirs)}`] }
     }

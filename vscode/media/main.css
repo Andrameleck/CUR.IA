@@ -320,3 +320,9 @@ nav button.gear svg { width: 20px; height: 20px; display: block; }
 .bar select#mode { color: var(--gold); border-color: var(--gold); background-color: var(--gold-soft); }
 .bar select option { background: var(--panel); color: var(--ink); }
 .modelbox { white-space: pre; max-height: 9em; overflow: auto; padding: 6px 8px; margin: 2px 0 10px; background: var(--vscode-input-background); border: 1px solid var(--vscode-panel-border, #333); border-radius: 4px; font-family: var(--mono, monospace); }
+
+/* premier lancement (installation depuis le Marketplace) */
+body.needs-setup nav, body.needs-setup main { display: none; }
+#setup { padding: 18px 16px; line-height: 1.8; }
+#setup[hidden] { display: none; }
+.setuplog { max-height: 9em; overflow: hidden; white-space: pre-wrap; word-break: break-all; font: 11px var(--mono); opacity: .6; }

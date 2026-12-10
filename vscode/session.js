@@ -46,10 +46,11 @@ class Session {
     const args = ['--profile', 'agents-cli', ...patch('agents.patch.yml'), ...patch('orchestrator.patch.yml'), ...patch('orchestrator.model.yml'),
       '--json', ...(this.state.sessionId ? ['--session-id', this.state.sessionId] : []), '-']
     const profile = path.join(process.env.DSH_HOME || path.join(os.homedir(), '.dsh'), 'profiles', 'agents-cli')
-    // detached: own process group, so that stop() also ends the workers.
-    const child = spawn(path.join(this.root, 'node_modules', '.bin', 'dsh'), args, {
-      cwd: this.cwd, detached: true,
-      env: { ...process.env, HARNESS_ROOT: this.root, DSH_PROFILE_DIR: profile, HARNESS_EVENTS: events, HARNESS_STEER: steer, HARNESS_LOCAL_KEY: 'local', HARNESS_WRITABLE: writable.join(':') },
+    // detached: own process group, so that stop() also ends the workers (Windows kills the tree instead).
+    // dsh is started through node: node_modules/.bin holds .cmd files on Windows.
+    const child = spawn('node', [path.join(this.root, 'node_modules', '@deepseek-ai', 'dsh', 'lib', 'bin.js'), ...args], {
+      cwd: this.cwd, detached: process.platform !== 'win32', windowsHide: true,
+      env: { ...process.env, HARNESS_ROOT: this.root, DSH_PROFILE_DIR: profile, HARNESS_EVENTS: events, HARNESS_STEER: steer, HARNESS_LOCAL_KEY: 'local', HARNESS_WRITABLE: writable.join(path.delimiter) },
     })
     this.child = child
     let buffer = ''
@@ -159,6 +160,7 @@ class Session {
   stop() {
     if (!this.child) return
     this.child.stopped = true
+    if (process.platform === 'win32') return void spawn('taskkill', ['/pid', String(this.child.pid), '/T', '/F'], { windowsHide: true })
     try { process.kill(-this.child.pid, 'SIGTERM') } catch {}
   }
 }

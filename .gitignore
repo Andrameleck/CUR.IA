@@ -15,6 +15,10 @@ upstream/
 vendor/
 vscode/root.txt
 *.vsix
+dist/
+# moteur recopié dans l'extension le temps de fabriquer le paquet du Marketplace
+vscode/engine/
+vscode/LICENSE
 dsh/agents.patch.yml
 
 # Démos et sorties de mission : elles vivent hors dépôt (curia-demos/).

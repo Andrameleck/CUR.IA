@@ -8,7 +8,7 @@
   "publisher": "local",
   "private": true,
   "license": "AGPL-3.0-only",
-  "repository": { "type": "git", "url": "local" },
+  "repository": { "type": "git", "url": "https://github.com/Andrameleck/CUR.IA" },
   "engines": { "vscode": "^1.85.0" },
   "main": "extension.js",
   "activationEvents": [],
@@ -17,7 +17,7 @@
     "viewsContainers": { "activitybar": [{ "id": "curia", "title": "CUR.IA", "icon": "media/icon.svg" }] },
     "views": { "curia": [{ "type": "webview", "id": "curia.view", "name": "Orchestrateur" }] },
     "configuration": { "title": "CUR.IA", "properties": {
-      "curia.root": { "type": "string", "default": "", "scope": "machine", "description": "Chemin du dépôt CUR.IA (dossier qui contient scripts/dsh.sh)" }
+      "curia.root": { "type": "string", "default": "", "scope": "machine", "description": "Facultatif : chemin d’un dépôt CUR.IA cloné, à utiliser à la place du moteur installé par l’extension" }
     } }
   }
 }
