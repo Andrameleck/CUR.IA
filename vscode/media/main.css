@@ -339,4 +339,7 @@ nav button.gear svg { width: 20px; height: 20px; display: block; }
 body.needs-setup nav, body.needs-setup main { display: none; }
 #setup { padding: 18px 16px; line-height: 1.8; }
 #setup[hidden] { display: none; }
+#setup label.choice { display: flex; align-items: baseline; gap: 8px; margin: 4px 0; cursor: pointer; }
+#setup label.choice input { width: auto; }
+#setup pre.command { user-select: all; white-space: pre-wrap; word-break: break-all; padding: 6px 8px; font: 12px var(--mono); background: var(--vscode-input-background); border: 1px solid var(--line, #8884); border-radius: 4px; }
 .setuplog { max-height: 9em; overflow: hidden; white-space: pre-wrap; word-break: break-all; font: 11px var(--mono); opacity: .6; }

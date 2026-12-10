@@ -3,6 +3,7 @@
 CLAUDE.md
 config/health.json
 config/efforts.json
+config/dsh.json
 config/quotas.json
 config/providers.json
 dsh/orchestrator.md

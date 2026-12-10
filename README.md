@@ -217,14 +217,14 @@ many skills the agents have ([details](docs/configuration.md#your-own-skills)).
 
 ## Installation
 
-**From the VS Code Marketplace**: search for **CUR.IA** in the Extensions view and click Install. It sets everything
-up by itself on first launch.
+**From the VS Code Marketplace**: install [Node.js](https://nodejs.org) ≥ 20 and dsh
+(`npm install -g @deepseek-ai/dsh@0.2.2-rc.5`), then search for **CUR.IA** in the Extensions view and click Install.
 
 **From this repository**: you need Node.js ≥ 20, git and VS Code, plus the official client of each subscription you use
 (none for APIs).
 
 ```bash
-node lib/starter.js               # configuration with the subscriptions found on this machine (adapt it: ⚙ tab)
+node lib/starter.js               # empty configuration: add your providers in the ⚙ tab
 npm install
 scripts/setup-profile.sh          # engine profiles and runtimes
 scripts/install-agent-tools.sh    # skills and forum server, per account

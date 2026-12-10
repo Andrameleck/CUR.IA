@@ -4,13 +4,21 @@ Two ways: from the VS Code Marketplace (recommended), or from the repository if 
 
 ## From the VS Code Marketplace
 
-1. In VS Code, open the Extensions view, search for **CUR.IA** and click **Install**.
-2. Open the CUR.IA view. On first launch the extension installs its engine by itself (more than 1 GB, a few minutes),
-   downloading Node.js if your machine has none.
-3. In the ⚙ tab, check your providers: the Claude Code and Codex subscriptions found on your machine are already
-   there. Add your APIs and local servers.
+1. Install [Node.js](https://nodejs.org) 20 or later.
+2. Install dsh, the engine CUR.IA runs on, in the version it was tested with:
 
-Nothing else to install. Updates keep your configuration.
+   ```bash
+   npm install -g @deepseek-ai/dsh@0.2.2-rc.5
+   ```
+
+3. In VS Code, open the Extensions view, search for **CUR.IA** and click **Install**.
+4. Open the CUR.IA view. It checks Node.js and dsh (and says what to do if one is missing), then shows the models you
+   can already use: local servers that answer, API keys already set, subscription accounts. Tick what you want and
+   click **Start**.
+5. In the ⚙ tab, add any other provider.
+
+CUR.IA does not install Node.js or dsh. It only downloads what it adds to them: a few small packages, and the Claude
+Code or Codex connector (about 420 MB each) if you configure that subscription. Updates keep your configuration.
 
 ## From the repository
 
@@ -26,17 +34,15 @@ Nothing else to install. Updates keep your configuration.
 The old file `~/.config/agent-harness/keys.env` is still read if the new one does not exist.
 
 ```bash
-node lib/starter.js              # config/providers.json with the Claude Code and Codex subscriptions found
-                                 # on this machine; add your APIs and local servers from the ⚙ tab
-                                 # (the file is not in git)
+node lib/starter.js              # empty config/providers.json (not in git): add your providers in the ⚙ tab
 npm install
 scripts/setup-profile.sh         # dsh profiles and runtimes (claude-code, codex)
 scripts/install-agent-tools.sh   # skills and forum server on each account
 scripts/install-extension.sh     # packages vscode/ into curia.vsix and installs it
 ```
 
-A subscription is found when its client is a command of the system or its account folder (`~/.claude`, `~/.codex`)
-exists; with none, the configuration starts empty.
+`setup-profile.sh` downloads the Claude Code or Codex program only if the configuration has such a provider: after
+adding one, CUR.IA offers to download it.
 
 Then reload the VS Code window. The `curia.root` setting (or `vscode/root.txt`, written by the script) says where the
 repository is.

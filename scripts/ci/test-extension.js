@@ -1,8 +1,8 @@
 // End-to-end test of a packaged extension, without VS Code, account or key:
 //   node scripts/ci/test-extension.js <unzipped vsix>/extension
-// 1. loads the extension with a stand-in for the vscode API and waits for it to install itself;
+// 1. loads the extension with a stand-in for the vscode API, clicks "Start" and waits for the setup;
 // 2. runs one mission against a fake model server that asks the agent to write a file.
-// With CURIA_NO_SYSTEM_NODE=1, Node.js is hidden so that the extension has to download its own.
+// Node.js and dsh must be installed, as for a user: npm install -g @deepseek-ai/dsh@<version of lib/dsh.js>
 const fs = require('fs')
 const http = require('http')
 const os = require('os')
@@ -17,13 +17,6 @@ fs.mkdirSync(project)
 
 const fail = message => { console.error(`FAIL: ${message}`); process.exit(1) }
 setTimeout(() => fail('timeout'), 20 * 60 * 1000).unref()
-
-if (process.env.CURIA_NO_SYSTEM_NODE) {
-  const key = Object.keys(process.env).find(k => k.toUpperCase() === 'PATH')
-  process.env[key] = process.env[key].split(path.delimiter)
-    .filter(d => ['/usr/bin', '/bin'].includes(d) || !['node', 'node.exe', 'npm', 'npm.cmd'].some(f => fs.existsSync(path.join(d, f))))
-    .join(path.delimiter)
-}
 
 // ---- stand-in for the vscode API ----
 const noop = () => ({ dispose() {} })
@@ -52,12 +45,19 @@ function install() {
   return new Promise(resolve => {
     let receive
     let done = false
+    let clicked = false
     provider.resolveWebviewView({ onDidDispose: noop, webview: {
       asWebviewUri: u => u, cspSource: 'x',
       onDidReceiveMessage: f => { receive = f },
       postMessage: m => {
         if (m.type === 'setup' && m.error) fail(m.error)
         if (m.type === 'setup' && !m.supported) fail('system reported as unsupported')
+        if (m.type === 'setup' && m.found && !clicked) {
+          clicked = true
+          console.log('setup screen:', JSON.stringify(m.found))
+          if (!m.found.node || !m.found.found?.compatible) fail('Node.js or a compatible dsh is not detected')
+          setImmediate(() => receive({ type: 'prepare', choices: { providers: [] } }))
+        }
         if (m.type === 'state' && m.config && !done) { done = true; resolve() }
       },
     } })
@@ -116,5 +116,7 @@ async function mission() {
   console.log('== mission')
   await mission()
   console.log('PASS')
+  // The installation weighs more than a gigabyte: do not leave it in the temporary folder.
+  try { fs.rmSync(work, { recursive: true, force: true }) } catch {}
   process.exit(0)
 })().catch(error => fail(error.stack))

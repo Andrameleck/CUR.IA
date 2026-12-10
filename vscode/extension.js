@@ -18,10 +18,11 @@ function activate(context) {
   const ownRoot = () => vscode.workspace.getConfiguration('curia').get('root') || context.globalState.get('root') || defaultRoot()
   const engineDir = path.join(context.globalStorageUri.fsPath, 'engine')
   const managed = () => !ownRoot() && setup.embedded()
-  const needsSetup = () => managed() && !setup.ready(engineDir)
+  // Checked at each launch: the dsh the user chose may have been updated or removed since.
+  const dshProblem = () => { try { return setup.ready(engineDir) ? require(path.join(engineDir, 'lib', 'dsh.js')).problem() : '' } catch { return '' } }
+  const needsSetup = () => managed() && (!setup.ready(engineDir) || !!dshProblem())
   const root = () => ownRoot() || (managed() && setup.ready(engineDir) ? engineDir : '')
   const defaultRoot = () => { try { return fs.readFileSync(path.join(__dirname, 'root.txt'), 'utf8').trim() } catch { return '' } }
-  if (managed()) setup.useNode(context.globalStorageUri.fsPath)
   const lib = name => {
     if (!root()) throw new Error('CUR.IA repository not found: set “curia.root” (the folder that contains scripts/dsh.sh), or run scripts/install-extension.sh again')
     return require(path.join(root(), 'lib', name))
@@ -57,18 +58,40 @@ function activate(context) {
   let installing = null // { step, log } while the engine is being set up
   let setupError = ''
   function pushSetup() {
-    if (needsSetup()) post({ type: 'setup', update: setup.installed(engineDir), supported: setup.supported(), installing, error: setupError })
+    if (!needsSetup()) return
+    const update = setup.installed(engineDir) && !dshProblem()
+    const choosing = !update && !installing && setup.supported()
+    if (choosing && !found) check()
+    post({ type: 'setup', update, supported: setup.supported(), installing, error: setupError || dshProblem(), found: choosing ? found : null, checking: choosing && !found })
   }
 
-  // Starts by itself the first time the view is opened (and after an update); the button only retries.
-  async function prepare() {
+  // What the machine already has: Node.js, dsh, model providers.
+  let found = null
+  let checking = false
+  async function check() {
+    if (checking) return
+    checking = true
+    try { found = await setup.check() } catch (error) { fail(error) }
+    checking = false
+    if (found) pushSetup()
+  }
+
+  // The first setup waits for the user; an update starts by itself and keeps their choices.
+  async function prepare(m) {
     if (installing || !needsSetup() || !setup.supported()) return pushSetup()
+    let choices
+    if (m?.choices) {
+      // Node.js and dsh are the user's to install.
+      if (!found?.node || !found.found?.compatible) return pushSetup()
+      // Folders and addresses are those found here, never ones sent by the view.
+      choices = { dsh: found.found.dir, providers: found.providers.filter(p => m.choices.providers?.includes(p.id)).map(p => p.provider) }
+    } else if (!setup.installed(engineDir) || dshProblem()) return pushSetup()
     setupError = ''
     installing = { step: 'Preparing', log: '' }
     const output = vscode.window.createOutputChannel('CUR.IA: installation')
     let last = 0
     try {
-      await setup.install(engineDir, step => { installing.step = step; output.appendLine(`\n== ${step}`); pushSetup() }, text => {
+      await setup.install(engineDir, choices, step => { installing.step = step; output.appendLine(`\n== ${step}`); pushSetup() }, text => {
         output.append(text)
         installing.log = (installing.log + text).slice(-600)
         if (Date.now() - last > 1000) { last = Date.now(); pushSetup() }
@@ -78,6 +101,7 @@ function activate(context) {
       output.show(true)
     }
     installing = null
+    found = null
     if (needsSetup()) return pushSetup()
     handlers.ready()
   }
@@ -97,6 +121,27 @@ function activate(context) {
       await lib('health.js').check(lib('config.js').load().agents, { force })
     } catch (error) { fail(error) }
     push()
+  }
+
+  // The runtime of a subscription is downloaded when a provider first needs it.
+  let adding = null
+  async function ensureRuntimes(providers) {
+    const dsh = lib('dsh.js')
+    const types = dsh.missing(providers)
+    if (!types.length) return true
+    if (adding) return false
+    const list = types.map(t => `${dsh.RUNTIMES[t].name} (${dsh.RUNTIMES[t].size})`).join(' and ')
+    if (await vscode.window.showWarningMessage(`CUR.IA needs to download ${list}.`, { modal: true, detail: 'Your configuration uses this subscription.' }, 'Download') !== 'Download') return false
+    const output = vscode.window.createOutputChannel('CUR.IA: installation')
+    try {
+      adding = vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `CUR.IA: downloading ${list}` }, () => setup.addRuntimes(root(), text => output.append(text)))
+      await adding
+    } catch (error) {
+      output.show(true)
+      fail(error)
+      return false
+    } finally { adding = null }
+    return true
   }
 
   // A subscription provider is useless without its client: say it when the configuration is saved.
@@ -189,8 +234,16 @@ function activate(context) {
 
   const handlers = {
     prepare,
+    recheck: () => { found = null; setupError = ''; pushSetup() },
     ready: () => {
       if (needsSetup()) return setupError ? pushSetup() : prepare()
+      // At each launch: is Node.js still there?
+      if (managed()) setup.nodeVersion().then(version => {
+        if (version) return
+        setup.invalidate(engineDir)
+        setupError = 'Node.js 20 or later is no longer found on this machine'
+        pushSetup()
+      })
       push()
       if (!quotas) refreshQuotas() // tells which accounts are connected
       checkLocal(false)
@@ -209,6 +262,7 @@ function activate(context) {
       if (!vscode.workspace.isTrusted) return fail(new Error('the folder must be trusted (Workspace Trust)'))
       if (!lib('config.js').load().agents.length) { post({ type: 'restore', text: m.text }); return fail(new Error('no model yet: add a provider in the ⚙ tab, then “Save”')) }
       const { permissionsOf, load } = lib('config.js')
+      if (!await ensureRuntimes(load().providers)) return post({ type: 'restore', text: m.text })
       if (permissionsOf(load()) !== 'full' && !await allowFolders(m.text)) { post({ type: 'restore', text: m.text }); return vscode.window.showInformationMessage('CUR.IA: message not sent (folder not allowed).') }
       getSession().send(m.text, [...new Set([...once, ...always()].map(real).filter(Boolean))])
     },
@@ -248,13 +302,14 @@ function activate(context) {
     },
     historyDelete: async m => { await context.workspaceState.update('history', history().filter((_, i) => i !== m.index)); push() },
     quotas: () => { refreshQuotas(); checkLocal(true); refreshEfforts(true) },
-    save: m => {
+    save: async m => {
       lib('config.js').save(m.config)
       quotas = null
       checkLocal(false)
       refreshEfforts()
       vscode.window.showInformationMessage('CUR.IA: configuration saved.')
-      warnClients(m.config.providers)
+      push()
+      if (await ensureRuntimes(lib('config.js').load().providers)) warnClients(m.config.providers)
       push()
     },
     savePolicy: m => {

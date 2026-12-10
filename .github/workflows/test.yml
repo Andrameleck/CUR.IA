@@ -43,7 +43,6 @@ jobs:
           else python -m zipfile -e dist/*.vsix unzipped
           fi
         shell: bash
+      # the user installs dsh; the extension only looks for it
+      - run: npm install -g @deepseek-ai/dsh@0.2.2-rc.5
       - run: node scripts/ci/test-extension.js unzipped/extension
-        env:
-          # the extension downloads its own Node.js, as on a machine without it
-          CURIA_NO_SYSTEM_NODE: '1'

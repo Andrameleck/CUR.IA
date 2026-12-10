@@ -123,7 +123,7 @@ $('mode').onchange = choose
 for (const [id, type] of [['stop', 'stop'], ['reset', 'reset'], ['refresh', 'quotas'], ['install', 'install'], ['addSkill', 'addSkill']]) {
   $(id).onclick = () => vscode.postMessage({ type })
 }
-$('addProvider').onclick = () => { draft.providers.push({ id: '', type: 'claude', configDir: '' }); renderSettings() }
+$('addProvider').onclick = () => { draft.providers.push({ id: '', type: '' }); renderSettings() }
 $('save').onclick = () => vscode.postMessage({ type: 'save', config: draft })
 const reply = () => {
   const text = $('reply').value.trim()
@@ -511,10 +511,10 @@ function card(object, title, list, ...content) {
 
 function providerCard(p) {
   const presets = state.presets ?? []
-  const current = p.type !== 'openai' ? p.type : (presets.find(t => t.baseURL && t.baseURL === p.baseURL)?.id ?? 'custom')
+  const current = p.type !== 'openai' ? p.type ?? '' : (presets.find(t => t.baseURL && t.baseURL === p.baseURL)?.id ?? 'custom')
   const type = el('label', {}, 'Type', el('select', { onchange: e => {
     const v = e.target.value
-    if (v === 'claude' || v === 'codex') { p.type = v; delete p.baseURL; delete p.apiKeyEnv; delete p.api; p.configDir ||= v === 'codex' ? '~/.codex' : '~/.claude-work' }
+    if (v === 'claude' || v === 'codex') { p.type = v; delete p.baseURL; delete p.apiKeyEnv; delete p.api; p.configDir ||= v === 'codex' ? '~/.codex' : '~/.claude'; p.id ||= v }
     else {
       const t = presets.find(x => x.id === v)
       p.type = 'openai'; delete p.configDir
@@ -522,8 +522,8 @@ function providerCard(p) {
       if (!p.id) p.id = t.id
     }
     renderSettings()
-  } }, el('option', { value: 'claude', textContent: 'Claude Code (subscription)' }), el('option', { value: 'codex', textContent: 'Codex (subscription)' }),
-    ...presets.map(t => el('option', { value: t.id, textContent: t.label }))))
+  } }, el('option', { value: '', textContent: 'Choose…', disabled: true }), ...presets.map(t => el('option', { value: t.id, textContent: t.label })),
+    el('option', { value: 'claude', textContent: 'Claude Code (subscription)' }), el('option', { value: 'codex', textContent: 'Codex (subscription)' })))
   type.querySelector('select').value = current
   let specific
   if (p.type === 'openai') {
@@ -532,7 +532,8 @@ function providerCard(p) {
     const reasoning = field(p, 'reasoning', 'Reasoning level (low / medium / high)', [['', 'Automatic: detected on the server'], ['yes', 'Yes, this provider accepts it'], ['no', 'No']])
     specific = [protocol, reasoning, field(p, 'baseURL', 'API address (e.g. https://api.openai.com/v1 or http://localhost:11434)'), field(p, 'apiKeyEnv', 'Name of the variable holding the key (empty if none)'),
       el('div', { className: 'dim', textContent: 'The key itself is not typed here: add a NAME=key line to ~/.config/curia/keys.env.' })]
-  } else {
+  } else if (!p.type) specific = []
+  else {
     const c = state.clients?.[p.type]
     specific = [c ? el('div', { className: c.found ? 'dim' : 'failure', textContent: c.found ? `This provider needs the ${c.name} client (installed).` : `This provider needs the ${c.name} client, which is not installed. In a terminal: ${c.install}` }) : null,
       c && !c.found ? el('div', {}, el('a', { href: c.url, textContent: `${c.name} installation page: ${c.url}` })) : null,
@@ -563,19 +564,42 @@ function renderSkills() {
     : [el('p', { className: 'dim', textContent: 'None yet.' })]))
 }
 
-// First launch of a Marketplace install: nothing works until the engine is set up.
+// First launch of a Marketplace install: CUR.IA checks what it needs. It does not install Node.js or dsh: it says
+// how, and waits for the user.
 function renderSetup(s) {
   document.body.classList.add('needs-setup')
   $('setup').hidden = false
-  $('setup').replaceChildren(
-    el('h3', { textContent: s.update ? 'Updating CUR.IA' : 'Installing CUR.IA' }),
-    s.supported
-      ? el('p', { className: 'dim', textContent: s.update ? 'Your configuration is kept.' : 'Only once: CUR.IA downloads its engine (more than 1 GB, a few minutes). You have nothing to do.' })
-      : el('p', { className: 'failure', textContent: 'CUR.IA does not run on this system (Linux, macOS or Windows on x64 or arm64 expected).' }),
+  const f = s.found
+  const ready = !!f?.node && !!f.found?.compatible
+  const boxes = (f?.providers ?? []).map(p => ({ p, box: el('input', { type: 'checkbox', className: 'check', checked: true }) }))
+  const status = (ok, text, note) => el('p', {}, `${ok ? '✓' : '✗'} ${text}`, el('span', { className: 'dim', textContent: note ? ` ${note}` : '' }))
+  const todo = (text, command) => el('div', {}, el('div', { className: 'dim', textContent: text }), command ? el('pre', { className: 'command', textContent: command }) : null)
+  const form = () => [
+    status(!!f.node, f.node ? `Node.js ${f.node.slice(1)}` : 'Node.js 20 or later', f.node ? '' : 'not found'),
+    f.node ? null : el('div', {}, todo('Install it from this page, then restart VS Code:'), el('a', { href: 'https://nodejs.org', textContent: 'https://nodejs.org' })),
+    status(!!f.found?.compatible, f.found?.compatible ? `dsh ${f.found.version}` : `dsh ${f.version}`, f.found?.compatible ? '' : f.found ? `needed, you have ${f.found.version}` : 'not found'),
+    f.found?.compatible ? null : todo('CUR.IA runs on dsh. Install it, in a terminal:', `npm install -g @deepseek-ai/dsh@${f.version}`),
+    ready && boxes.length ? el('p', { textContent: 'Models found on this machine:' }) : null,
+    ...(ready ? boxes.map(({ p, box }) => el('label', { className: 'choice' }, box, el('span', {}, p.label, el('span', { className: 'dim', textContent: ` (${p.note})` })))) : []),
+    ready ? el('p', { className: 'dim', textContent: `${boxes.length ? 'You can add others' : 'Then add the models of your choice'} in the ⚙ tab: an API, a local server or a subscription.` }) : null,
+    el('div', { className: 'row' },
+      ready ? el('button', { textContent: 'Start', onclick: e => {
+        e.target.disabled = true
+        vscode.postMessage({ type: 'prepare', choices: { providers: boxes.filter(b => b.box.checked).map(b => b.p.id) } })
+      } }) : null,
+      el('button', { className: ready ? 'alt' : '', textContent: 'Check again', onclick: () => vscode.postMessage({ type: 'recheck' }) })),
+  ]
+  $('setup').replaceChildren(...[
+    el('h3', { textContent: s.update ? 'Updating CUR.IA' : 'Set up CUR.IA' }),
+    s.supported ? null : el('p', { className: 'failure', textContent: 'CUR.IA does not run on this system (Linux, macOS or Windows expected).' }),
+    s.update ? el('p', { className: 'dim', textContent: 'Your configuration is kept.' }) : null,
     s.error ? el('p', { className: 'failure', textContent: s.error }) : null,
+    s.checking ? el('p', { className: 'dim', textContent: 'Checking this machine…' }) : null,
+    ...(f ? form() : []),
     s.installing ? el('p', { textContent: `${s.installing.step}…` }) : null,
     s.installing ? el('pre', { className: 'setuplog', textContent: s.installing.log }) : null,
-    s.error && !s.installing ? el('div', { className: 'row' }, el('button', { textContent: 'Retry', onclick: () => vscode.postMessage({ type: 'prepare' }) })) : null)
+    s.update && s.error && !s.installing ? el('div', { className: 'row' }, el('button', { textContent: 'Retry', onclick: () => vscode.postMessage({ type: 'prepare' }) })) : null,
+  ].filter(Boolean))
 }
 
 window.addEventListener('message', ({ data }) => {

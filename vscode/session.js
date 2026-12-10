@@ -50,7 +50,7 @@ class Session {
     const profile = path.join(process.env.DSH_HOME || path.join(os.homedir(), '.dsh'), 'profiles', 'agents-cli')
     // detached: own process group, so that stop() also ends the workers (Windows kills the tree instead).
     // dsh is started through node: node_modules/.bin holds .cmd files on Windows.
-    const child = spawn('node', [path.join(this.root, 'node_modules', '@deepseek-ai', 'dsh', 'lib', 'bin.js'), ...args], {
+    const child = spawn('node', [require(path.join(this.root, 'lib', 'dsh.js')).bin(), ...args], {
       cwd: this.cwd, detached: process.platform !== 'win32', windowsHide: true,
       env: { ...process.env, HARNESS_ROOT: this.root, DSH_PROFILE_DIR: profile, HARNESS_EVENTS: events, HARNESS_STEER: steer, HARNESS_LOCAL_KEY: 'local', HARNESS_WRITABLE: writable.join(path.delimiter), DSH_PERMISSION_MODE: sandbox },
     })
