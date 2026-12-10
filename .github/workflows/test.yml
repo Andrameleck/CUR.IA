@@ -37,7 +37,11 @@ jobs:
         with:
           name: vsix
           path: dist
-      - run: unzip -q dist/*.vsix -d unzipped
+      # The Windows runner has no unzip: Python reads the archive there.
+      - run: |
+          if command -v unzip >/dev/null; then unzip -q dist/*.vsix -d unzipped
+          else python -m zipfile -e dist/*.vsix unzipped
+          fi
         shell: bash
       - run: node scripts/ci/test-extension.js unzipped/extension
         env:
