@@ -2,7 +2,7 @@
 
 A curia of AI agents inside VS Code: an orchestrator builds a team from the models you connect (subscriptions, API keys or local servers), coordinates it through a readable forum, and aims for the best result per token.
 
-**Alpha. Linux, macOS and Windows (macOS and Windows support is new). The interface is in French for now.**
+**Alpha. Linux, macOS and Windows (macOS and Windows support is new).**
 
 The engine is [dsh (DeepSeek Harness)](https://github.com/deepseek-ai/deepseek-harness), an open-source agent runtime (MIT). CUR.IA installs it for you and adds the orchestrator, the teams, the forum and this interface. It does not require DeepSeek models.
 

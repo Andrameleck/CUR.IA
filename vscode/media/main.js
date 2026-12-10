@@ -6,8 +6,8 @@ const el = (tag, props = {}, ...children) => {
   node.append(...children.filter(c => c !== null && c !== undefined))
   return node
 }
-const GRADES = { lead: 'Chef d’équipe', senior: 'Senior', junior: 'Exécutant' }
-const TYPES = { reaction: 'réaction', question: 'question', answer: 'réponse', proposal: 'proposition', objection: 'objection', decision: '✔ décision', info: 'info', praise: '👏 bravo', blame: '🧐 recadrage', blocked: '⛔ bloqué', resolved: '✔ résolu' }
+const GRADES = { lead: 'Team lead', senior: 'Senior', junior: 'Junior' }
+const TYPES = { reaction: 'reaction', question: 'question', answer: 'answer', proposal: 'proposal', objection: 'objection', decision: '✔ decision', info: 'info', praise: '👏 well done', blame: '🧐 correction', blocked: '⛔ blocked', resolved: '✔ resolved' }
 let state = {}
 let draft = null // settings being edited; null = mirror of the saved config
 let current = null // opened forum thread
@@ -138,14 +138,14 @@ function renderChat() {
   if (changed('chat', [messages, state.folder])) {
     $('messages').replaceChildren(...(messages.length
       ? messages.map(m => el('div', { className: `msg ${m.who}` }, ...(m.who === 'orchestrator' ? markdown(m.text) : [m.text])))
-      : [el('p', { className: 'empty dim', textContent: state.folder ? 'Que la curie délibère : que veux-tu construire ?' : 'Ouvre un dossier de projet pour commencer.' })]))
+      : [el('p', { className: 'empty dim', textContent: state.folder ? 'The curia is in session: what do you want to build?' : 'Open a project folder to start.' })]))
     $('messages').scrollTop = $('messages').scrollHeight
   }
   const request = state.session?.requests.at(-1)
-  const running = request?.agents.filter(a => a.status === 'en cours') ?? []
+  const running = request?.agents.filter(a => a.status === 'running') ?? []
   $('working').hidden = !state.busy
-  $('workingText').textContent = running.length ? `${running.map(a => a.name ?? a.id).join(', ')} au travail` : 'L’orchestrateur réfléchit'
-  $('send').title = state.busy ? 'Commenter pendant le travail (Entrée)' : 'Envoyer (Entrée)'
+  $('workingText').textContent = running.length ? `${running.map(a => a.name ?? a.id).join(', ')} at work` : 'The orchestrator is thinking'
+  $('send').title = state.busy ? 'Comment while it works (Enter)' : 'Send (Enter)'
   $('stop').hidden = !state.busy
   $('send').disabled = !state.folder
   $('reset').disabled = state.busy
@@ -159,7 +159,7 @@ function renderPicker() {
   const absent = a => state.clients?.[a.type]?.found === false
   if (changed('picker', [config.agents, [...down], config.agents.map(a => silent(a.id)), state.clients])) {
     $('model').replaceChildren(...config.agents.filter(a => !a.disabled).map(a => el('option', { value: a.id, disabled: down.has(a.provider) || absent(a),
-      textContent: `${a.id}${absent(a) ? ' (client non installé)' : silent(a.id) ? ' (ne répond pas)' : down.has(a.provider) ? ' (non connecté)' : a.cost === 'low' ? ' (léger : déconseillé pour piloter)' : ''}` })))
+      textContent: `${a.id}${absent(a) ? ' (client not installed)' : silent(a.id) ? ' (not responding)' : down.has(a.provider) ? ' (not signed in)' : a.cost === 'low' ? ' (light: not advised as orchestrator)' : ''}` })))
   }
   $('model').value = config.orchestrator.agent
   $('effort').value = config.orchestrator.effort
@@ -169,13 +169,13 @@ function renderPicker() {
   $('mode').disabled = state.busy
 }
 
-const BADGES = { 'prévu': '', 'en cours': 'running', 'terminé': 'done', 'demandé': '', 'interrompu': 'failed', 'refusé': 'failed', error: 'failed' }
-const short = n => n < 1000 ? `${n}` : n < 1e6 ? `${(n / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} k` : `${(n / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} M`
+const BADGES = { planned: '', running: 'running', done: 'done', requested: '', interrupted: 'failed', refused: 'failed', error: 'failed' }
+const short = n => n < 1000 ? `${n}` : n < 1e6 ? `${(n / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 })} k` : `${(n / 1e6).toLocaleString('en-US', { maximumFractionDigits: 2 })} M`
 const total = list => list.reduce((t, u) => ({ in: t.in + u.in, cached: t.cached + (u.cached ?? 0), out: t.out + u.out }), { in: 0, cached: 0, out: 0 })
-const spent = u => `${short(u.in + u.out)} tokens (${short(u.in)} lus${u.cached ? `, dont ${short(u.cached)} en cache` : ''} · ${short(u.out)} écrits)`
+const spent = u => `${short(u.in + u.out)} tokens (${short(u.in)} read${u.cached ? `, ${short(u.cached)} of them cached` : ''} · ${short(u.out)} written)`
 const sum = u => u.in + u.out
 function memberRow(a, name, usage, teamSpent) {
-  const role = a.grade ? GRADES[a.grade] ?? a.grade : 'Agent seul'
+  const role = a.grade ? GRADES[a.grade] ?? a.grade : 'Single agent'
   const used = usage.length ? sum(total(usage)) : 0
   return el('div', { className: 'member', title: a.duty || a.task }, avatar(name),
     el('div', { className: 'who' },
@@ -183,7 +183,7 @@ function memberRow(a, name, usage, teamSpent) {
       el('div', { className: 'dim role', textContent: role }),
       el('progress', { className: 'share', max: Math.max(teamSpent, 1), value: used })),
     el('div', { className: 'stat' }, el('span', { className: `badge ${BADGES[a.status] ?? 'failed'}`, textContent: a.status }),
-      el('div', { className: 'num', textContent: usage.length ? short(used) : '—', title: usage.length ? spent(total(usage)) : 'tokens non mesurés' })))
+      el('div', { className: 'num', textContent: usage.length ? short(used) : '—', title: usage.length ? spent(total(usage)) : 'tokens not measured' })))
 }
 
 // Everything spent on the team's missions, including members who left it.
@@ -195,12 +195,12 @@ function teamSpent(t) {
 function renderTeam() {
   const teams = new Map()
   for (const r of state.session?.requests ?? []) {
-    // The team exists as soon as forum_team answers: members not launched yet show as "prévu".
+    // The team exists as soon as forum_team answers: members not launched yet show as "planned".
     const planned = (r.team ?? []).filter(m => m.name && !r.agents.some(a => (a.name ?? a.id) === m.name))
-      .map(m => ({ id: m.agent, name: m.name, grade: m.grade, duty: m.duty, task: m.duty, status: 'prévu' }))
+      .map(m => ({ id: m.agent, name: m.name, grade: m.grade, duty: m.duty, task: m.duty, status: 'planned' }))
     const members = [...r.agents, ...planned]
     if (!members.length) continue
-    // One card per team; sub-agent and solo runs of the conversation share a single "Délégation" card.
+    // One card per team; sub-agent and solo runs of the conversation share a single "Delegation" card.
     const key = r.squadThread ?? 'delegation'
     const team = teams.get(key) ?? { missions: [], usage: {}, orchestrator: [] }
     teams.delete(key) // most recently active last
@@ -217,25 +217,25 @@ function renderTeam() {
     const lead = total(t.orchestrator)
     return el('article', { className: 'team' },
       el('header', {},
-        el('div', { className: 'title' }, el('h3', { textContent: t.name ?? 'Délégation' }),
-          el('div', { className: 'dim mission', textContent: t.missions.length > 1 ? `${t.missions.length} missions · dernière : ${t.missions.at(-1)}` : t.missions[0] })),
+        el('div', { className: 'title' }, el('h3', { textContent: t.name ?? 'Delegation' }),
+          el('div', { className: 'dim mission', textContent: t.missions.length > 1 ? `${t.missions.length} missions · latest: ${t.missions.at(-1)}` : t.missions[0] })),
         all ? el('div', { className: 'chip', title: spent(total([...Object.values(t.usage).flat(), lead])) }, el('b', { textContent: short(all) }), el('span', { textContent: 'tokens' })) : null),
       // One row per named agent: copies of a model are separate agents.
       ...[...Map.groupBy(t.members, a => a.name ?? a.id).entries()].map(([name, runs]) => {
-        const a = runs.find(c => c.status === 'en cours') ?? runs.at(-1)
+        const a = runs.find(c => c.status === 'running') ?? runs.at(-1)
         return memberRow(a, runs.length > 1 && !a.name ? `${name} ×${runs.length}` : name, t.usage[name] ?? [], all)
       }),
-      lead.in + lead.out ? el('footer', { className: 'dim', textContent: `dont orchestrateur : ${short(sum(lead))} tokens` }) : null)
-  }) : [el('p', { className: 'dim empty', textContent: 'Aucun agent lancé pour l’instant.' })]))
+      lead.in + lead.out ? el('footer', { className: 'dim', textContent: `of which orchestrator: ${short(sum(lead))} tokens` }) : null)
+  }) : [el('p', { className: 'dim empty', textContent: 'No agent launched yet.' })]))
 }
 
 // History: the running conversation first, then archived ones (consult, resume, delete).
 let viewed = null
-const when = at => new Date(at).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+const when = at => new Date(at).toLocaleString('en-US', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 function missionsOf(st) {
   return st.requests.map(r => el('div', { className: 'mission-row' },
     el('div', { className: 'line' }, el('b', { textContent: r.title }), r.squad ? el('span', { className: 'model', textContent: r.squad }) : null),
-    el('div', { className: 'dim role', textContent: r.agents.length ? r.agents.map(a => `${a.name ?? a.id} (${a.status})`).join(' · ') : 'sans agent' })))
+    el('div', { className: 'dim role', textContent: r.agents.length ? r.agents.map(a => `${a.name ?? a.id} (${a.status})`).join(' · ') : 'no agent' })))
 }
 function renderHistory() {
   const st = state.session
@@ -243,19 +243,19 @@ function renderHistory() {
   if (st?.messages.length) {
     const tok = st.requests.reduce((t, r) => t + (r.tokens ? r.tokens.in + r.tokens.out : 0) + r.agents.reduce((n, a) => n + Object.values(a.usage ?? {}).reduce((m, u) => m + u.in + u.out, 0), 0), 0)
     cards.push(el('article', { className: 'hist now' },
-      el('div', { className: 'ht' }, el('b', { textContent: st.messages.find(m => m.who === 'user')?.text.slice(0, 100) ?? 'Conversation' }), el('span', { className: 'badge running', textContent: 'en cours' })),
+      el('div', { className: 'ht' }, el('b', { textContent: st.messages.find(m => m.who === 'user')?.text.slice(0, 100) ?? 'Conversation' }), el('span', { className: 'badge running', textContent: 'running' })),
       el('div', { className: 'dim hm', textContent: `${st.requests.length} mission${st.requests.length > 1 ? 's' : ''} · ${short(tok)} tokens` }),
-      el('div', { className: 'row' }, el('button', { className: 'alt', textContent: 'Ouvrir', onclick: () => closeHistory() }))))
+      el('div', { className: 'row' }, el('button', { className: 'alt', textContent: 'Open', onclick: () => closeHistory() }))))
   }
   ;(state.history ?? []).forEach((h, i) => cards.push(el('article', { className: 'hist' },
     el('div', { className: 'ht' }, el('b', { textContent: h.title }), el('span', { className: 'dim when', textContent: when(h.at) })),
     el('div', { className: 'dim hm', textContent: `${h.missions} mission${h.missions > 1 ? 's' : ''}${h.squads.length ? ` · ${h.squads.join(', ')}` : ''} · ${short(h.tokens)} tokens` }),
     el('div', { className: 'row' },
-      el('button', { className: 'alt', textContent: 'Consulter', onclick: () => vscode.postMessage({ type: 'historyView', index: i }) }),
-      el('button', { className: 'alt', textContent: 'Reprendre', disabled: state.busy, onclick: () => vscode.postMessage({ type: 'historyResume', index: i }) }),
-      el('button', { className: 'ghost', textContent: '✕', title: 'Supprimer', onclick: () => vscode.postMessage({ type: 'historyDelete', index: i }) })))))
-  $('historyList').replaceChildren(...(cards.length ? cards : [el('p', { className: 'dim empty', textContent: 'Aucun travail archivé. Une conversation est archivée quand tu en commences une nouvelle (＋).' })]))
-  $('chatTitle').textContent = st?.messages.find(m => m.who === 'user')?.text.slice(0, 60) ?? 'Nouvelle conversation'
+      el('button', { className: 'alt', textContent: 'View', onclick: () => vscode.postMessage({ type: 'historyView', index: i }) }),
+      el('button', { className: 'alt', textContent: 'Resume', disabled: state.busy, onclick: () => vscode.postMessage({ type: 'historyResume', index: i }) }),
+      el('button', { className: 'ghost', textContent: '✕', title: 'Delete', onclick: () => vscode.postMessage({ type: 'historyDelete', index: i }) })))))
+  $('historyList').replaceChildren(...(cards.length ? cards : [el('p', { className: 'dim empty', textContent: 'Nothing archived yet. A conversation is archived when you start a new one (＋).' })]))
+  $('chatTitle').textContent = st?.messages.find(m => m.who === 'user')?.text.slice(0, 60) ?? 'New conversation'
   $('histBtn').classList.toggle('on', !$('historyPanel').hidden)
   $('historyList').hidden = !!viewed
   $('historyDetail').hidden = !viewed
@@ -264,7 +264,7 @@ function showHistory(index, st) {
   viewed = index
   $('historyBody').replaceChildren(
     el('h3', { textContent: 'Missions' }), ...missionsOf(st),
-    el('h3', { textContent: 'Échanges' }),
+    el('h3', { textContent: 'Messages' }),
     ...st.messages.map(m => el('div', { className: `msg ${m.who}` }, ...(m.who === 'orchestrator' ? markdown(m.text) : [m.text]))))
   renderHistory()
 }
@@ -285,8 +285,8 @@ function tube(w) {
     for (const [k, v] of Object.entries({ class: cls, x: 0, y: 0, width, height: 8, rx: 1 })) rect.setAttribute(k, v)
     svg.append(rect)
   }
-  return el('div', { className: 'tube', title: `${w.label} : ${w.used} %${w.resets ? ` — reset ${w.resets}` : ''}` },
-    el('span', { className: 'lab', textContent: w.label }), svg, el('span', { className: 'pct', textContent: `${w.used} %` }))
+  return el('div', { className: 'tube', title: `${w.label}: ${w.used}%${w.resets ? ` — reset ${w.resets}` : ''}` },
+    el('span', { className: 'lab', textContent: w.label }), svg, el('span', { className: 'pct', textContent: `${w.used}%` }))
 }
 
 // A server answers if at least one of its models does.
@@ -295,15 +295,15 @@ function localState(provider) {
   // Only free chat-completions servers are probed; a paid or other-protocol API is assumed available.
   if (!mine.some(a => (a.api ?? 'openai-completions') === 'openai-completions' && a.cost === 'free')) return 'API'
   const tested = mine.map(a => state.health?.[a.id]).filter(Boolean)
-  return !tested.length ? 'à tester' : tested.some(h => h.ok) ? '● répond' : '○ muet'
+  return !tested.length ? 'untested' : tested.some(h => h.ok) ? '● up' : '○ down'
 }
 
 function renderQuota() {
   $('refresh').disabled = state.loadingQuotas
   const t = state.session?.tokens
-  $('tokens').textContent = t ? `Orchestrateur : ${t.in.toLocaleString('fr-FR')} tokens lus, ${t.out.toLocaleString('fr-FR')} écrits.` : ''
+  $('tokens').textContent = t ? `Orchestrator: ${t.in.toLocaleString('en-US')} tokens read, ${t.out.toLocaleString('en-US')} written.` : ''
   if (!changed('quota', [state.quotas, state.loadingQuotas, state.health])) return
-  $('quotas').replaceChildren(...(state.loadingQuotas ? [el('p', { className: 'dim', textContent: 'Interrogation des comptes…' })] : (state.quotas?.list ?? []).map(q =>
+  $('quotas').replaceChildren(...(state.loadingQuotas ? [el('p', { className: 'dim', textContent: 'Checking the accounts…' })] : (state.quotas?.list ?? []).map(q =>
     el('div', { className: 'gauge', title: q.error ?? (q.local ?? q.plan ?? '') },
       el('div', { className: 'name', textContent: q.id }),
       el('div', { className: 'tubes' }, ...(q.windows ?? []).map(tube),
@@ -317,15 +317,15 @@ function toast(t, first, reaction) {
   const squad = /### Team: (.+)/.exec(t.entries[0]?.body ?? '')?.[1]?.trim()
   const name = first.author.replace(/ \(.*\)$/, '')
   const emoji = reaction ? [...first.body][0] : null
-  const node = el('button', { className: 'toast', title: 'Ouvrir dans le forum', onclick: () => {
+  const node = el('button', { className: 'toast', title: 'Open in the forum', onclick: () => {
     node.remove()
     current = t.id
     document.querySelector('nav [data-tab=forum]').click()
     renderForum()
   } }, avatar(squad ?? t.title),
-  el('div', { className: 'who' }, el('b', { textContent: squad ? `${squad} discute` : 'Nouvelle discussion' }),
-    el('div', { className: 'dim', textContent: `${name} : ${first.body.replace(/[#*`\n]+/g, ' ').slice(0, 80)}` })),
-  el('span', { className: 'x', textContent: '×', title: 'Fermer', onclick: e => { e.stopPropagation(); node.remove() } }))
+  el('div', { className: 'who' }, el('b', { textContent: squad ? `${squad} is talking` : 'New discussion' }),
+    el('div', { className: 'dim', textContent: `${name}: ${first.body.replace(/[#*`\n]+/g, ' ').slice(0, 80)}` })),
+  el('span', { className: 'x', textContent: '×', title: 'Close', onclick: e => { e.stopPropagation(); node.remove() } }))
   const box = $('toasts')
   box.append(node)
   while (box.children.length > 3) box.firstChild.remove()
@@ -341,7 +341,7 @@ function announce() {
       reacted.add(id)
       if (announcedInit && (away() || current !== t.id)) toast(t, e, true)
     }
-    const first = t.entries.find(e => e.author !== 'orchestrator' && e.author !== 'humain')
+    const first = t.entries.find(e => e.author !== 'orchestrator' && e.author !== 'human')
     if (!first || announced.has(t.id)) continue
     announced.add(t.id)
     if (announcedInit && !document.querySelector('nav [data-tab=forum]').classList.contains('on')) toast(t, first)
@@ -350,7 +350,7 @@ function announce() {
 }
 
 let wikiOn = false, wikiFor = null
-const WIKI_NAMES = { goal: 'Objectif', status: 'Avancement', decisions: 'Décisions', attempts: 'Essais et impasses', interfaces: 'Interfaces et fichiers', todo: 'À faire', lessons: 'Leçons' }
+const WIKI_NAMES = { goal: 'Goal', status: 'Status', decisions: 'Decisions', attempts: 'Attempts and dead ends', interfaces: 'Interfaces and files', todo: 'To do', lessons: 'Lessons' }
 const wikiText = w => w.replace(/^# Wiki — .*$/m, '').replace(/^<!--.*-->$/gm, '').replace(/^## (\w+)$/gm, (_, k) => `### ${WIKI_NAMES[k] ?? k}`).replace(/\n{3,}/g, '\n\n').trim()
 $('wikiBtn').onclick = () => { wikiOn = !wikiOn; renderForum() }
 function renderForum() {
@@ -365,9 +365,9 @@ function renderForum() {
       const last = t.entries.at(-1)
       return el('button', { className: 'thread', onclick: () => { current = t.id; renderForum() } }, avatar(t.title),
         el('div', { className: 'who' }, el('b', { textContent: t.title }),
-          el('div', { className: 'dim', textContent: last ? `${last.author.replace(/ \(.*\)$/, '')} : ${last.body.replace(/[#*`\n]+/g, ' ')}` : '' })),
+          el('div', { className: 'dim', textContent: last ? `${last.author.replace(/ \(.*\)$/, '')}: ${last.body.replace(/[#*`\n]+/g, ' ')}` : '' })),
         el('span', { className: 'dim', textContent: last?.time ?? '' }))
-    }) : [el('p', { className: 'empty dim', textContent: 'Aucune discussion dans ce projet.' })]))
+    }) : [el('p', { className: 'empty dim', textContent: 'No discussion in this project.' })]))
     return
   }
   if (wikiFor !== thread.id) { wikiFor = thread.id; wikiOn = false }
@@ -385,12 +385,12 @@ function renderForum() {
   let day = ''
   box.replaceChildren(...thread.entries.flatMap(e => {
     if (e.type === 'REACTION') return [el('div', { className: 'react' }, el('span', { className: 'e', textContent: [...e.body][0] }), el('span', { textContent: [...e.body].slice(1).join('').trim() }), el('span', { className: 'dim', textContent: e.time }))]
-    const right = e.author === 'orchestrator' || e.author === 'humain'
+    const right = e.author === 'orchestrator' || e.author === 'human'
     const name = e.author.replace(/ \(.*\)$/, '')
     const account = /\((.*)\)$/.exec(e.author)?.[1]
     const bubble = el('div', { className: `bubble ${right ? 'right' : ''} ${e.type}` },
       el('div', { className: `author t${color(name)}` }, name, tag(account ?? name), e.to ? ` → ${e.to}` : null),
-      el('div', { className: 'msg' }, ...markdown(e.body.split('### Team protocol')[0].replace('### Team:', '### 👥').replace('### Goal', '### Objectif').replace('### Done when', '### Terminé quand').replace('### Members', '### Équipe'))),
+      el('div', { className: 'msg' }, ...markdown(e.body.split('### Team protocol')[0].replace('### Team:', '### 👥').replace('### Members', '### Team'))),
       el('div', { className: 'meta' }, el('span', { textContent: TYPES[e.type.toLowerCase()] ?? e.type }), el('span', { textContent: e.time })))
     const separator = e.date !== day ? el('div', { className: 'day', textContent: e.date }) : null
     day = e.date
@@ -400,7 +400,7 @@ function renderForum() {
 }
 
 // Roughly 4 characters per token.
-const policySize = () => { $('policySize').textContent = `≈ ${Math.round($('policy').value.length / 4).toLocaleString('fr-FR')} tokens par appel.` }
+const policySize = () => { $('policySize').textContent = `≈ ${Math.round($('policy').value.length / 4).toLocaleString('en-US')} tokens per call.` }
 const setPolicy = text => { $('policy').value = text; policySize() }
 $('policy').oninput = policySize
 $('policySave').onclick = () => vscode.postMessage({ type: 'savePolicy', text: $('policy').value })
@@ -441,7 +441,7 @@ function adopt(p, names) {
   const have = new Set(draft.models.filter(m => m.provider === p.id).map(m => m.model))
   const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
   for (const name of names.filter(n => !have.has(n)).slice(0, 25)) {
-    const base = slug(`${p.id}-${name}`).slice(0, 26) || 'modele'
+    const base = slug(`${p.id}-${name}`).slice(0, 26) || 'model'
     let id = base, n = 2
     while (draft.models.some(m => m.id === id)) id = `${base}-${n++}`
     draft.models.push({ id, provider: p.id, model: name, cost: levelOf(p, name), strengths: '', weaknesses: '', tasks: '' })
@@ -453,7 +453,7 @@ function adopt(p, names) {
 function providerModels(p) {
   const catalog = p.type === 'openai' ? catalogs.get((p.baseURL ?? '').trim()) : null
   const names = [...new Set([...draft.models.filter(m => m.provider === p.id).map(m => m.model), ...(catalog?.models ?? KNOWN[p.type] ?? [])])]
-  const status = catalog?.loading ? ' — interrogation…' : catalog?.error ? ` — liste indisponible (${catalog.error})` : ''
+  const status = catalog?.loading ? ' — loading…' : catalog?.error ? ` — list unavailable (${catalog.error})` : ''
   return el('div', { className: 'group' }, el('div', { className: 'dim', textContent: `${p.id}${status}` }),
     el('div', { className: 'modelbox', textContent: names.join('\n') || '—' }))
 }
@@ -463,7 +463,7 @@ const check = (checked, onchange, text) => el('label', {}, el('input', { type: '
 function card(object, title, list, ...content) {
   if (!object.id) openCards.add(object)
   const node = el('details', { className: 'card', open: openCards.has(object) }, el('summary', { textContent: title }), ...content.filter(Boolean),
-    el('div', { className: 'row' }, el('button', { className: 'alt', textContent: 'Supprimer', onclick: () => { list.splice(list.indexOf(object), 1); renderSettings() } })))
+    el('div', { className: 'row' }, el('button', { className: 'alt', textContent: 'Delete', onclick: () => { list.splice(list.indexOf(object), 1); renderSettings() } })))
   node.ontoggle = () => { node.open ? openCards.add(object) : openCards.delete(object) }
   return node
 }
@@ -473,7 +473,7 @@ function providerCard(p) {
   const current = p.type !== 'openai' ? p.type : (presets.find(t => t.baseURL && t.baseURL === p.baseURL)?.id ?? 'custom')
   const type = el('label', {}, 'Type', el('select', { onchange: e => {
     const v = e.target.value
-    if (v === 'claude' || v === 'codex') { p.type = v; delete p.baseURL; delete p.apiKeyEnv; delete p.api; p.configDir ||= v === 'codex' ? '~/.codex' : '~/.claude-perso' }
+    if (v === 'claude' || v === 'codex') { p.type = v; delete p.baseURL; delete p.apiKeyEnv; delete p.api; p.configDir ||= v === 'codex' ? '~/.codex' : '~/.claude-work' }
     else {
       const t = presets.find(x => x.id === v)
       p.type = 'openai'; delete p.configDir
@@ -481,30 +481,30 @@ function providerCard(p) {
       if (!p.id) p.id = t.id
     }
     renderSettings()
-  } }, el('option', { value: 'claude', textContent: 'Claude Code (abonnement)' }), el('option', { value: 'codex', textContent: 'Codex (abonnement)' }),
+  } }, el('option', { value: 'claude', textContent: 'Claude Code (subscription)' }), el('option', { value: 'codex', textContent: 'Codex (subscription)' }),
     ...presets.map(t => el('option', { value: t.id, textContent: t.label }))))
   type.querySelector('select').value = current
   let specific
   if (p.type === 'openai') {
-    const protocol = field(p, 'api', 'Protocole', [['openai-completions', 'Compatible OpenAI (chat completions)'], ['openai-responses', 'OpenAI Responses'], ['anthropic-messages', 'Anthropic Messages'], ['google-generative-ai', 'Google Gemini']])
+    const protocol = field(p, 'api', 'Protocol', [['openai-completions', 'OpenAI compatible (chat completions)'], ['openai-responses', 'OpenAI Responses'], ['anthropic-messages', 'Anthropic Messages'], ['google-generative-ai', 'Google Gemini']])
     protocol.querySelector('select').onchange = e => { p.api = e.target.value }
-    specific = [protocol, field(p, 'baseURL', 'Adresse de l’API (ex. https://api.openai.com/v1 ou http://localhost:11434)'), field(p, 'apiKeyEnv', 'Nom de la variable qui contient la clé (vide si aucune)'),
-      el('div', { className: 'dim', textContent: 'La clé elle-même ne se saisit pas ici : ajoute une ligne NOM=clé dans ~/.config/curia/keys.env.' })]
+    specific = [protocol, field(p, 'baseURL', 'API address (e.g. https://api.openai.com/v1 or http://localhost:11434)'), field(p, 'apiKeyEnv', 'Name of the variable holding the key (empty if none)'),
+      el('div', { className: 'dim', textContent: 'The key itself is not typed here: add a NAME=key line to ~/.config/curia/keys.env.' })]
   } else {
     const c = state.clients?.[p.type]
-    specific = [c ? el('div', { className: c.found ? 'dim' : 'failure', textContent: c.found ? `Ce fournisseur nécessite le client ${c.name} (installé).` : `Ce fournisseur nécessite le client ${c.name}, qui n’est pas installé. Dans un terminal : ${c.install}` }) : null,
-      c && !c.found ? el('div', {}, el('a', { href: c.url, textContent: `Page d’installation de ${c.name} : ${c.url}` })) : null,
-      field(p, 'configDir', 'Dossier du compte (ex. ~/.claude-perso)'),
-      el('div', { className: 'row' }, el('button', { className: 'alt', textContent: 'Connexion', onclick: () => vscode.postMessage({ type: 'login', id: p.id }) }))]
+    specific = [c ? el('div', { className: c.found ? 'dim' : 'failure', textContent: c.found ? `This provider needs the ${c.name} client (installed).` : `This provider needs the ${c.name} client, which is not installed. In a terminal: ${c.install}` }) : null,
+      c && !c.found ? el('div', {}, el('a', { href: c.url, textContent: `${c.name} installation page: ${c.url}` })) : null,
+      field(p, 'configDir', 'Account folder (e.g. ~/.claude-work)'),
+      el('div', { className: 'row' }, el('button', { className: 'alt', textContent: 'Sign in', onclick: () => vscode.postMessage({ type: 'login', id: p.id }) }))]
   }
-  return card(p, p.id || 'Nouveau fournisseur', draft.providers, field(p, 'id', 'Nom (minuscules et tirets)'), type, ...specific)
+  return card(p, p.id || 'New provider', draft.providers, field(p, 'id', 'Name (lowercase and dashes)'), type, ...specific)
 }
 
 function renderSettings() {
   if (!draft) return
   const o = draft.orchestrator
-  $('orchestrator').replaceChildren(`Orchestrateur : ${o.agent} (${o.effort}), à choisir dans Discussion.`,
-    check(!!draft.claudeCommands, on => { draft.claudeCommands = on }, 'Autoriser les agents Claude à exécuter des commandes (mode « auto » de Claude Code)'))
+  $('orchestrator').replaceChildren(`Orchestrator: ${o.agent} (${o.effort}), chosen in the Chat tab.`,
+    check(!!draft.claudeCommands, on => { draft.claudeCommands = on }, 'Let Claude agents run commands (Claude Code “auto” mode)'))
   $('providers').replaceChildren(...draft.providers.map(providerCard))
   draft.models = draft.models.filter(m => draft.providers.some(p => p.id === m.provider))
   draft.providers.forEach(fetchModels)
@@ -516,14 +516,14 @@ function renderSetup(s) {
   document.body.classList.add('needs-setup')
   $('setup').hidden = false
   $('setup').replaceChildren(
-    el('h3', { textContent: s.update ? 'Mise à jour de CUR.IA' : 'Installation de CUR.IA' }),
+    el('h3', { textContent: s.update ? 'Updating CUR.IA' : 'Installing CUR.IA' }),
     s.supported
-      ? el('p', { className: 'dim', textContent: s.update ? 'Ta configuration est conservée.' : 'Une seule fois : CUR.IA télécharge son moteur (plus d’1 Go, quelques minutes). Tu n’as rien à faire.' })
-      : el('p', { className: 'failure', textContent: 'CUR.IA ne fonctionne pas sur ce système (Linux, macOS ou Windows en x64 ou arm64 attendus).' }),
+      ? el('p', { className: 'dim', textContent: s.update ? 'Your configuration is kept.' : 'Only once: CUR.IA downloads its engine (more than 1 GB, a few minutes). You have nothing to do.' })
+      : el('p', { className: 'failure', textContent: 'CUR.IA does not run on this system (Linux, macOS or Windows on x64 or arm64 expected).' }),
     s.error ? el('p', { className: 'failure', textContent: s.error }) : null,
     s.installing ? el('p', { textContent: `${s.installing.step}…` }) : null,
     s.installing ? el('pre', { className: 'setuplog', textContent: s.installing.log }) : null,
-    s.error && !s.installing ? el('div', { className: 'row' }, el('button', { textContent: 'Réessayer', onclick: () => vscode.postMessage({ type: 'prepare' }) })) : null)
+    s.error && !s.installing ? el('div', { className: 'row' }, el('button', { textContent: 'Retry', onclick: () => vscode.postMessage({ type: 'prepare' }) })) : null)
 }
 
 window.addEventListener('message', ({ data }) => {

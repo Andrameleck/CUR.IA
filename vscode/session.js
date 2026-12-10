@@ -11,7 +11,7 @@ class Session {
     this.cwd = cwd
     this.onChange = onChange
     this.state = state ?? { sessionId: null, messages: [], requests: [], tokens: { in: 0, out: 0 } }
-    for (const r of this.state.requests) for (const a of r.agents) if (a.status === 'en cours' || a.status === 'demandé') a.status = 'interrompu'
+    for (const r of this.state.requests) for (const a of r.agents) if (a.status === 'running' || a.status === 'requested') a.status = 'interrupted'
     this.child = null
   }
 
@@ -77,8 +77,8 @@ class Session {
       fs.rmSync(events, { force: true })
       fs.rmSync(steer, { force: true })
       this.steerFile = null
-      for (const a of request.agents) if (a.status === 'en cours' || a.status === 'demandé') a.status = 'interrompu'
-      if (code !== 0) this.state.messages.push({ who: 'error', text: child.stopped ? 'Arrêté.' : `dsh a échoué (${code}). ${errors.trim()}` })
+      for (const a of request.agents) if (a.status === 'running' || a.status === 'requested') a.status = 'interrupted'
+      if (code !== 0) this.state.messages.push({ who: 'error', text: child.stopped ? 'Stopped.' : `dsh failed (${code}). ${errors.trim()}` })
       this.child = null
       this.onChange()
     }
@@ -118,13 +118,13 @@ class Session {
         // Copies of an agent are told apart by the "You are <name> (<id>)" of their task.
         const name = new RegExp(`You are ([^()\\n"\\\\]{1,40}) \\(${id}\\)`).exec(JSON.stringify(e.input))?.[1].trim()
         const member = request.team?.find(m => m.agent === id && m.name === name) ?? request.team?.find(m => m.agent === id)
-        request.agents.push({ id, name, grade: member?.grade, duty: member?.duty, callId: e.callId, task: e.input.description || '', status: 'demandé' })
+        request.agents.push({ id, name, grade: member?.grade, duty: member?.duty, callId: e.callId, task: e.input.description || '', status: 'requested' })
       }
       if (e.tool.startsWith('mcp__forum__') && e.input.thread && !request.threads.includes(e.input.thread)) request.threads.push(e.input.thread)
     }
     if (e.type === 'tool_result') {
       const agent = request.agents.find(a => a.callId === e.callId)
-      if (agent && e.status !== 'completed') agent.status = 'refusé'
+      if (agent && e.status !== 'completed') agent.status = 'refused'
       const opened = /^opened thread (\S+)/.exec(String(e.result))
       if (opened) request.threads.push(opened[1])
       const updated = /^updated thread ([a-z0-9-]+)/.exec(String(e.result))
@@ -145,15 +145,15 @@ class Session {
       // Running totals, one per process or local run: replaced, never added twice.
       let mine = request.agents.filter(a => (e.runId ? a.runId === e.runId : a.id === e.agent))
       if (e.instance && mine.some(a => a.name === e.instance)) mine = mine.filter(a => a.name === e.instance)
-      const agent = mine.find(a => a.usage?.[e.key]) ?? mine.findLast(a => a.status === 'en cours') ?? mine.at(-1)
+      const agent = mine.find(a => a.usage?.[e.key]) ?? mine.findLast(a => a.status === 'running') ?? mine.at(-1)
       if (agent) (agent.usage ??= {})[e.key] = { in: e.in, cached: e.cached, out: e.out }
     } else if (e.event === 'start') {
       // spawn-backed (local) agents report "spawn": match them with any pending one.
-      const agent = request.agents.find(a => !a.runId && a.status === 'demandé' && (a.id === e.provider || e.provider === 'spawn'))
-      if (agent) Object.assign(agent, { runId: e.runId, status: 'en cours', started: e.at })
+      const agent = request.agents.find(a => !a.runId && a.status === 'requested' && (a.id === e.provider || e.provider === 'spawn'))
+      if (agent) Object.assign(agent, { runId: e.runId, status: 'running', started: e.at })
     } else {
       const agent = request.agents.find(a => a.runId === e.runId)
-      if (agent) Object.assign(agent, { status: e.stopReason === 'completed' ? 'terminé' : e.stopReason, ended: e.at })
+      if (agent) Object.assign(agent, { status: e.stopReason === 'completed' ? 'done' : e.stopReason, ended: e.at })
     }
   }
 

@@ -65,7 +65,7 @@ const accounts = {
 for (const provider of config.load().providers.filter(p => p.type !== 'openai')) {
   const client = clients.command(provider.type)
   if (!client) {
-    console.log(`  ${provider.id} ignoré : ${clients.missing(provider.type)}`)
+    console.log(`  ${provider.id} skipped: ${clients.missing(provider.type)}`)
     continue
   }
   const dir = config.expand(provider.configDir)

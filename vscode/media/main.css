@@ -97,7 +97,7 @@ label { display: block; margin: 4px 0; }
 .failure { color: var(--vscode-errorForeground); margin: 4px 0; }
 #policy { resize: vertical; font-family: var(--vscode-editor-font-family); }
 
-/* ---- CUR.IA : gris sombre moderne, détails romains cyberpunk (or, hairlines, glow, numéraux) ---- */
+/* ---- CUR.IA : modern dark grey, Roman cyberpunk details (gold, hairlines, glow, numerals) ---- */
 body.vscode-dark, body.vscode-light { --mono: 'Share Tech Mono', var(--vscode-editor-font-family, ui-monospace, Menlo, Consolas, monospace); --title: 'Cinzel', 'Trajan Pro', 'Palatino Linotype', Palatino, serif; --serif: 'Source Serif 4', 'Iowan Old Style', Georgia, 'Times New Roman', serif; }
 body.vscode-dark { --bg:#1f1f1e; --panel:#292927; --panel2:#32322f; --line:#3d3d39; --ink:#e7e5df; --dim:#9a978f; --gold:#e0b04f; --gold-soft:rgba(224,176,79,.16); --glow:0 0 10px rgba(224,176,79,.35); --on-gold:#1b1b1a; --red:#b9452f; --err:#f0765f; --hover:rgba(255,255,255,.06);
   --t0:#f0765f; --t1:#8fcf8a; --t2:#d79be0; --t3:#e0b04f; --t4:#6cc6dd; --t5:#b8b6ae; }
@@ -124,7 +124,7 @@ nav button { border-radius: 0; font: 500 .72em var(--mono); text-transform: uppe
 nav button[data-tab]:not([data-tab=settings])::before { counter-increment: n; content: counter(n, upper-roman) "\00a0"; color: var(--gold, inherit); opacity: .75; }
 nav button.on { background: none; color: var(--ink); border-bottom-color: var(--gold, currentColor); box-shadow: 0 6px 10px -8px var(--gold, transparent); }
 nav button:hover { background: var(--hover, #8882); }
-/* boutons : coins taillés */
+/* buttons: cut corners */
 button { border-radius: 2px; clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px)); }
 button.ghost, nav button, button.round { clip-path: none; }
 button:not(.ghost):not(.alt):not(.round):not([data-tab]):hover { filter: brightness(1.12); }
@@ -153,7 +153,7 @@ details.card { border-radius: 2px; border-color: var(--line, #8884); background:
 summary { font-family: var(--mono); font-size: .82em; }
 input, select, textarea { border-radius: 2px; }
 ::-webkit-scrollbar { width: 8px; } ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 0; }
-/* indicateur de travail : engrenage tiré de la frise, deux couronnes qui tournent en sens inverse */
+/* working indicator: a gear made from the frieze, two rings turning opposite ways */
 #working { font: .75em var(--mono); letter-spacing: .08em; text-transform: uppercase; }
 .cog { width: 28px; height: 28px; flex: none; filter: drop-shadow(0 0 4px var(--gold-soft)); }
 .cog .big, .cog .small { fill: none; stroke: var(--gold, #e0b04f); stroke-width: 2.2; transform-origin: 32px 32px; animation: turn 8s linear infinite; }
@@ -162,19 +162,19 @@ input, select, textarea { border-radius: 2px; }
 @keyframes turn { to { transform: rotate(360deg); } }
 @keyframes beat { 0%, 100% { transform: scale(.75); } 35% { transform: scale(1.15); } }
 @media (prefers-reduced-motion: reduce) { .cog .big, .cog .small, .cog .c { animation: none; } }
-/* le même engrenage, grand et discret, au fond de la discussion */
+/* the same gear, large and faint, behind the chat */
 #chat { isolation: isolate; }
 .cog.backdrop { position: absolute; z-index: -1; top: 50%; left: 50%; width: min(80%, 440px); height: auto; aspect-ratio: 1; transform: translate(-50%, -50%); opacity: .07; filter: none; pointer-events: none; }
 .cog.backdrop .big, .cog.backdrop .small { stroke-width: 1.4; animation-duration: 90s; }
 .cog.backdrop .small { animation-duration: 45s; }
 .cog.backdrop .c { animation-duration: 6s; }
 
-/* ---- Typographie : Cinzel (inscriptions romaines), Share Tech Mono (interface technique), Source Serif (texte, comme le chat de Claude) ---- */
+/* ---- Typography: Cinzel (Roman inscriptions), Share Tech Mono (technical interface), Source Serif (text) ---- */
 .brand .word { font-family: var(--title); font-weight: 700; font-size: 15px; letter-spacing: .3em; }
 nav button { font-family: var(--title); font-weight: 600; font-size: .74em; letter-spacing: .16em; }
 nav button[data-tab]:not([data-tab=settings])::before { font-family: var(--mono); letter-spacing: 0; }
 .head h3, #settings h3 { font-family: var(--title); font-weight: 600; font-size: .86em; letter-spacing: .18em; }
-/* chat : même structure que Claude — réponse sans bulle en serif, message utilisateur dans un bloc arrondi, composeur large */
+/* chat: replies in serif without a bubble, user messages in a rounded block, wide composer */
 #messages { padding: 18px 16px; }
 .msg { margin: 18px 0; }
 .msg:not(.user):not(.error) { font-family: var(--serif); font-size: 15.5px; line-height: 1.7; color: var(--ink); }
@@ -190,7 +190,7 @@ nav button[data-tab]:not([data-tab=settings])::before { font-family: var(--mono)
 .composer textarea { font-size: 14.5px; padding: 4px 8px; }
 .empty { font-family: var(--title); font-size: 1.05em; letter-spacing: .12em; color: var(--vscode-descriptionForeground); }
 
-/* taille réduite ; messages de l'utilisateur à droite, réponses à gauche */
+/* smaller type; user messages on the right, replies on the left */
 .msg:not(.user):not(.error) { font-size: 14px; line-height: 1.62; }
 .msg:not(.user):not(.error) code, .msg:not(.user):not(.error) pre { font-size: .84em; }
 .msg:not(.user):not(.error) h4 { font-size: .74em; }
@@ -198,7 +198,7 @@ nav button[data-tab]:not([data-tab=settings])::before { font-family: var(--mono)
 .composer textarea { font-size: 13.5px; }
 .empty { font-size: .95em; }
 
-/* ---- Onglet Équipe : une carte par équipe, une ligne par agent, quotas en cartes ---- */
+/* ---- Team tab: one card per team, one row per agent, quotas as cards ---- */
 #team .scroll { padding: 16px; }
 .team { border: 1px solid var(--line); background: var(--panel); border-radius: 2px; margin-bottom: 14px; clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%); }
 .team > header { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px 10px; border-bottom: 1px solid var(--line); background: linear-gradient(90deg, var(--gold-soft), transparent 70%); }
@@ -236,7 +236,7 @@ nav button[data-tab]:not([data-tab=settings])::before { font-family: var(--mono)
 .tube .pct { flex: none; width: 40px; text-align: right; font: .78em var(--mono); }
 .gauge .state { font: .8em var(--mono); }
 
-/* lisibilité : tailles de l'onglet Équipe (Share Tech Mono est petite à corps égal) */
+/* readability: Team tab sizes (Share Tech Mono runs small) */
 .team h3 { font-size: 14px; }
 .team .mission { font-size: 13px; }
 .chip { font-size: 14px; } .chip b { font-size: 16px; } .chip span { font-size: 11px; }
@@ -269,7 +269,7 @@ nav button[data-tab]:not([data-tab=settings])::before { font-family: var(--mono)
 .mission-row .line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .mission-row .role { font-size: 12.5px; margin-top: 2px; }
 
-/* barre de conversation (titre, historique, nouvelle) et panneau d'historique, comme dans Claude */
+/* chat bar (title, history, new) and history panel */
 #chat { position: relative; }
 .chatbar { display: flex; align-items: center; gap: 2px; padding: 5px 10px; border-bottom: 1px solid var(--line); }
 #chatTitle { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 12.5px var(--mono); }
@@ -280,7 +280,7 @@ nav button[data-tab]:not([data-tab=settings])::before { font-family: var(--mono)
 #conversation header .on { background: var(--gold-soft); color: var(--gold); }
 .msg.wiki { font-family: var(--serif); font-size: 14px; }
 
-/* bulle d'annonce : une équipe se met à parler sur le forum */
+/* toast: a team starts talking on the forum */
 #toasts { position: fixed; right: 12px; bottom: 92px; z-index: 20; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; pointer-events: none; }
 .toast { pointer-events: auto; position: relative; display: flex; gap: 10px; align-items: center; width: min(320px, calc(100vw - 24px)); text-align: left; padding: 10px 28px 10px 12px; background: var(--panel); color: var(--ink); border: 1px solid var(--gold); border-radius: 12px 12px 2px 12px; box-shadow: var(--glow), 0 6px 18px rgba(0, 0, 0, .35); clip-path: none; animation: toastIn .28s ease-out; cursor: pointer; }
 .toast .who { flex: 1; min-width: 0; }
@@ -291,25 +291,25 @@ nav button[data-tab]:not([data-tab=settings])::before { font-family: var(--mono)
 @keyframes toastIn { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
 
-/* réactions de l'orchestrateur : petites bulles à emoji, dans le fil et en annonce */
+/* orchestrator reactions: small emoji bubbles, in the thread and as toasts */
 .react { align-self: center; display: flex; align-items: center; gap: 8px; max-width: 90%; padding: 3px 12px 3px 6px; border: 1px dashed var(--gold); border-radius: 999px; background: var(--gold-soft); font: 13px var(--mono); color: var(--ink); }
 .react .e { font-size: 18px; line-height: 1; }
 .react .dim { font-size: 11px; }
 .toast .emoji { flex: none; width: 34px; height: 34px; display: grid; place-items: center; font-size: 22px; border-radius: 50%; background: var(--gold-soft); border: 1px dashed var(--gold); }
 .toast .say { margin-top: 2px; font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
 
-/* bouton paramètres : icône plus grande, à droite de la barre d'onglets */
+/* settings button: larger icon, right of the tab bar */
 nav button.gear { margin-left: auto; padding: 5px 9px; display: grid; place-items: center; }
 nav button.gear svg { width: 20px; height: 20px; display: block; }
 
-/* sélecteurs du composeur : modèle, effort, mode (agent / squad) — compacts, sur une ligne, repliables si étroit */
+/* composer selectors: model, effort, mode; compact, one line, wrapping when narrow */
 .bar { flex-wrap: wrap; row-gap: 2px; }
 .bar select { min-width: 0; font: 12px var(--mono); padding: 3px 4px; cursor: pointer; border-radius: 4px; }
 .bar select:hover { color: var(--ink); background: var(--hover); }
 .bar select#model { max-width: 40%; }
 .bar select#mode { color: var(--gold); border: 1px solid var(--line); }
 
-/* sélecteurs du composeur harmonisés : trois pastilles identiques (modèle, effort, mode) */
+/* matching composer selectors: three identical pills (model, effort, mode) */
 .bar { gap: 6px; }
 .bar select { appearance: none; -webkit-appearance: none; height: 26px; padding: 0 24px 0 10px; font: 12px var(--mono); line-height: 24px; color: var(--ink); background-color: var(--panel2); border: 1px solid var(--line); border-radius: 13px; cursor: pointer; width: auto; max-width: 100%;
   background-image: linear-gradient(45deg, transparent 50%, var(--dim) 50%), linear-gradient(135deg, var(--dim) 50%, transparent 50%);
@@ -321,7 +321,7 @@ nav button.gear svg { width: 20px; height: 20px; display: block; }
 .bar select option { background: var(--panel); color: var(--ink); }
 .modelbox { white-space: pre; max-height: 9em; overflow: auto; padding: 6px 8px; margin: 2px 0 10px; background: var(--vscode-input-background); border: 1px solid var(--vscode-panel-border, #333); border-radius: 4px; font-family: var(--mono, monospace); }
 
-/* premier lancement (installation depuis le Marketplace) */
+/* first launch (Marketplace install) */
 body.needs-setup nav, body.needs-setup main { display: none; }
 #setup { padding: 18px 16px; line-height: 1.8; }
 #setup[hidden] { display: none; }

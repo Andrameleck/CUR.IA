@@ -16,13 +16,13 @@ vendor/
 vscode/root.txt
 *.vsix
 dist/
-# moteur recopié dans l'extension le temps de fabriquer le paquet du Marketplace
+# engine copied into the extension while the Marketplace package is built
 vscode/engine/
 vscode/LICENSE
 dsh/agents.patch.yml
 
-# Démos et sorties de mission : elles vivent hors dépôt (curia-demos/).
-# Une mission qui écrit dans le dépôt le fait dans demos/<nom>/, jamais à la racine.
+# Demos and mission outputs live outside the repository (curia-demos/).
+# A mission that writes in the repository does so in demos/<name>/, never at the root.
 demos/
 coeur-de-jade/
 convertisseur-temperatures/

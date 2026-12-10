@@ -1,49 +1,47 @@
 # Configuration
 
-Tout passe par `config/providers.json` (éditable depuis l'onglet ⚙) puis `node lib/config.js` (lancé par `scripts/dsh.sh`).
+Everything lives in `config/providers.json`, editable from the ⚙ tab. `node lib/config.js` regenerates the dsh files
+(`scripts/dsh.sh` and the extension do it for you).
 
-## Fournisseurs
+## Providers
 
-| Type | Champs | Exemple |
+| Type | Fields | Example |
 |---|---|---|
-| `claude` | `configDir` | `~/.claude-claude-sonnet` |
+| `claude` | `configDir` | `~/.claude-work` |
 | `codex` | `configDir` | `~/.codex` |
-| `openai` | `baseURL`, `apiKeyEnv` | Argo, serveur Strata local |
+| `openai` (any API) | `baseURL`, `apiKeyEnv`, `api` | a hosted API, a local server |
 
-## Modèles
+See [providers.md](providers.md).
 
-Chaque fiche : `id`, `provider`, `model`, `cost` (`free` / `low` / `medium` / `high`), `short` (préfixe du nom d'agent),
-`strengths`, `weaknesses`, `tasks`, `parallel`, `contextWindow`. L'orchestrateur lit ces fiches pour choisir ;
-les modèles `free` passent en premier, `high` (opus, astra) seulement en expert.
+## Models
 
-## Orchestrateur
+Each entry: `id`, `provider`, `model`, `cost` (`free` / `low` / `medium` / `high`), `short` (prefix of the agent name),
+`strengths`, `weaknesses`, `tasks`, `parallel`, `contextWindow`. The orchestrator reads these entries to choose: free
+models come first, `high` ones only as experts.
 
-`orchestrator.agent` et `orchestrator.effort` (`low` / `medium` / `high`). Sa politique, `dsh/orchestrator.md`,
-est modifiable dans l'onglet ⚙ ; `dsh/orchestrator.default.md` est la version par défaut.
+## Orchestrator
 
-`orchestrator.mode` vaut `squad` par défaut (agents et forum) ou `agent` (travail seul,
-sans outils de délégation ni forum). Le sélecteur de la discussion applique ce choix à la génération.
+`orchestrator.agent`, `orchestrator.effort` (`low` / `medium` / `high`) and `orchestrator.mode`. Its policy is editable
+in the ⚙ tab and saved in `dsh/orchestrator.md`; `dsh/orchestrator.default.md` is the default.
 
-## Commenter pendant le travail
+## The three modes
 
-Le champ de discussion reste actif pendant un tour : envoyer un commentaire le transmet à
-l'orchestrateur avant sa prochaine étape, sans interrompre l'appel de modèle ou l'outil en cours.
-Le plugin `plugins/dsh-steer`, installé par `scripts/setup-profile.sh`, lit les lignes JSON
-du fichier `HARNESS_STEER` créé par la session. Un commentaire arrivé après la dernière étape est perdu.
-
-## Noms
-
-Un modèle unique donne `sol` ; plusieurs agents du même modèle donnent `luna_1`, `luna_2`. Les noms d'équipe
-sont aléatoires (années 80-90).
-
-## Trois modes d'orchestration
-
-| Mode | Fonctionnement | Politique |
+| Mode | How it works | Policy |
 |---|---|---|
-| **Équipe** (`squad`, défaut) | l'orchestrateur compose des équipes d'agents qui discutent dans le forum et partagent un wiki | `dsh/orchestrator.md` |
-| **Délégation** (`subagents`) | l'orchestrateur découpe l'objectif en tâches indépendantes et les confie en parallèle à des sous-agents qu'il choisit ; ils travaillent chacun de leur côté, sans discussion, ni équipe, ni forum, ni wiki ; il intègre et vérifie les résultats | `dsh/subagents.md` |
-| **Seul** (`agent`) | l'orchestrateur est le seul à travailler, comme un agent unique, avec ses propres outils ; aucun sous-agent | `dsh/agent.md` |
+| **Team** (`squad`, default) | the orchestrator builds teams of agents that discuss on the forum and share a wiki | `dsh/orchestrator.md` |
+| **Delegation** (`subagents`) | the orchestrator splits the goal into independent tasks and hands them, in parallel, to sub-agents it picks; no discussion, team, forum or wiki; it integrates and checks the results | `dsh/subagents.md` |
+| **Solo** (`agent`) | the orchestrator works alone with its own tools; no sub-agent | `dsh/agent.md` |
 
-Voir le tableau comparatif et les conseils d'usage dans le [README](../README.md#les-trois-modes). Le choix se fait dans le sélecteur du composeur (`orchestrator.mode` : `squad`, `subagents` ou `agent`). En mode délégation, le serveur forum n'expose aucun outil aux workers (`FORUM_OFF`), ce qui évite de leur facturer les
-descriptions d'outils inutiles. Les règles de routage (modèles gratuits d'abord, mixité des fournisseurs, experts à la
-demande) restent les mêmes en mode Équipe et en mode Délégation.
+See the comparison in the [README](../README.md#the-three-modes). In Delegation mode the forum server exposes no tool
+to workers (`FORUM_OFF`), so they do not pay for tool descriptions they never use.
+
+## Commenting while it works
+
+The message box stays active during a turn: a comment reaches the orchestrator before its next step, without
+interrupting the current model call or tool. The `plugins/dsh-steer` plugin reads it from the `HARNESS_STEER` file.
+A comment that arrives after the last step is lost.
+
+## Names
+
+A single agent of a model is called after it (`sol`); several are numbered (`luna_1`, `luna_2`). Team names are random,
+from 80s and 90s pop culture.

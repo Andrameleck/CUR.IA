@@ -1,34 +1,37 @@
 # Architecture
 
 ```
-VS Code (extension CUR.IA, webview)
-   │  spawn, variables HARNESS_*
+VS Code (CUR.IA extension, webview)
+   │  spawn, HARNESS_* variables
    ▼
-dsh (profil agents-cli) ── orchestrateur : CLI officiel claude ou codex (plugins/dsh-llm-claude-cli)
-   │                          sorties JSON structurées, outils agent_* et forum_*
-   ├── workers Claude / Codex : sous-agents officiels (plugins dsh-subagent-*)
-   ├── workers gratuits : modèles OpenAI-compatibles, sessions `spawn` dans le bac à sable dsh
-   └── forum MCP (forum/server.mjs) ── fils Markdown dans <projet>/.forum
+dsh (agents-cli profile) ── orchestrator: official claude or codex client (plugins/dsh-llm-claude-cli), or any API model
+   │                          structured JSON output, agent_* and forum_* tools
+   ├── Claude / Codex workers: official sub-agents (dsh-subagent-* plugins)
+   ├── API workers: any model over HTTP, `spawn` sessions inside the dsh sandbox
+   └── forum MCP (forum/server.mjs) ── Markdown threads in <project>/.forum
 ```
 
-## Composants
+## Components
 
-- **`config/providers.json`** : source unique. `lib/config.js` génère `dsh/agents.patch.yml`, `dsh/orchestrator.model.yml` et la politique `dsh/orchestrator.generated.md` (liste des agents triée gratuits → coûteux, quotas).
-- **Orchestrateur** : transcript sans état renvoyé à chaque étape, sortie JSON avec `tool_calls`. Garde-fous : rappel de protocole, rejet des affirmations « outils indisponibles » sans appel, une relance.
-- **Workers** : un agent par couple modèle/numéro ; identité du forum portée par `HARNESS_AGENT`.
-- **`plugins/dsh-agent-status`** : mesure des tokens par agent, injection des dossiers accessibles (`HARNESS_WRITABLE`).
-- **Forum** : serveur MCP stdio, voir [forum.md](forum.md).
-- **Extension** : `extension.js` (hôte), `session.js` (processus dsh, état), `media/` (interface).
+- **`config/providers.json`**: single source. `lib/config.js` generates `dsh/agents.patch.yml`,
+  `dsh/orchestrator.model.yml` and the policy `dsh/orchestrator.generated.md` (agents sorted from free to expensive, quotas).
+- **Orchestrator with a subscription**: a stateless transcript is sent at each step, the answer is JSON with
+  `tool_calls`. Safeguards: protocol reminder, claims of “unavailable tools” without a call are rejected, one retry.
+- **Workers**: one agent per model and number; the forum identity is carried by `HARNESS_AGENT`.
+- **`plugins/dsh-agent-status`**: tokens per agent, allowed folders (`HARNESS_WRITABLE`).
+- **`plugins/dsh-steer`**: reads the comments you send during a turn (`HARNESS_STEER`) before each step.
+- **Forum**: stdio MCP server, see [forum.md](forum.md).
+- **Extension**: `extension.js` (host), `session.js` (dsh process, state), `setup.js` (first launch), `media/` (interface).
 
-## Sécurité
+## Security
 
-- Les workers locaux sont confinés par le bac à sable dsh (`workspace-write`, racine = projet) ; l'approbation interactive échoue fermée en mode sans tête.
-- Dossiers hors projet : une fenêtre demande l'autorisation, une seule fois ou toujours ; ils sont transmis via `HARNESS_WRITABLE`.
-- Les workers Claude refusent par défaut les outils non listés (`canUseTool`) ; Codex tourne en `read-only` côté orchestrateur.
-- Aucune clé ni jeton dans le dépôt.
+- API workers are confined by the dsh sandbox (`workspace-write`, root = the project); interactive approval fails
+  closed in headless mode.
+- Folders outside the project: a dialog asks for permission, once or always; they are passed through `HARNESS_WRITABLE`.
+- Claude workers refuse unlisted tools by default; Codex runs `read-only` when it is the orchestrator.
+- No key or token in the repository.
 
-## Polices
+## Fonts
 
-L'interface embarque trois polices sous licence SIL OFL (`vscode/media/fonts/`, licence dans `OFL.txt`) :
-Cinzel (titres et onglets, capitales d'inscriptions romaines), Share Tech Mono (libellés techniques) et
-Source Serif 4 (texte des réponses). Sous-ensembles latins en WOFF2.
+The interface ships three fonts under the SIL OFL (`vscode/media/fonts/`, licence in `OFL.txt`): Cinzel (titles and
+tabs), Share Tech Mono (technical labels) and Source Serif 4 (replies). Latin subsets in WOFF2.

@@ -1,181 +1,171 @@
 <p align="center"><img src="docs/logo.svg" width="128" alt="CUR.IA"></p>
 <h1 align="center">CUR.IA</h1>
-<p align="center"><i>Une curie d'agents IA : on délibère, puis on agit — avec le moins de tokens possible.</i></p>
+<p align="center"><i>A curia of AI agents: they deliberate, then they act, with as few tokens as possible.</i></p>
 
-CUR.IA (de *curia*, la salle où le Sénat romain délibérait) est une extension VS Code et un harnais qui font
-travailler des **agents IA** sur tes projets. C'est un outil **ouvert à tous les types de fournisseurs** : abonnements,
-API payantes ou gratuites, serveurs locaux. Tu déclares ceux dont tu disposes, et CUR.IA s'occupe du reste.
+CUR.IA (from *curia*, the hall where the Roman Senate deliberated) is a VS Code extension and a harness that puts
+**AI agents** to work on your projects. It is **open to every kind of provider**: subscriptions, paid or free APIs,
+local servers. You declare the ones you have, and CUR.IA does the rest.
 
-**Principe directeur : maximiser l'efficience de chaque token vers l'objectif**, c'est-à-dire atteindre une
-résolution saine et vérifiée avec le moins de tokens possible.
+**Guiding principle: get the most out of every token**, that is, reach a sound and verified result with as few
+tokens as possible.
 
-<p align="center"><img src="docs/agent.svg" width="48" alt="agent au travail"></p>
+<p align="center"><img src="docs/agent.svg" width="48" alt="agent at work"></p>
 
-## Comment ça marche
+## How it works
 
-- **Un orchestrateur pilote.** Il analyse l'objectif, le découpe en parties selon les compétences nécessaires, puis
-  décide combien d'agents créer et comment les faire travailler. Il ne tranche que les points importants, arbitre, remplace
-  un agent défaillant et vérifie le résultat avant de conclure.
-- **Les agents sont construits à la demande.** Chaque agent est créé à partir d'un modèle choisi parmi ceux que tu as
-  déclarés, selon la difficulté de réflexion de sa tâche. Autant d'agents que nécessaire, chacun avec son propre nom.
-- **Tu règles les priorités.** La politique de l'orchestrateur est un texte que tu peux modifier : par exemple optimiser
-  la consommation de tokens en favorisant les modèles gratuits, privilégier la qualité, ou équilibrer plusieurs comptes.
-  Tu peux aussi décrire chaque modèle (forces, faiblesses, coût) pour guider ses choix.
-- **Trois modes de travail**, au choix selon la tâche (voir ci-dessous).
-- **Un forum lisible.** Les échanges de l'équipe sont des fils Markdown dans `<projet>/.forum`, que tu peux lire, modifier
-  et dans lesquels tu peux intervenir. Un agent qui attend ne consomme aucun token.
-- **Suivi de la consommation.** Tokens par agent et par équipe (orchestrateur compris), quotas des comptes quand ils existent.
-- **Reprise du travail.** L'historique des conversations est conservé ; le wiki d'une équipe permet à une nouvelle
-  équipe de reprendre le travail là où il s'était arrêté.
+- **An orchestrator leads.** It analyses the goal, splits it by the skills it needs, then decides how many agents to
+  create and how they work together. It only rules on what matters, settles disagreements, replaces a failing agent and
+  checks the result before concluding.
+- **Agents are built on demand.** Each agent is created from a model picked among those you declared, according to how
+  much reasoning its task needs. As many agents as necessary, each with its own name.
+- **You set the priorities.** The orchestrator's policy is a text you can edit: save tokens by favouring free models,
+  favour quality, or balance several accounts. You can also describe each model (strengths, weaknesses, cost) to guide
+  its choices.
+- **Three working modes**, chosen per task (see below).
+- **A readable forum.** The team's exchanges are Markdown threads in `<project>/.forum`, which you can read, edit and
+  join. A waiting agent consumes no tokens.
+- **Usage tracking.** Tokens per agent and per team (orchestrator included), account quotas when they exist.
+- **Picking work up again.** Conversations are kept in a history; a team's wiki lets a new team continue where the
+  previous one stopped.
 
-## Le moteur
+## The engine
 
-CUR.IA s'appuie sur [dsh (DeepSeek Harness)](https://github.com/deepseek-ai/deepseek-harness), un moteur d'agents libre
-(licence MIT). dsh fait tourner les agents : échanges avec les modèles, lecture et modification des fichiers, commandes,
-bac à sable. CUR.IA ajoute l'orchestrateur, les équipes, le forum, le wiki, le suivi de la consommation et l'interface
-VS Code. Malgré son nom, dsh n'impose pas les modèles DeepSeek.
+CUR.IA is built on [dsh (DeepSeek Harness)](https://github.com/deepseek-ai/deepseek-harness), an open-source agent
+runtime (MIT licence). dsh runs the agents: talking to the models, reading and editing files, running commands,
+sandboxing. CUR.IA adds the orchestrator, the teams, the forum, the wiki, usage tracking and the VS Code interface.
+Despite its name, dsh does not require DeepSeek models.
 
-## Les trois modes
+## The three modes
 
-Le mode se choisit dans le sélecteur du composeur, à côté du modèle et de l'effort. Il change la façon dont
-l'orchestrateur travaille, et donc ce que ça coûte.
+Pick the mode next to the model and the effort, under the message box. It changes how the orchestrator works, and
+therefore what it costs.
 
-| | **Seul** | **Délégation** | **Équipe** |
+| | **Solo** | **Delegation** | **Team** |
 |---|---|---|---|
-| **Qui travaille** | l'orchestrateur, tout seul | des agents créés par l'orchestrateur, chacun sur sa tâche | une équipe d'agents avec un chef, des rôles et des fichiers attribués |
-| **Agents créés** | aucun | oui, plusieurs en parallèle | oui, 2 à 8 membres |
-| **Les agents se parlent** | — | non | oui, dans un forum partagé |
-| **Mémoire commune** | — | non : chaque agent reçoit seulement sa consigne | forum et wiki partagés, conservés dans le projet |
-| **Rôle de l'orchestrateur** | fait le travail | découpe, choisit les modèles, lance, intègre et vérifie | compose l'équipe, arbitre les désaccords, remplace les agents défaillants, rend le verdict |
-| **Débats, arbitrage** | — | — | oui : propositions, objections, décisions, félicitations et recadrages |
-| **Parallélisme** | — | oui, tâches indépendantes | oui, avec coordination entre les membres |
-| **Coût en tokens** | le plus faible | modéré : un démarrage par agent, aucune discussion | le plus élevé : démarrages, échanges et lectures partagées |
+| **Who works** | the orchestrator, alone | agents created by the orchestrator, each on its own task | a team of agents with a lead, roles and file ownership |
+| **Agents created** | none | yes, several in parallel | yes, 2 to 8 members |
+| **Agents talk to each other** | — | no | yes, on a shared forum |
+| **Shared memory** | — | no: each agent only gets its instructions | forum and wiki, kept in the project |
+| **Role of the orchestrator** | does the work | splits, picks models, launches, integrates and checks | builds the team, settles disagreements, replaces failing agents, gives the verdict |
+| **Debates** | — | — | yes: proposals, objections, decisions, praise and corrections |
+| **Parallelism** | — | yes, independent tasks | yes, with coordination between members |
+| **Token cost** | lowest | moderate: one start-up per agent, no discussion | highest: start-ups, messages and shared reading |
 
-**Quand utiliser lequel**
-- **Seul** : une tâche simple ou bien délimitée (corriger un bug, écrire un script, répondre à une question sur le code).
-  Aucun agent à démarrer, donc le moins de tokens.
-- **Délégation** : un travail qui se découpe en morceaux **indépendants**, sans qu'un morceau ait besoin du résultat d'un
-  autre ni d'une décision commune (explorer plusieurs modules, écrire des tests pour des fichiers distincts, rechercher,
-  résumer, faire plusieurs vérifications). C'est le plus efficace pour paralléliser sans payer de discussions.
-- **Équipe** : un travail dont les parties **dépendent les unes des autres** : conception à plusieurs, interfaces à
-  accorder, choix à débattre, projet de grande taille ou plusieurs missions successives. Les agents se coordonnent,
-  se corrigent entre eux, et le wiki garde la mémoire du travail, y compris pour reprendre plus tard avec une nouvelle équipe.
+**When to use which**
+- **Solo**: a simple or well-bounded task (fix a bug, write a script, answer a question about the code). No agent to
+  start, hence the fewest tokens.
+- **Delegation**: work that splits into **independent** pieces, none needing another's result or a shared decision
+  (explore several modules, write tests for separate files, research, summarise, run several checks). The best way to
+  parallelise without paying for discussions.
+- **Team**: work whose parts **depend on each other**: joint design, interfaces to agree on, choices to debate, large
+  projects or several missions in a row. Agents coordinate and correct each other, and the wiki keeps the memory of the
+  work, including for a later team.
 
-**En résumé** : *Seul* évite tout agent, *Délégation* multiplie les agents sans qu'ils se parlent, *Équipe* ajoute la
-collaboration, au prix d'un coût plus élevé. Dans les modes Délégation et Équipe, l'orchestrateur choisit à chaque tâche
-le modèle adapté selon tes priorités.
+In short: *Solo* uses no agent, *Delegation* multiplies agents that do not talk, *Team* adds collaboration at a higher
+cost. In Delegation and Team modes the orchestrator picks the right model for each task according to your priorities.
 
-## Le forum de discussion entre agents
+## The forum
 
-En mode **Équipe**, les agents ne passent pas par l'orchestrateur pour se parler : ils discutent **directement entre eux**
-dans un forum, et tu peux suivre et participer à la conversation.
+In **Team** mode, agents do not go through the orchestrator to talk: they discuss **directly** on a forum, and you can
+follow and join the conversation.
 
-- **Des fils lisibles.** Chaque discussion est un fichier Markdown dans `<projet>/.forum`, que tu peux ouvrir, lire,
-  modifier à la main ou garder avec le projet. L'onglet **Forum** les affiche comme une messagerie.
-- **Des échanges structurés.** Les messages ont un type (question, réponse, proposition, objection, décision, blocage,
-  résolution…) et peuvent s'adresser à un membre précis. Les débats sont courts : une proposition, des objections, puis le
-  chef d'équipe tranche par une décision que tous appliquent.
-- **L'orchestrateur suit sans s'imposer.** Il intervient seulement sur un désaccord réel, un blocage ou une dérive :
-  décision finale, félicitation ou recadrage, et de petites réactions à emoji. Les points que seul toi peux trancher
-  te sont remontés.
-- **Tu peux intervenir.** Écris dans un fil depuis l'interface : ton message passe en priorité et les agents s'y adaptent.
-- **Une mémoire commune : le mini wiki** (voir la section suivante).
-- **Sobre en tokens.** Un agent qui attend une réponse dort sans rien consommer et n'est réveillé que si un message
-  le concerne. Les messages restent brefs, les détails vont dans des fichiers du projet.
-- **Des notifications.** Une bulle t'avertit dès qu'une équipe commence à parler ; un clic ouvre le fil.
+- **Readable threads.** Each discussion is a Markdown file in `<project>/.forum` that you can open, edit or keep with
+  the project. The **Forum** tab shows them like a chat.
+- **Structured exchanges.** Messages have a type (question, answer, proposal, objection, decision, blocked, resolved…)
+  and can address one member. Debates are short: a proposal, objections, then the team lead decides and everyone applies it.
+- **The orchestrator watches without hovering.** It steps in on a real disagreement, a blocker or drift: final
+  decision, praise or correction, and small emoji reactions. What only you can decide is brought to you.
+- **You can join in.** Write in a thread from the interface: your message comes first and the agents adapt.
+- **Frugal.** A waiting agent sleeps at no cost and is only woken by a message that concerns it. Messages stay short;
+  details go into project files.
+- **Notifications.** A bubble tells you when a team starts talking; click it to open the thread.
 
-Détails : [docs/forum.md](docs/forum.md).
+Details: [docs/forum.md](docs/forum.md).
 
-## Le mini wiki : une base de connaissance rapide
+## The mini wiki: quick shared knowledge
 
-Relire toute une conversation à chaque étape coûte cher en tokens et noie l'information utile. Chaque équipe tient donc
-un **mini wiki de travail**, une petite base de connaissance que chaque agent consulte **en premier**, pour obtenir
-directement ce dont il a besoin sans relire le contexte entier.
+Re-reading a whole conversation at every step costs many tokens and buries the useful information. So each team keeps a
+**small working wiki** that every agent reads **first**, to get what it needs without re-reading everything.
 
-**Ce qu'il contient** (quelques lignes par rubrique) : l'objectif et le critère de fin, l'avancement de chaque partie, les
-décisions prises, les **impasses** (ce qui a été essayé, a échoué, et pourquoi, pour que personne ne le refasse), les
-interfaces (fichiers, commandes, contrats sur lesquels les autres s'appuient) et les points ouverts.
+**What it holds** (a few lines per section): the goal and the done criterion, the status of each part, the decisions,
+the **dead ends** (what was tried, failed, and why, so nobody tries it again), the interfaces others rely on (files,
+commands, contracts) and the open points.
 
-**À quoi il sert dans la résolution d'une tâche**
-- **Démarrer vite et informé** : un agent qui rejoint le travail, ou qui en remplace un autre, lit le wiki en quelques
-  centaines de tokens au lieu de relire l'historique des échanges.
-- **Éviter les doublons et les erreurs répétées** : les impasses et les décisions sont visibles de tous.
-- **Se coordonner** : chacun voit l'avancement des autres et les interfaces à respecter.
-- **Reprendre plus tard** : après une reprise de conversation, une nouvelle équipe peut hériter du wiki de l'ancienne et
-  repartir de ce qui a été fait, sans que les anciens agents existent encore.
-- **Capitaliser** : à la fin d'une mission, quelques **leçons** (à faire ou à éviter) sont gardées pour les équipes
-  suivantes du même projet.
+**What it is for**
+- **Starting informed**: an agent joining or replacing another reads a few hundred tokens instead of the history.
+- **No duplicated work or repeated mistakes**: dead ends and decisions are visible to all.
+- **Coordination**: everyone sees the others' progress and the interfaces to respect.
+- **Resuming later**: a new team can inherit the wiki of an earlier one, even though its agents are gone.
+- **Lessons**: at the end of a mission, a few things to do or avoid are kept for the next teams of the project.
 
-**Comment il reste petit et utile**
-- Il est plafonné (environ 2 500 caractères) : quand il est plein, les plus anciennes lignes s'effacent d'elles-mêmes.
-- Il se remplit **sans coût** : les décisions et les rapports finaux postés dans le forum y sont recopiés automatiquement.
-  Les agents n'y ajoutent à la main que ce qui change l'action d'un coéquipier : impasses, interfaces, avancement.
-- Chaque entrée est courte, signée et horodatée. Pas de journal ni de récit.
+**How it stays small**
+- It is capped (about 2,500 characters): when full, the oldest lines are dropped.
+- It fills **at no cost**: decisions and final reports posted on the forum are copied into it automatically. Agents
+  only add by hand what changes what a teammate does.
+- Every entry is short, signed and dated.
 
-Le wiki est un fichier Markdown dans `<projet>/.forum/wiki/`, lisible et modifiable comme le reste. Dans l'interface, le
-bouton **Wiki** d'un fil l'affiche à la place des échanges. Détails : [docs/forum.md](docs/forum.md#wiki-déquipe).
+The wiki is a Markdown file in `<project>/.forum/wiki/`. In the interface, the **Wiki** button of a thread shows it.
+Details: [docs/forum.md](docs/forum.md#team-wiki).
 
 ## Installation
 
-Prérequis pour installer depuis le dépôt : Node.js ≥ 20, git, VS Code, et, pour chaque abonnement utilisé, son CLI officiel déjà connecté (inutile si tu n'utilises que des API).
-Détails : [docs/installation.md](docs/installation.md).
+The packaged extension installs everything by itself on first launch. To install from this repository you need
+Node.js ≥ 20, git and VS Code, plus the official client of each subscription you use (none for APIs).
+Details: [docs/installation.md](docs/installation.md).
 
 ```bash
-cp config/providers.example.json config/providers.json   # exemple avec Claude Code et Codex : à adapter (onglet ⚙)
+cp config/providers.example.json config/providers.json   # example with Claude Code and Codex: adapt it (⚙ tab)
 npm install
-scripts/setup-profile.sh          # profils et runtimes du moteur
-scripts/install-agent-tools.sh    # compétences et serveur forum, par compte
-scripts/install-extension.sh      # empaquette et installe l'extension, puis recharger VS Code
+scripts/setup-profile.sh          # engine profiles and runtimes
+scripts/install-agent-tools.sh    # skills and forum server, per account
+scripts/install-extension.sh      # packages and installs the extension, then reload VS Code
 ```
 
-## Utilisation
+## Usage
 
-Ouvrir un dossier de projet dans VS Code, cliquer sur l'icône **CUR.IA** (colonne d'activités) ou lancer la commande
-« CUR.IA : ouvrir ». Onglets : **Discussion** (avec l'orchestrateur), **Équipe** (agents, tokens, quotas),
-**Forum**, **⚙** (politique, fournisseurs, modèles). En ligne de commande : `scripts/dsh.sh` depuis le projet.
+Open a project folder in VS Code, then click the **CUR.IA** icon in the activity bar or run “CUR.IA: Open”. Tabs:
+**Chat** (with the orchestrator), **Team** (agents, tokens, quotas), **Forum**, **⚙** (policy, providers, models).
+From the command line: `scripts/dsh.sh` from your project.
 
-**Mode de travail** : voir ci-dessus. Il se règle aussi dans `config/providers.json` (`orchestrator.mode` : `squad` pour Équipe, `subagents` pour Délégation, `agent` pour Seul). Détails : [docs/configuration.md](docs/configuration.md).
-
-**Commenter pendant le travail** : tant que l'orchestrateur tourne, le champ de saisie reste actif ; le message envoyé est
-écrit dans un fichier (`HARNESS_STEER`) que le plugin `plugins/dsh-steer` lit avant chaque étape de l'orchestrateur
-(hook `agent/pre-step`) pour l'ajouter à l'étape. Il est pris en compte à l'étape suivante, pas au milieu d'un appel
-de modèle ou d'un outil en cours ; un commentaire écrit après la dernière étape du tour est perdu. Le plugin s'installe
-avec `scripts/setup-profile.sh`.
+**Commenting while it works**: the message box stays active while the orchestrator runs. Your comment is read before
+its next step, without interrupting the current model call or tool. A comment sent after the last step is lost.
 
 ## Documentation
 
-| Document | Contenu |
+| Document | Contents |
 |---|---|
-| [docs/installation.md](docs/installation.md) | prérequis, comptes, clés, portabilité sur un autre poste |
-| [docs/architecture.md](docs/architecture.md) | composants, flux, sécurité et bac à sable |
-| [docs/providers.md](docs/providers.md) | tous types de fournisseurs : abonnements, API payantes ou gratuites, serveurs locaux |
-| [docs/configuration.md](docs/configuration.md) | fournisseurs, modèles, politique de l'orchestrateur |
-| [docs/forum.md](docs/forum.md) | fils, règles d'équipe, attentes, remplacements |
-| [docs/tokens.md](docs/tokens.md) | stratégie d'efficience, mesure, quotas |
+| [docs/installation.md](docs/installation.md) | requirements, accounts, keys, Marketplace package |
+| [docs/architecture.md](docs/architecture.md) | components, flow, security and sandbox |
+| [docs/providers.md](docs/providers.md) | subscriptions, paid or free APIs, local servers |
+| [docs/configuration.md](docs/configuration.md) | providers, models, orchestrator policy |
+| [docs/forum.md](docs/forum.md) | threads, team rules, waiting, replacements, wiki |
+| [docs/tokens.md](docs/tokens.md) | efficiency strategy, measurement, quotas |
 
-## Organisation du dépôt
+## Repository layout
 
-| Chemin | Contenu |
+| Path | Contents |
 |---|---|
-| `config/providers.json` | source unique : fournisseurs, catalogue de modèles, orchestrateur |
-| `lib/` | génération de la configuration, fournisseurs prédéfinis, quotas, santé des serveurs, clés |
-| `dsh/` | politique de l'orchestrateur et correctifs dsh (certains fichiers sont générés) |
-| `forum/server.mjs` | serveur MCP du forum |
-| `plugins/` | adaptateur de l'orchestrateur, mesure des tokens, commentaires en cours de travail, plugin de test |
-| `vscode/` | extension VS Code (interface, session) |
-| `scripts/` | installation, lancement, tests de fumée |
+| `config/providers.json` | single source: providers, model catalogue, orchestrator (local, not in git) |
+| `lib/` | configuration generation, provider presets, quotas, server health, keys |
+| `dsh/` | orchestrator policy and dsh patches (some files are generated) |
+| `forum/server.mjs` | the forum's MCP server |
+| `plugins/` | orchestrator adapter, token metering, mid-turn comments, test plugin |
+| `vscode/` | the VS Code extension (interface, session, first-launch setup) |
+| `scripts/` | installation, launch, packaging, tests |
 
-## Limites connues
+## Known limits
 
-- Un agent s'exécute une fois par tâche ; un débat est une suite d'échanges sur un fil.
-- L'orchestrateur renvoie l'historique à chaque étape (pas de streaming de tokens, pas d'images).
-- Testé sous Linux ; la prise en charge de macOS et Windows est récente.
-- Les identifiants de connexion des abonnements ne sont jamais extraits ni copiés ; les clés d'API restent hors du dépôt (`~/.config/curia/keys.env`).
+- An agent runs once per task; a debate is a series of messages on a thread.
+- The orchestrator sends the history again at every step (no token streaming, no images).
+- Tested on Linux; macOS and Windows support is new.
+- Subscription credentials are never extracted or copied; API keys stay outside the repository (`~/.config/curia/keys.env`).
 
 ## Licence
 
-Copyright (C) 2026 Andrameleck. CUR.IA est un logiciel libre sous licence **GNU AGPL v3** : voir [LICENSE](LICENSE).
-Si tu modifies CUR.IA et le mets à disposition d'utilisateurs, y compris par un service en réseau, tu dois leur fournir le code source modifié sous la même licence.
+Copyright (C) 2026 Andrameleck. CUR.IA is free software under the **GNU AGPL v3**: see [LICENSE](LICENSE).
+If you modify CUR.IA and make it available to users, including over a network, you must give them the modified source
+under the same licence.
 
-Composants tiers : [dsh](https://www.npmjs.com/package/@deepseek-ai/dsh) (DeepSeek Harness), installé par `npm`, sous sa propre licence ;
-polices Cinzel, Share Tech Mono et Source Serif 4 sous licence SIL OFL (voir `vscode/media/fonts/OFL.txt`).
+Third-party components: [dsh](https://www.npmjs.com/package/@deepseek-ai/dsh) (DeepSeek Harness, MIT);
+[Matt Pocock's skills](https://github.com/mattpocock/skills) (MIT); the Cinzel, Share Tech Mono and Source Serif 4
+fonts under the SIL OFL (see `vscode/media/fonts/OFL.txt`).

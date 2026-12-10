@@ -23,12 +23,12 @@ function activate(context) {
   const defaultRoot = () => { try { return fs.readFileSync(path.join(__dirname, 'root.txt'), 'utf8').trim() } catch { return '' } }
   if (managed()) setup.useNode(context.globalStorageUri.fsPath)
   const lib = name => {
-    if (!root()) throw new Error('dépôt CUR.IA introuvable : renseigne le réglage « curia.root » (le dossier qui contient scripts/dsh.sh), ou relance scripts/install-extension.sh')
+    if (!root()) throw new Error('CUR.IA repository not found: set “curia.root” (the folder that contains scripts/dsh.sh), or run scripts/install-extension.sh again')
     return require(path.join(root(), 'lib', name))
   }
   const folder = () => vscode.workspace.workspaceFolders?.[0]?.uri.fsPath
   const post = message => { for (const v of views) v.postMessage(message) }
-  const fail = error => vscode.window.showErrorMessage(`CUR.IA : ${error.message}`)
+  const fail = error => vscode.window.showErrorMessage(`CUR.IA: ${error.message}`)
 
   const getSession = () => {
     if (!session && folder()) {
@@ -43,7 +43,7 @@ function activate(context) {
   // Past conversations: archived on "new conversation", resumable from the History tab.
   const history = () => context.workspaceState.get('history', [])
   const spentIn = st => st.requests.reduce((t, r) => t + (r.tokens ? r.tokens.in + r.tokens.out : 0) + r.agents.reduce((n, a) => n + Object.values(a.usage ?? {}).reduce((m, u) => m + u.in + u.out, 0), 0), 0)
-  const archiveOf = st => ({ at: st.requests[0]?.at ?? Date.now(), title: (st.messages.find(m => m.who === 'user')?.text ?? 'Sans titre').slice(0, 100),
+  const archiveOf = st => ({ at: st.requests[0]?.at ?? Date.now(), title: (st.messages.find(m => m.who === 'user')?.text ?? 'Untitled').slice(0, 100),
     squads: [...new Set(st.requests.map(r => r.squad).filter(Boolean))], missions: st.requests.length, tokens: spentIn(st), state: st })
   const archiveCurrent = () => session?.state?.messages?.length ? context.workspaceState.update('history', [archiveOf(session.state), ...history()].slice(0, 40)) : Promise.resolve()
 
@@ -64,8 +64,8 @@ function activate(context) {
   async function prepare() {
     if (installing || !needsSetup() || !setup.supported()) return pushSetup()
     setupError = ''
-    installing = { step: 'Préparation', log: '' }
-    const output = vscode.window.createOutputChannel('CUR.IA : installation')
+    installing = { step: 'Preparing', log: '' }
+    const output = vscode.window.createOutputChannel('CUR.IA: installation')
     let last = 0
     try {
       await setup.install(engineDir, step => { installing.step = step; output.appendLine(`\n== ${step}`); pushSetup() }, text => {
@@ -74,7 +74,7 @@ function activate(context) {
         if (Date.now() - last > 1000) { last = Date.now(); pushSetup() }
       })
     } catch (error) {
-      setupError = `${error.message}. Détail dans la sortie « CUR.IA : installation ».`
+      setupError = `${error.message}. Details in the “CUR.IA: installation” output.`
       output.show(true)
     }
     installing = null
@@ -105,10 +105,10 @@ function activate(context) {
     for (const type of new Set(providers.map(p => p.type))) {
       const c = clients[type]
       if (!c || c.found) continue
-      vscode.window.showWarningMessage(`CUR.IA : ce fournisseur nécessite le client ${c.name}, qui n’est pas installé (${c.install}). Installation : ${c.url}`, 'Installer', 'Page d’installation').then(choice => {
+      vscode.window.showWarningMessage(`CUR.IA: this provider needs the ${c.name} client, which is not installed (${c.install}). Installation: ${c.url}`, 'Install', 'Installation page').then(choice => {
         if (!choice) return
-        if (choice !== 'Installer') return vscode.env.openExternal(vscode.Uri.parse(c.url))
-        const terminal = vscode.window.createTerminal(`Installer ${c.name}`)
+        if (choice !== 'Install') return vscode.env.openExternal(vscode.Uri.parse(c.url))
+        const terminal = vscode.window.createTerminal(`Install ${c.name}`)
         terminal.show()
         terminal.sendText(c.install, false) // typed, not run: the user presses Enter
       })
@@ -170,12 +170,12 @@ function activate(context) {
     const asked = outsideFolders(text).filter(d => !known.some(k => inside(d, k)))
     for (const dir of asked) {
       const exists = fs.existsSync(dir)
-      const choice = await vscode.window.showWarningMessage(`Autoriser les agents à écrire dans ${dir} ?`,
-        { modal: true, detail: `Ce dossier est hors du projet ouvert${exists ? '' : ' et n’existe pas : il sera créé'}. Les agents Claude, Codex et Argo pourront y créer, modifier et supprimer des fichiers. Sans autorisation, ils sont bloqués en « lecture seule ».` },
-        'Cette conversation', 'Toujours pour ce projet')
+      const choice = await vscode.window.showWarningMessage(`Allow the agents to write in ${dir}?`,
+        { modal: true, detail: `This folder is outside the open project${exists ? '' : ' and does not exist: it will be created'}. The agents will be able to create, change and delete files in it. Without permission they can only read it.` },
+        'This conversation', 'Always for this project')
       if (!choice) return false
       if (!exists) fs.mkdirSync(dir, { recursive: true })
-      if (choice === 'Toujours pour ce projet') await context.workspaceState.update('writable', [...always(), dir])
+      if (choice === 'Always for this project') await context.workspaceState.update('writable', [...always(), dir])
       else once.add(dir)
     }
     return true
@@ -197,9 +197,9 @@ function activate(context) {
       push()
     },
     send: async m => {
-      if (!folder()) return fail(new Error('ouvre d’abord un dossier de projet'))
-      if (!vscode.workspace.isTrusted) return fail(new Error('le dossier doit être approuvé (Workspace Trust)'))
-      if (!await allowFolders(m.text)) { post({ type: 'restore', text: m.text }); return vscode.window.showInformationMessage('CUR.IA : message non envoyé (dossier non autorisé).') }
+      if (!folder()) return fail(new Error('open a project folder first'))
+      if (!vscode.workspace.isTrusted) return fail(new Error('the folder must be trusted (Workspace Trust)'))
+      if (!await allowFolders(m.text)) { post({ type: 'restore', text: m.text }); return vscode.window.showInformationMessage('CUR.IA: message not sent (folder not allowed).') }
       getSession().send(m.text, [...new Set([...once, ...always()].map(real).filter(Boolean))])
     },
     steer: m => session?.steer(m.text),
@@ -230,13 +230,13 @@ function activate(context) {
       lib('config.js').save(m.config)
       quotas = null
       checkLocal(false)
-      vscode.window.showInformationMessage('CUR.IA : configuration enregistrée.')
+      vscode.window.showInformationMessage('CUR.IA: configuration saved.')
       warnClients(m.config.providers)
       push()
     },
     savePolicy: m => {
       lib('config.js').savePolicy(m.text)
-      vscode.window.showInformationMessage('CUR.IA : politique enregistrée, appliquée au prochain message.')
+      vscode.window.showInformationMessage('CUR.IA: policy saved, applied from the next message.')
       push()
     },
     defaultPolicy: () => post({ type: 'policy', text: lib('config.js').defaultPolicy() }),
@@ -246,7 +246,7 @@ function activate(context) {
       post({ type: 'models', address: m.address, ...reply })
     },
     install: () => {
-      const terminal = vscode.window.createTerminal({ name: 'CUR.IA : skills + forum', env: { PATH: process.env.PATH } })
+      const terminal = vscode.window.createTerminal({ name: 'CUR.IA: skills + forum', env: { PATH: process.env.PATH } })
       terminal.show()
       terminal.sendText(shellLine('node', path.join(root(), 'scripts', 'install-agent-tools.js')))
     },
@@ -258,17 +258,17 @@ function activate(context) {
       const dir = lib('config.js').expand(agent.configDir)
       fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
       const env = agent.type === 'claude' ? { CLAUDE_CONFIG_DIR: dir } : { CODEX_HOME: dir }
-      const terminal = vscode.window.createTerminal({ name: `Connexion ${agent.id}`, env: { ...env, PATH: process.env.PATH } })
+      const terminal = vscode.window.createTerminal({ name: `Sign in ${agent.id}`, env: { ...env, PATH: process.env.PATH } })
       terminal.show()
       terminal.sendText(shellLine(client.file, ...client.args, ...(agent.type === 'claude' ? ['auth', 'login'] : ['login'])))
     },
     // Posted through the forum server itself: same format, lock and limits.
     forumPost: m => {
       if (!folder() || !/^[a-z0-9-]+$/.test(m.id)) return
-      const child = execFile('node', [path.join(root(), 'forum', 'server.mjs')], { env: { ...process.env, FORUM_AGENT: 'humain', FORUM_DIR: path.join(folder(), '.forum') }, timeout: 20000 }, (error, out) => {
+      const child = execFile('node', [path.join(root(), 'forum', 'server.mjs')], { env: { ...process.env, FORUM_AGENT: 'human', FORUM_DIR: path.join(folder(), '.forum') }, timeout: 20000 }, (error, out) => {
         let result
         try { result = JSON.parse(out).result } catch {}
-        if (error || !result || result.isError) fail(new Error(result?.content[0].text ?? error?.message ?? 'message non envoyé'))
+        if (error || !result || result.isError) fail(new Error(result?.content[0].text ?? error?.message ?? 'message not sent'))
         else post({ type: 'forumPosted' })
         push()
       })

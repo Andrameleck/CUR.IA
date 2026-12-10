@@ -1,63 +1,60 @@
 # Installation
 
-## Prérequis
+## From the packaged extension
 
-| Élément | Remarque |
+Install it and open the CUR.IA view: on first launch the extension copies its engine into its storage folder and
+installs the dependencies by itself, downloading Node.js if the machine has none. Nothing else to install.
+
+## From the repository
+
+| Requirement | Note |
 |---|---|
-| Node.js ≥ 20, npm | Linux testé ; macOS et Windows pris en charge. Le bac à sable est celui de dsh (Landlock, Seatbelt, ACL Windows) |
-| VS Code ≥ 1.85 et la commande `code` | pour l'extension |
-| Client Claude Code et/ou Codex | seulement pour les abonnements ; [Claude Code](https://code.claude.com/docs/en/setup) (`npm install -g @anthropic-ai/claude-code`), [Codex](https://github.com/openai/codex) (`npm install -g @openai/codex`). Un compte dont le client manque est ignoré, avec un message |
-| Clés d'API (facultatif) | pour les fournisseurs API, dans `~/.config/curia/keys.env` |
-| git et accès réseau | `install-agent-tools.sh` clone des dépôts |
-| python3 | seulement pour les tests de fumée |
+| Node.js ≥ 20, npm | Linux tested; macOS and Windows supported. The sandbox is dsh's (Landlock, Seatbelt, Windows ACL) |
+| VS Code ≥ 1.85 and the `code` command | for the extension |
+| Claude Code and/or Codex client | subscriptions only: [Claude Code](https://code.claude.com/docs/en/setup) (`npm install -g @anthropic-ai/claude-code`), [Codex](https://github.com/openai/codex) (`npm install -g @openai/codex`). An account whose client is missing is skipped, with a message |
+| API keys (optional) | for API providers, in `~/.config/curia/keys.env` |
+| git and network access | to clone the skills |
+| python3 | smoke tests only |
 
-L'ancien fichier `~/.config/agent-harness/keys.env` est toujours lu s'il n'existe pas de nouveau fichier.
-
-## Étapes
+The old file `~/.config/agent-harness/keys.env` is still read if the new one does not exist.
 
 ```bash
 cp config/providers.example.json config/providers.json
-                                 # exemple avec Claude Code et Codex ; ajoutez vos API et serveurs locaux
-                                 # depuis l'onglet ⚙ (le vrai fichier n'est pas dans le dépôt)
+                                 # example with Claude Code and Codex; add your APIs and local servers
+                                 # from the ⚙ tab (the real file is not in git)
 npm install
-scripts/setup-profile.sh         # profils dsh + runtimes (claude-code, codex)
-scripts/install-agent-tools.sh   # skills + serveur forum sur chaque compte, tool_timeout 600 s
-scripts/install-extension.sh     # empaquette vscode/ en curia.vsix et l'installe
+scripts/setup-profile.sh         # dsh profiles and runtimes (claude-code, codex)
+scripts/install-agent-tools.sh   # skills and forum server on each account
+scripts/install-extension.sh     # packages vscode/ into curia.vsix and installs it
 ```
 
-Puis recharger la fenêtre VS Code. Le réglage `curia.root` (ou `vscode/root.txt`, écrit par le script)
-indique où se trouve le dépôt.
+Then reload the VS Code window. The `curia.root` setting (or `vscode/root.txt`, written by the script) says where the
+repository is.
 
-## Comptes
+## Accounts
 
-Chaque compte Claude est un dossier de configuration (`~/.claude-<nom>`) ; Codex utilise `~/.codex` ou
-`~/.codex-<nom>`. Déclarez-les dans `config/providers.json` (voir [configuration](configuration.md)) ou via l'onglet ⚙.
-CUR.IA ne lit jamais les jetons OAuth : il lance les CLI officiels.
+Each Claude account is a configuration folder (`~/.claude-<name>`); Codex uses `~/.codex` or `~/.codex-<name>`.
+Declare them in the ⚙ tab or in `config/providers.json` (see [configuration](configuration.md)). CUR.IA never reads
+OAuth tokens: it runs the official clients.
 
-## Sur un autre poste
+## Upgrading from “Agent Harness”
 
-L'extension seule ne suffit pas : elle lance le dépôt (`scripts/dsh.sh`). Sur un autre PC, cloner le dépôt,
-refaire les trois scripts ci-dessus, se connecter aux CLI, recréer `keys.env`, puis régler `curia.root`.
+`install-extension.sh` uninstalls the old `local.agent-harness` extension. The `agentHarness.root` setting became
+`curia.root`.
 
-## Mise à jour depuis « Agent Harness »
+## Tests
 
-`install-extension.sh` désinstalle l'ancienne extension `local.agent-harness`. Les identifiants internes sont
-devenus `curia` : le réglage `agentHarness.root` devient `curia.root`.
+- `node scripts/ci/test-extension.js <unzipped vsix>/extension`: installs a packaged extension and runs a mission
+  against a fake model server. No account or key needed. GitHub Actions runs it on Linux, macOS and Windows.
+- `scripts/smoke-test.sh [agent_tool ...]` (or `npm run smoke`): calls each agent through its real client, so it uses
+  some quota. By default all six paid agents: name the ones you want, for example
+  `scripts/smoke-test.sh agent_codex_luna agent_claude_haiku`. Needs `python3` and the `agents-cli` profile.
 
-## Tests de fumée
+## Marketplace package
 
-`scripts/smoke-test.sh [agent_tool ...]` (ou `npm run smoke`) : bout-en-bout, le tour principal est joué par le
-modèle scripté (`plugins/dsh-llm-script`, aucun LLM pour l'orchestrateur) et chaque agent appelé doit répondre
-`<NOM>-OK`. Attention : les agents, eux, tournent sur leur CLI réel — donc un peu de quota. Par défaut les six
-agents payants, dont opus et astra : cibler, par exemple `scripts/smoke-test.sh agent_codex_luna agent_claude_haiku`.
-Nécessite `python3`, le profil `agents-cli` (posé par `setup-profile.sh`), `git` et le réseau.
+`scripts/package-marketplace.sh` builds `dist/curia-<version>.vsix`, which contains the engine. A new version of the
+extension (`version` in `vscode/package.json`) updates the engine and keeps the user's configuration. If `curia.root`
+is set, that repository is used instead.
 
-## Paquet pour le Marketplace
-
-`scripts/package-marketplace.sh` fabrique `dist/curia-<version>.vsix`, qui contient le moteur : pas de dépôt à
-cloner, ni git ni Node.js à installer. Au premier lancement, l'extension le copie dans son dossier de données
-et installe les dépendances toute seule (en téléchargeant Node.js s'il manque). Une nouvelle version de l'extension (champ `version` de `vscode/package.json`) propose la
-mise à jour ; la configuration est conservée. Si `curia.root` est renseigné, le dépôt indiqué est utilisé.
-
-Avant de publier : créer un éditeur sur <https://marketplace.visualstudio.com/manage>, mettre son identifiant
-dans `publisher` (`vscode/package.json`), puis refaire le paquet et l'envoyer depuis cette page.
+Before publishing: create a publisher at <https://marketplace.visualstudio.com/manage>, put its identifier in
+`publisher` (`vscode/package.json`), build the package again and upload it from that page.

@@ -13,11 +13,11 @@
   "main": "extension.js",
   "activationEvents": [],
   "contributes": {
-    "commands": [{ "command": "curia.open", "title": "CUR.IA : ouvrir", "icon": "$(organization)" }],
+    "commands": [{ "command": "curia.open", "title": "CUR.IA: Open", "icon": "$(organization)" }],
     "viewsContainers": { "activitybar": [{ "id": "curia", "title": "CUR.IA", "icon": "media/icon.svg" }] },
-    "views": { "curia": [{ "type": "webview", "id": "curia.view", "name": "Orchestrateur" }] },
+    "views": { "curia": [{ "type": "webview", "id": "curia.view", "name": "Orchestrator" }] },
     "configuration": { "title": "CUR.IA", "properties": {
-      "curia.root": { "type": "string", "default": "", "scope": "machine", "description": "Facultatif : chemin d’un dépôt CUR.IA cloné, à utiliser à la place du moteur installé par l’extension" }
+      "curia.root": { "type": "string", "default": "", "scope": "machine", "description": "Optional: path of a cloned CUR.IA repository, used instead of the engine installed by the extension" }
     } }
   }
 }

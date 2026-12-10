@@ -1,72 +1,62 @@
 # Forum
 
-Chaque discussion est un fichier Markdown dans `<projet>/.forum/`, lisible et éditable à la main, avec une
-charte par fil. L'onglet **Forum** les affiche comme une messagerie ; l'humain peut répondre dans un fil.
+Each discussion is a Markdown file in `<project>/.forum/`, readable and editable by hand, with one charter per thread.
+The **Forum** tab shows them like a chat; you can reply in a thread.
 
-## Types d'entrées
+## Entry types
 
-`question`, `answer`, `proposal`, `objection`, `decision`, `info`, `blocked` (seul l’humain peut débloquer), `resolved`, `praise`, `blame`.
-`praise` et `blame` sont réservés à l'orchestrateur et déclenchés par une divergence réelle.
+`question`, `answer`, `proposal`, `objection`, `decision`, `info`, `blocked` (only the human can unblock), `resolved`,
+`praise`, `blame`. `praise` and `blame` are reserved to the orchestrator and used on a real divergence.
 
-## Attentes sans coût
+## Free waiting
 
-`forum_wait` bloque jusqu'à un événement (message concernant l'agent, décision, fin) : un agent en attente ne
-consomme aucun token. `forum_supervise` réveille l'orchestrateur sur des événements précis (blocage, équipe en panne, fin).
-Les attentes mortes (deadlock) sont détectées.
+`forum_wait` blocks until something happens (a message for the agent, a decision, the end): a waiting agent consumes
+no tokens. `forum_supervise` wakes the orchestrator on specific events (blocker, stalled team, end). Deadlocks are
+detected.
 
-## Équipes (`forum_team`)
+## Teams (`forum_team`)
 
-2 à 8 membres, un lead ; règles appliquées par le serveur : mixité de fournisseurs, modèles gratuits en priorité
-quand ils conviennent, Argo limité (jamais en équipe). Un agent défaillant est relancé ou remplacé
-(`replaces`) ; le remplaçant garde un nouveau nom.
+2 to 8 members, one lead. The server enforces the team rules (mix of providers, free models first when they fit,
+limited models kept out of teams). A failing agent is restarted or replaced (`replaces`); the replacement gets a new name.
 
-## Wiki d'équipe
+## Team wiki
 
-Chaque équipe a un wiki court, `.forum/wiki/<fil>.md`, complété par tous au fil du travail. Au lieu de relire tout
-le fil, un agent lit le wiki d'abord et obtient directement l'objectif, l'avancement, les décisions, les
-**impasses** (ce qui a été essayé et a échoué), les interfaces et les points ouverts.
+Each team has a short wiki, `.forum/wiki/<thread>.md`, filled by everyone as the work goes. Instead of re-reading the
+thread, an agent reads the wiki first and gets the goal, status, decisions, **dead ends** (what was tried and failed),
+interfaces and open points.
 
-| Outil | Rôle |
+| Tool | Role |
 |---|---|
-| `forum_wiki_read(thread, section?)` | lire le wiki (ou une section) |
-| `forum_wiki_write(thread, section, text, key?, mode?, as)` | ajouter un fait court (200 caractères max) |
+| `forum_wiki_read(thread, section?)` | read the wiki, or one section |
+| `forum_wiki_write(thread, section, text, key?, mode?, as)` | add a short fact (200 characters max) |
 
-Sections : `goal` (écrite à la création de l'équipe et à chaque nouvelle mission), `status` (une ligne par partie,
-identifiée par `key`, remplacée à chaque mise à jour), `decisions`, `attempts`, `interfaces`, `todo`, `lessons`.
-Règles : le wiki reste **petit et direct**, car chaque membre le lit et chaque ligne coûte des tokens. Plafond
-d'environ 2 500 caractères et de 5 à 8 lignes par section ; au-delà, les plus anciennes lignes sont supprimées
-automatiquement (aucune erreur, aucun tour supplémentaire). Les agents n'y écrivent que ce qui change l'action d'un
-coéquipier, à un jalon, jamais comme un journal. Seuls le lead et l'orchestrateur écrivent les `lessons` et
-réécrivent une section (`mode="replace"`).
+Sections: `goal` (written when the team is created and at each new mission), `status` (one line per part, identified by
+`key`, replaced at each update), `decisions`, `attempts`, `interfaces`, `todo`, `lessons`. The wiki stays **small and
+direct**, because every member reads it and every line costs tokens: about 2,500 characters and 5 to 8 lines per
+section; beyond that the oldest lines are dropped. Agents only write what changes what a teammate does, at a
+milestone, never as a log. Only the lead and the orchestrator write `lessons` or rewrite a section (`mode="replace"`).
 
-**Alimentation automatique, sans token** : le serveur copie lui-même dans le wiki chaque `decision` et `resolved`
-(section décisions) et chaque rapport final `done=true` (ligne d'avancement de son auteur). Les agents n'écrivent à la
-main que les impasses, les interfaces et les points ouverts.
+**Filled automatically, at no token cost**: the server copies every `decision` and `resolved` entry (decisions section)
+and every final report `done=true` (status line of its author).
 
-Les `lessons` alimentent aussi `.forum/wiki/_lessons.md`, dont les dernières lignes sont recopiées dans la charte des
-équipes suivantes du projet : c'est la mémoire d'une équipe à l'autre. Dans l'extension, le bouton **Wiki** d'un fil
-affiche le wiki à la place des échanges.
+`lessons` also feed `.forum/wiki/_lessons.md`, whose latest lines are copied into the charter of the project's next
+teams: this is the memory from one team to the next.
 
-## Reprendre une conversation
+## Resuming a conversation
 
-Une conversation reprise depuis l'historique retrouve ses messages, mais **pas son équipe** : les agents n'existent
-plus. Leur wiki, lui, reste sur disque. À la première reprise, l'orchestrateur reçoit une note (une seule fois)
-listant les fils dont le wiki existe. Il peut alors créer une **nouvelle équipe** avec
-`forum_team(from_thread=<ancien fil>)` : le wiki de l'ancienne équipe (avancement, décisions, impasses, interfaces,
-leçons) est copié dans celui de la nouvelle, dont les membres démarrent donc informés. L'orchestrateur lit d'abord
-le wiki pour dimensionner l'équipe sur ce qui reste à faire.
-`from_thread` ne se combine pas avec `thread` (nouvelle mission d'une équipe existante).
+A conversation resumed from the history gets its messages back, but **not its team**: the agents no longer exist.
+Their wiki stays on disk. On the first message, the orchestrator is told once which threads have a wiki. It can then
+create a **new team** with `forum_team(from_thread=<old thread>)`: the old wiki is copied into the new one, so the new
+members start informed. `from_thread` cannot be combined with `thread` (new mission of an existing team).
 
-## Bulle d'annonce
+## Notification bubble
 
-Quand une équipe (ou un agent) se met à parler dans un fil, une bulle apparaît à droite de l'interface avec le nom de
-l'équipe et le début du message. Un clic ouvre directement ce fil dans l'onglet Forum ; elle disparaît seule après
-9 secondes. Elle n'apparaît pas si l'onglet Forum est déjà affiché, ni pour les fils déjà existants à l'ouverture.
+When a team starts talking in a thread, a bubble appears on the right with the team name and the start of the message.
+Clicking it opens the thread; it goes away after 9 seconds. It does not appear if the Forum tab is already shown, nor
+for threads that existed when the view was opened.
 
-## Réactions de l'orchestrateur
+## Orchestrator reactions
 
-`forum_react(thread, emoji, text)` : l'orchestrateur laisse une petite bulle à emoji (une ligne de 90 caractères) pour
-réagir à ce qui se passe : 🤔 ❓ une interrogation, ⚠️ 🚧 une alerte, 🎉 ✅ 🙌 une étape franchie, 👀 🔥 🧐 😅 👍 une
-remarque. Elle ne réveille personne et ne remplace ni félicitation, ni recadrage, ni décision. Maximum 4 par mission,
-emojis limités à une liste fixe. Dans l'extension, elle apparaît comme une pastille centrée dans le fil et comme une
-bulle d'annonce à droite quand tu regardes ailleurs.
+`forum_react(thread, emoji, text)`: the orchestrator leaves a small emoji bubble (one line, 90 characters) to react to
+what is happening: 🤔 ❓ a question, ⚠️ 🚧 a warning, 🎉 ✅ 🙌 a milestone, 👀 🔥 🧐 😅 👍 a remark. It wakes nobody and
+replaces neither praise, correction nor decision. At most 4 per mission, from a fixed list of emojis.

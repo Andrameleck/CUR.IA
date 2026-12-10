@@ -24,7 +24,7 @@ const DEBATE = ['question', 'answer', 'proposal', 'objection']
 const GRADES = ['lead', 'senior', 'junior']
 const HEADER = /^## \[(\d+)\] ([A-Z]+) — (.+?) — /
 
-const SQUADS = ["Les Goonies", "La Team Ghostbusters", "L'Agence tous risques", "Les Chevaliers du Zodiaque", "La Capsule Corp", "Les Tortues Ninja", "La Compagnie de l'Anneau", "Les X-Men", "Le Village des irréductibles", "Les Maîtres de l'Univers", "Les Bisounours", "La Brigade du Nabuchodonosor", "Les Cités d'or", "Les Mystérieuses Cités", "Le Club Dorothée", "Les Télétubbies du Chaos", "Les Tontons flingueurs", "La Bande à Picsou", "Les Minipouss", "Les Zinzins de l'espace", "Les Power Rangers", "Les Totally Spies de la Nuit", "L'Équipe Cobra", "Les Gardiens de la Galaxie Rétro", "Les Visiteurs", "Les Sous-doués", "Les Bronzés", "Les Inconnus", "La Patrouille de France Rétro", "Les Chevaliers de Baphomet", "Les Rois du Pétrole", "Les Chasseurs de Fantômes", "Les Dalton de la Nuit", "La Ligue des Gentlemen Extraordinaires", "Les Mousquetaires du Quartier", "Les Schtroumpfs Quantiques", "Les Rescapés de Tchernobyl-sur-Mer", "Les Maîtres du Jeu Vidéo", "Les Arcades de Minuit", "Les Cadets de Tokyo"]
+const SQUADS = ["The Goonies", "The Ghostbusters", "The A-Team", "The Knights of the Zodiac", "Capsule Corp", "The Ninja Turtles", "The Fellowship of the Ring", "The X-Men", "The Gaulish Village", "The Masters of the Universe", "The Care Bears", "The Nebuchadnezzar Crew", "The Cities of Gold", "The Argonauts", "The Praetorian Guard", "The Chaos Legion", "The Round Table", "The Duck Avengers", "The Borrowers", "The Space Goofs", "The Power Rangers", "The Night Spies", "Team Cobra", "The Retro Guardians", "The Time Visitors", "The Underdogs", "The Argonauts of Midnight", "The Unusual Suspects", "The Retro Squadron", "The Knights Templar", "The Oil Barons", "The Ghost Hunters", "The Night Daltons", "The Extraordinary League", "The Neighbourhood Musketeers", "The Quantum Smurfs", "The Survivors", "The Game Masters", "The Midnight Arcade", "The Tokyo Cadets"]
 // Chat entries must stay readable by a human; details belong in project files.
 const MAX_CHARS = Number(process.env.FORUM_MAX_CHARS) || 600
 
@@ -42,9 +42,9 @@ function signature(text, as) {
   const name = oneLine(as ?? '')
   const me = members.find(m => m.name === name)
   if (me) return `${me.name} (${me.agent})`
-  if (['orchestrator', 'humain'].includes(AGENT) && !name) return AGENT
+  if (['orchestrator', 'human'].includes(AGENT) && !name) return AGENT
   if (members.length) throw new Error(`"as" must be your member name, one of: ${members.map(m => m.name).join(', ')}`)
-  if (name && !/^(?!orchestrator|humain)[^—→()#]{1,40}$/i.test(name)) throw new Error('invalid "as" name')
+  if (name && !/^(?!orchestrator|human)[^—→()#]{1,40}$/i.test(name)) throw new Error('invalid "as" name')
   return name ? `${name} (${AGENT})` : AGENT
 }
 const fileOf = thread => {
@@ -190,7 +190,7 @@ function concerns(part, me) {
   const [, n, type, who] = HEADER.exec(part)
   const [author, to] = who.split(' → ')
   const [name, agent] = [me.replace(/ \(.*\)$/, ''), /\((.*)\)$/.exec(me)?.[1]]
-  return ['DECISION', 'RESOLVED', 'BLOCKED'].includes(type) || author === 'humain' || (author === 'orchestrator' && part.includes('### Members'))
+  return ['DECISION', 'RESOLVED', 'BLOCKED'].includes(type) || author === 'human' || (author === 'orchestrator' && part.includes('### Members'))
     || to === name || to === agent || to === me || part.includes(`@${name}`)
 }
 
@@ -353,7 +353,7 @@ Token economy: read only the files you need; do not re-read the whole thread (us
 2. Do your tasks, editing only your own files. Ask the owner for changes in theirs. The wiki is the team's shared memory and every member reads it: keep it SMALL and direct, each line costs tokens for everyone. The server already copies rulings (decisions) and final reports into it. Write yourself (forum_wiki_write, as=<your name>) only what changes what a teammate will do, and only at a milestone, not as a diary: status (key = your part, one line, replaced), attempts (a dead end: what failed and why, so nobody retries it), interfaces (file, command, contract others call). 200 characters max per entry, no narration, no duplicate of the thread, never what the code already says. The lead or orchestrator ends the mission with 1-3 "lessons" (what to do or avoid next time).
 3. Need an answer: post with "to", then forum_wait(after = last number read). Waiting is free: you sleep until a message concerns you ("to" or @your name, a decision, the human).
 4. Finished: answer pending questions, post one short report with to=<lead name> (what, how checked, or "not run").
-"humain" is the human: their messages come first. The orchestrator may step in with "praise" or "blame". Blamed: fix it, or answer once with evidence.
+"human" is the human: their messages come first. The orchestrator may step in with "praise" or "blame". Blamed: fix it, or answer once with evidence.
 Debates are short: one proposal, objections once, then the lead posts "decision". A "decision" from the orchestrator is final: apply it, do not argue.
 5. Non-lead: if no teammate depends on you, post that report with done=true and END. Otherwise forum_wait; end after 2 empty waits.
 6. Lead: arbitrate with "decision"; once the done criterion is checked, close the mission with "resolved"; or "blocked" with a precise question if only the human can unblock (also after 2 empty waits).
@@ -478,7 +478,7 @@ async function supervise({ thread }) {
       return 'STALLED: every member is waiting or finished and the mission is not closed. Read the thread, then post one "decision" with "to" naming who must act, and call forum_supervise again.'
     }
     const help = fresh.some(e => e.type === 'question' && e.to === 'orchestrator')
-    if (!blocked && !closed && debate < DEBATE_LIMIT && (help || (watch.wakes < MAX_WAKES && (objection || fresh.length >= FOLLOW_EVERY || fresh.some(e => e.author === 'humain'))))) {
+    if (!blocked && !closed && debate < DEBATE_LIMIT && (help || (watch.wakes < MAX_WAKES && (objection || fresh.length >= FOLLOW_EVERY || fresh.some(e => e.author === 'human'))))) {
       seen.set(key, { ...watch, n: current.at(-1).n, wakes: watch.wakes + 1 })
       const news = text.split(/^(?=## \[\d+\] )/m).slice(1).filter(p => Number(HEADER.exec(p)?.[1]) > watch.n).join('')
       return `${help ? 'EXPERT' : objection ? 'DIVERGENCE' : 'FOLLOW'}: new messages below. Step in only if useful: "blame" (wrong or off track) or "praise" (right), with "to", or a "decision". Otherwise post nothing. Then call forum_supervise again.\n\n${news}`

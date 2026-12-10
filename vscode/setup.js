@@ -38,13 +38,13 @@ async function ensureNode(storage, progress, log) {
   useNode(storage)
   const [node, npm] = await Promise.all([run('node', ['--version']), run('npm', ['--version'])])
   if (npm && node && Number(node.slice(1).split('.')[0]) >= 20) return
-  progress('Téléchargement de Node.js')
+  progress('Downloading Node.js')
   const [suffix, sha256] = archive()
   const name = `node-${NODE_VERSION}-${suffix}`
   const response = await fetch(`https://nodejs.org/dist/${NODE_VERSION}/${name}`)
-  if (!response.ok) throw new Error(`téléchargement de Node.js impossible (HTTP ${response.status})`)
+  if (!response.ok) throw new Error(`could not download Node.js (HTTP ${response.status})`)
   const data = Buffer.from(await response.arrayBuffer())
-  if (crypto.createHash('sha256').update(data).digest('hex') !== sha256) throw new Error('l’archive de Node.js est corrompue')
+  if (crypto.createHash('sha256').update(data).digest('hex') !== sha256) throw new Error('the Node.js archive is corrupted')
   const target = path.join(storage, 'node')
   const file = path.join(storage, name)
   fs.rmSync(target, { recursive: true, force: true })
@@ -63,24 +63,24 @@ function step(command, args, cwd, log) {
     const child = spawn(command, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'], shell: WINDOWS && command === 'npm', windowsHide: true })
     for (const stream of [child.stdout, child.stderr]) stream.setEncoding('utf8').on('data', log)
     child.on('error', reject)
-    child.on('close', code => code === 0 ? resolve() : reject(new Error(`« ${command} ${args.join(' ')} » a échoué (code ${code})`)))
+    child.on('close', code => code === 0 ? resolve() : reject(new Error(`“${command} ${args.join(' ')}” failed (code ${code})`)))
   })
 }
 
 // progress(label) before each step, log(text) for the raw output.
 async function install(dir, progress, log) {
   await ensureNode(path.dirname(dir), progress, log)
-  progress('Copie du moteur')
+  progress('Copying the engine')
   fs.rmSync(marker(dir), { force: true })
   fs.mkdirSync(dir, { recursive: true })
   fs.cpSync(EMBEDDED, dir, { recursive: true })
   const config = path.join(dir, 'config', 'providers.json')
   if (!fs.existsSync(config)) fs.copyFileSync(path.join(dir, 'config', 'providers.example.json'), config)
-  progress('Téléchargement des dépendances (plusieurs minutes)')
+  progress('Downloading dependencies (a few minutes)')
   await step('npm', ['install', '--no-audit', '--no-fund'], dir, log)
-  progress('Création des profils')
+  progress('Creating profiles')
   await step('node', ['scripts/setup-profile.js'], dir, log)
-  progress('Installation des skills et du forum')
+  progress('Installing skills and forum')
   await step('node', ['scripts/install-agent-tools.js'], dir, log)
   fs.writeFileSync(marker(dir), `${version}\n`)
 }

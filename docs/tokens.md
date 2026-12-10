@@ -1,11 +1,12 @@
-# Efficience des tokens
+# Token efficiency
 
-Objectif : une résolution vérifiée au moindre coût.
+Goal: a verified result at the lowest cost.
 
-1. **Critère de fin et budget annoncés** avant le lancement ; arrêt dès que le critère est vérifié.
-2. **Gratuit d'abord**, puis payant léger ; frontière seulement quand nécessaire ; experts sur demande.
-3. **Équipes minces** : autant de membres que de parties indépendantes, le lead travaille aussi.
-4. **Attentes par événements**, messages courts, pas de relecture d'un travail déjà vérifié.
-5. **Mesure** : l'onglet Équipe affiche les tokens par agent et par équipe, orchestrateur compris. La plupart des tokens
-   mesurés sont des lectures de cache (≈ 10,3 M sur 11,7 M dans un essai) : comparer avec prudence les tokens frais, mis en cache et les quotas d'abonnement.
-6. **Quotas** : `claude -p /usage` et `codex app-server` (`account/rateLimits/read`) ; à compétence égale, l'orchestrateur prend le compte qui a le plus de marge.
+1. **Done criterion and budget stated** before launching; stop as soon as the criterion is verified.
+2. **Free first**, then light paid models; frontier models only when needed; experts on demand.
+3. **Lean teams**: as many members as there are independent parts, and the lead works too.
+4. **Event-based waiting**, short messages, no re-reading of work already checked.
+5. **Measurement**: the Team tab shows tokens per agent and per team, orchestrator included. Most measured tokens are
+   cache reads (about 10.3 M of 11.7 M in one trial): compare fresh tokens, cached tokens and subscription quotas with care.
+6. **Quotas**: `claude -p /usage` and `codex app-server` (`account/rateLimits/read`); between equally suited accounts,
+   the orchestrator takes the one with the most headroom.

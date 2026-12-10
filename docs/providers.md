@@ -1,82 +1,78 @@
-# Fournisseurs de modèles
+# Model providers
 
-CUR.IA accepte tous les types de fournisseurs : abonnements ou API, gratuits ou payants, hébergés ou locaux. Ils se
-déclarent dans `config/providers.json` (fichier local, jamais publié) ou dans l'onglet ⚙ de l'extension.
+CUR.IA accepts every kind of provider: subscription or API, free or paid, hosted or local. They are declared in the ⚙
+tab of the extension or in `config/providers.json` (a local file, never published).
 
-## Aucun modèle précis n'est requis
+## No particular model is required
 
-CUR.IA ne dépend d'aucune marque ni d'aucun abonnement : **un seul modèle déclaré suffit** pour utiliser les trois modes
-(Seul, Délégation, Équipe). L'orchestrateur peut être n'importe quel modèle de ta liste, et il construit ses agents
-parmi les modèles disponibles, y compris des copies du même modèle. Les CLI `claude` et `codex` ne sont nécessaires que
-si tu déclares un abonnement de ce type.
+CUR.IA depends on no brand or subscription: **one declared model is enough** for all three modes. The orchestrator can
+be any model of your list, and it builds its agents from the available models, including copies of the same one. The
+`claude` and `codex` clients are only needed if you declare such a subscription.
 
-Exemple minimal, avec un seul modèle servi par une API compatible OpenAI :
+Minimal example, with a single model served by an OpenAI-compatible API:
 
 ```json
 {
-  "orchestrator": { "agent": "mon-modele", "effort": "medium", "mode": "squad" },
-  "providers": [{ "id": "mon-api", "type": "openai", "api": "openai-completions", "baseURL": "https://mon-api.exemple/v1", "apiKeyEnv": "MON_API_KEY" }],
-  "models": [{ "id": "mon-modele", "provider": "mon-api", "model": "nom-du-modele", "cost": "medium", "short": "modele",
+  "orchestrator": { "agent": "my-model", "effort": "medium", "mode": "squad" },
+  "providers": [{ "id": "my-api", "type": "openai", "api": "openai-completions", "baseURL": "https://my-api.example/v1", "apiKeyEnv": "MY_API_KEY" }],
+  "models": [{ "id": "my-model", "provider": "my-api", "model": "model-name", "cost": "medium", "short": "model",
     "strengths": "…", "weaknesses": "…", "tasks": "…" }]
 }
 ```
 
-Ce cas a été vérifié de bout en bout avec un faux serveur compatible OpenAI : l'orchestrateur lance des commandes en mode
-Seul, lance un sous-agent en mode Délégation, et dispose des outils du forum en mode Équipe, sans aucun CLI installé.
+## Two families
 
-## Deux familles
-
-| Type | Accès | Authentification | Exemples |
+| Type | Access | Authentication | Examples |
 |---|---|---|---|
-| `claude`, `codex` | abonnement, via le CLI officiel | login du CLI dans un dossier de compte (`configDir`) | Claude Code, Codex |
-| `openai` (« API ») | HTTP, quelle que soit la marque | variable d'environnement qui contient la clé (`apiKeyEnv`) | OpenAI, Anthropic, Gemini, Mistral, DeepSeek, Groq, xAI, OpenRouter, Together, Ollama, LM Studio, vLLM, llama.cpp, Open WebUI |
+| `claude`, `codex` | subscription, through the official client | client sign-in in an account folder (`configDir`) | Claude Code, Codex |
+| `openai` (“API”) | HTTP, whatever the brand | environment variable holding the key (`apiKeyEnv`) | OpenAI, Anthropic, Gemini, Mistral, DeepSeek, Groq, xAI, OpenRouter, Together, Ollama, LM Studio, vLLM, llama.cpp, Open WebUI |
 
-Le nom `openai` du type est historique : il désigne n'importe quelle API, pas seulement celle d'OpenAI.
+The type name `openai` is historical: it means any API, not only OpenAI's.
 
-## Un fournisseur API
+## An API provider
 
-| Champ | Rôle |
+| Field | Role |
 |---|---|
-| `api` | protocole : `openai-completions` (défaut, le plus répandu), `openai-responses`, `anthropic-messages`, `google-generative-ai` |
-| `baseURL` | adresse de l'API |
-| `apiKeyEnv` | **nom** de la variable d'environnement qui contient la clé (jamais la clé) ; vide pour un serveur sans clé |
+| `api` | protocol: `openai-completions` (default, the most common), `openai-responses`, `anthropic-messages`, `google-generative-ai` |
+| `baseURL` | address of the API |
+| `apiKeyEnv` | **name** of the environment variable holding the key (never the key); empty for a server without key |
 
-La clé se met dans `~/.config/curia/keys.env`, une ligne `NOM=clé` (par exemple `OPENAI_API_KEY=…`).
+Put the key in `~/.config/curia/keys.env`, one `NAME=key` line (for example `OPENAI_API_KEY=…`).
 
-Dans l'onglet ⚙, le menu **Modèle de fournisseur** pré-remplit protocole, adresse et variable pour : OpenAI, Anthropic,
-Google Gemini, Mistral, DeepSeek, Groq, xAI, OpenRouter, Together AI, Ollama, LM Studio et « autre serveur compatible
-OpenAI ». Les adresses viennent de `lib/presets.json` : ce sont des valeurs courantes, à vérifier auprès du fournisseur.
-Le bouton **Lister les modèles** interroge l'API (avec la clé) pour proposer les noms de modèles disponibles.
+In the ⚙ tab, the **Type** list fills in protocol, address and variable name for the known providers. The addresses
+come from `lib/presets.json`: they are the usual values, worth checking with your provider. The provider's models are
+then fetched automatically (25 at most per provider).
 
-## Un modèle
+## A model
 
-Chaque modèle déclare son fournisseur, son nom, sa consommation (`cost` : `free`, `low`, `medium`, `high`) et sa
-fiche (forces, faiblesses, tâches adaptées) que l'orchestrateur lit pour composer ses agents. Un modèle `free` est
-choisi en priorité quand il suffit. Réglages utiles :
-- `contextWindow` : taille de contexte. Défaut 128 000 pour un modèle payant, 32 768 pour un modèle gratuit (serveur local).
-- `parallel` : nombre d'agents simultanés au maximum (serveur qui ne traite qu'une requête à la fois).
+Each model names its provider, its identifier, its usage level (`cost`: `free`, `low`, `medium`, `high`) and a
+profile (strengths, weaknesses, suited tasks) that the orchestrator reads to build its agents. Fetched models get a
+level guessed from their name. Useful settings:
+- `contextWindow`: context size. Default 128,000 for a paid model, 32,768 for a free one (local server).
+- `parallel`: maximum number of simultaneous agents (for a server that handles one request at a time).
 
-## Disponibilité et quotas
+## Availability and quotas
 
-- Les serveurs **gratuits** parlant le protocole `openai-completions` (Ollama, vLLM, passerelles partagées) sont testés
-  par une requête d'un token : un serveur muet ne reçoit pas de tâches.
-- Les API **payantes** et les autres protocoles ne sont **pas** testées (cela coûterait de l'argent pour rien) : elles
-  sont supposées disponibles. La liste « Quotas » affiche « API » pour elles ; un échec se voit au premier appel.
-- Les jauges de quota existent seulement pour les abonnements Claude et Codex.
-- Une API payante est facturée à l'usage : surveille la consommation chez le fournisseur. L'orchestrateur applique les
-  mêmes règles de sobriété (modèles gratuits d'abord, expert seulement à la demande).
+- **Free** servers speaking `openai-completions` (Ollama, vLLM, shared gateways) are probed with a one-token request:
+  a silent server gets no task.
+- **Paid** APIs and other protocols are **not** probed (it would cost money for nothing): they are assumed available;
+  a failure shows at the first call.
+- Quota gauges exist only for Claude and Codex subscriptions.
+- A paid API is billed by use: keep an eye on it with the provider.
 
-## Ce qui n'est pas pris en charge
+## Not supported
 
-Un abonnement dont le CLI n'est ni `claude` ni `codex` (par exemple Gemini CLI) ne se branche pas directement :
-il faudrait un adaptateur dédié (voir `plugins/dsh-llm-claude-cli` comme modèle). Si le service offre aussi une API,
-utilise-la.
+A subscription whose client is neither `claude` nor `codex` (Gemini CLI, for example) cannot be plugged in directly:
+it needs its own adapter (see `plugins/dsh-llm-claude-cli`). If the service also offers an API, use that.
 
-## Importer depuis Zoo Code / Roo Code
+## Importing from Zoo Code / Roo Code
 
 ```
-node scripts/import-zoo.js export.json           # aperçu
-node scripts/import-zoo.js export.json --apply   # fusion dans config/providers.json
+node scripts/import-zoo.js export.json           # preview
+node scripts/import-zoo.js export.json --apply   # merge into config/providers.json
 ```
 
-L'export `settings.json` de Zoo/Roo Code (`providerProfiles.apiConfigs`) est lu profil par profil : le fournisseur est converti en préréglage CUR.IA, l'adresse et le modèle sont repris, ainsi que la taille de contexte quand elle est indiquée. **Les clés de l'export sont ignorées** : le script affiche la variable d'environnement à renseigner (`~/.config/curia/keys.env`). Les fournisseurs sans équivalent (Bedrock, Vertex, VS Code LM, OAuth…) sont listés comme ignorés.
+The `settings.json` export of Zoo/Roo Code (`providerProfiles.apiConfigs`) is read profile by profile: the provider is
+converted to a CUR.IA preset, with its address, model and context size when given. **Keys in the export are ignored**:
+the script prints the environment variable to set. Providers with no equivalent (Bedrock, Vertex, VS Code LM, OAuth…)
+are listed as skipped.
