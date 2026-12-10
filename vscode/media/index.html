@@ -59,7 +59,7 @@
 <section id="forum">
   <div id="threads" class="scroll"></div>
   <div id="conversation" hidden>
-    <header><button id="back" class="ghost">←</button><div><b id="threadTitle"></b><div id="threadMembers" class="dim"></div></div><button id="wikiBtn" class="ghost" title="Team wiki: the shared memory of the agents" hidden>Wiki</button><button id="openFile" class="ghost" title="Open the file">⧉</button></header>
+    <header><button id="back" class="ghost">←</button><div><b id="threadTitle"></b><div id="threadMembers" class="dim"></div></div><button id="wikiBtn" class="ghost" title="Tickets and spec of the team" hidden>Tickets</button><button id="openFile" class="ghost" title="Open the file">⧉</button></header>
     <div id="bubbles" class="scroll"></div>
     <div class="composer">
       <textarea id="reply" rows="1" maxlength="600" placeholder="Join the discussion"></textarea>
@@ -68,6 +68,12 @@
   </div>
 </section>
 <section id="settings"><div class="scroll">
+  <h3>Team style</h3>
+  <select id="style">
+    <option value="normal">Normal</option>
+    <option value="office">The Office</option>
+  </select>
+  <p class="dim">The Office: each agent gets a personality (gloomy, show-off, clown, bossy…) with its own expressions and verbal tics, and plays it on the forum. For fun only: the work stays the same, with a few more tokens spent on banter. Applies to the next team.</p>
   <h3>Orchestrator policy</h3>
   <p class="dim">Read by the orchestrator only: routing, teams, frugality. The list of agents is added automatically. <span id="policySize"></span></p>
   <textarea id="policy" rows="14" spellcheck="false"></textarea>

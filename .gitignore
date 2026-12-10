@@ -11,6 +11,7 @@ dsh/*.generated.md
 dsh/orchestrator.model.yml
 .forum/
 .forum/tmp/
+.scratch/
 node_modules/
 .orchestrator/
 upstream/

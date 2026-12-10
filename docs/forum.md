@@ -16,8 +16,8 @@ it.
 Members whose model answers a limited number of requests at a time (`parallel` in the configuration) are launched one
 after the other: the forum tells the orchestrator when the model is free.
 
-The forum is for **coordination** (proposals, objections, rulings); the [wiki](#team-wiki) is for **what is worth
-keeping**.
+The forum is for **coordination** (proposals, objections, rulings); the [spec and tickets](#spec-and-tickets) hold
+**the state of the work**.
 
 ## Free waiting
 
@@ -53,38 +53,38 @@ shows you each agent's role, tasks, model and level, and waits for your approval
 and include a free model when one is available, or give a reason. The orchestrator may restart or replace a failing
 agent (`replaces`); the replacement gets a new name. See [what is enforced](architecture.md#enforced-or-asked).
 
-## Team wiki
+## The Office style
 
-Each team has a short wiki, `.forum/wiki/<thread>.md`, filled by everyone as the work goes. Instead of re-reading the
-thread, an agent reads the wiki first and gets the goal, status, decisions, **dead ends** (what was tried and failed),
-interfaces and open points.
+A setting for fun (⚙ tab, **Team style**). The orchestrator gives each member a different personality, shown in the
+team proposal, with its verbal tic and favourite expressions, and members
+play it on the forum: gloomy, narcissistic, clown, bossy… The charter limits it to the tone:
+the work, the tickets and the facts stay plain, and no insults or personal remarks. Those limits are instructions to the
+models, not enforced by code. It costs a few more tokens.
 
-| Tool | Role |
-|---|---|
-| `forum_wiki_read(thread, section?)` | read the wiki, or one section |
-| `forum_wiki_write(thread, section, text, key?, mode?, as)` | add a short fact (200 characters max) |
+## Spec and tickets
 
-Sections: `goal` (written when the team is created and at each new mission), `status` (one line per part, identified by
-`key`, replaced at each update), `decisions`, `attempts`, `interfaces`, `todo`, `lessons`. The wiki stays **small and
-direct**, because every member reads it and every line costs tokens: about 2,500 characters and 5 to 8 lines per
-section; beyond that the oldest lines are dropped. Agents only write what changes what a teammate does, at a
-milestone, never as a log. Only the orchestrator writes `lessons` or rewrite a section (`mode="replace"`).
+Each team has a folder, `<project>/.scratch/<thread>/`, in the format of Matt Pocock's `to-spec` and `to-tickets`
+skills. It is what agents read instead of the whole thread.
 
-**Filled automatically, without any model call**: the server copies every `decision` and `resolved` entry (decisions
-section) and every final report `done=true` (status line of its author). Reading the wiki does cost tokens.
+| File | Content | Written by |
+|---|---|---|
+| `spec.md` | goal, done criterion, team, interfaces, decisions | the server; members add interfaces |
+| `issues/NN-<role>.md` | what to build, assignee, blocked by, files, status, acceptance criteria, comments | the server; the assignee ticks criteria and notes dead ends |
 
-**What it does not do**: entries are not verified, and are not marked as fact or hypothesis. Old lines are dropped by
-age, not by importance; the thread file keeps the decisions, but agents do not read it again by default.
+**Filled without any model call**: `forum_team` writes the spec and one ticket per member (with the `criteria` and
+`blocked_by` the orchestrator gave), every `decision` and `resolved` entry is added to the spec, and a final report
+(`done=true`) marks its author's ticket `resolved`. A replaced member's ticket becomes `wontfix`. Ticked criteria are
+the agents' word: nothing verifies them.
 
-`lessons` also feed `.forum/wiki/_lessons.md`, whose latest lines are copied into the charter of the project's next
-teams: this is the memory from one team to the next.
+When closing a mission the orchestrator may add a `lesson`, kept in `.scratch/lessons.md`; the latest ones are copied
+into the charter of the project's next teams.
 
 ## Resuming a conversation
 
 A conversation resumed from the history gets its messages back, but **not its team**: the agents no longer exist.
-Their wiki stays on disk. On the first message, the orchestrator is told once which threads have a wiki. It can then
-create a **new team** with `forum_team(from_thread=<old thread>)`: the old wiki is copied into the new one, so the new
-members start informed. `from_thread` cannot be combined with `thread` (new mission of an existing team).
+Their spec and tickets stay on disk. On the first message, the orchestrator is told once which teams left some. It can
+then create a **new team** with `forum_team(from_thread=<old thread>)`, whose spec points to the old one.
+`from_thread` cannot be combined with `thread` (new mission of an existing team).
 
 ## Notification bubble
 

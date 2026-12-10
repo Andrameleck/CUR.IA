@@ -20,7 +20,7 @@ dsh (agents-cli profile) ── orchestrator: official claude or codex client (p
 | Allocation | model per agent, grades, file ownership | the orchestrator model; `forum_team` checks the composition |
 | Execution | agent loop, tools, sandbox | dsh, the official `claude` and `codex` clients |
 | Communication | typed messages, waiting, debate limits | `forum/server.mjs` |
-| Knowledge | team wiki, lessons across teams, agent skills | `forum/server.mjs`, `<project>/.forum/wiki/`, `lib/skills.js` |
+| Knowledge | spec and tickets, lessons across teams, agent skills | `forum/server.mjs`, `<project>/.scratch/`, `lib/skills.js` |
 | Observability | tokens per agent, quotas, server health | `plugins/dsh-agent-status`, `lib/quota.js`, `lib/health.js` |
 
 ## Enforced or asked
@@ -39,7 +39,7 @@ usually follow it, nothing guarantees it.
 | Messages of 600 characters at most; 60 entries per mission | enforced (decisions and closing entries still pass when the thread is full) |
 | Debate: orchestrator asked to settle at 8 messages, further ones refused at 12 | enforced |
 | `praise`, `blame` and reactions belong to the orchestrator | enforced for Claude and Codex members. API members share the orchestrator's forum server and could post as it |
-| Only the orchestrator writes lessons or rewrites a wiki section | enforced (same caveat) |
+| Only the orchestrator writes lessons | enforced (same caveat) |
 | Only the orchestrator closes the mission (`resolved`) | enforced (same caveat) |
 | Only the orchestrator decides | **asked**: the server accepts `decision` from any member |
 | You approve the team before it starts | asked |

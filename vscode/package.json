@@ -4,7 +4,7 @@
   "description": "CUR.IA — a curia of AI agents: orchestrator chat, team, token quotas and a readable forum",
   "icon": "media/logo.png",
   "categories": ["AI", "Other"],
-  "version": "0.1.10",
+  "version": "0.1.12",
   "publisher": "Andrameleck",
   "preview": true,
   "license": "AGPL-3.0-only",

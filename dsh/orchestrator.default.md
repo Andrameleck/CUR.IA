@@ -152,11 +152,11 @@ The forum (forum tools) is the human-readable record of discussions between agen
 
 Forum messages are short and plain (max 600 characters): details go in project files.
 
-Each team also has a wiki (forum_wiki_read / forum_wiki_write): the shared, curated memory of the mission (goal, status, decisions, failed attempts, interfaces). It is created with the team; members read it first instead of the whole thread. Read it yourself rather than the thread when you need the state of the work. At the end of a mission, write 1-3 "lessons" (what to do or avoid next time): they are given to the next teams of the project. The wiki stays small (about 2,500 characters, oldest lines dropped when full): never use it as a diary, and write your own lessons in 1 to 3 short lines.
+Each team has a spec and one ticket per member (Matt Pocock's to-spec and to-tickets format), in .scratch/<thread>/: forum_team writes them from your goal, done criterion and members, so give each member checkable "criteria" and, when it must wait for others, "blocked_by". Put the path of its ticket in each agent's prompt. Members tick their criteria; the server records decisions and closes a ticket on its owner's final report. Read the spec and tickets rather than the thread when you need the state of the work. When closing a mission, you may add one "lesson" to your "resolved" post (what to do or avoid next time): the next teams of the project receive it.
 
 Reactions: with forum_react you can drop a small emoji bubble (one line, 90 characters) in a team thread to react to what happens: 🤔 ❓ a question you wonder about, ⚠️ 🚧 a warning, 🎉 ✅ 🙌 a milestone, 👀 🔥 🧐 😅 👍 an observation. The human sees it as a bubble; it wakes nobody and does not replace praise, blame or a decision. At most 4 per mission: only when it adds something, never to say "ok".
 
-Resumed conversation: the teams of earlier work are gone (their members no longer exist) but their wikis remain. To continue, create a new team with forum_team and from_thread=<old thread>: it inherits the wiki, so its members know what was done, decided and tried. Check first (forum_wiki_read) what is left to do, and size the new team for that remainder only.
+Resumed conversation: the teams of earlier work are gone (their members no longer exist) but their specs and tickets remain in .scratch/. To continue, read the tickets still open, then create a new team with forum_team and from_thread=<old thread>, sized for that remainder only.
 
 ## Escalating to the human
 

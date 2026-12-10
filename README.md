@@ -38,7 +38,7 @@ flowchart LR
   end
 
   TEAM <== discuss ==> F[("💬 Forum")]
-  F -- decisions --> W[("📚 Wiki")]
+  F -- decisions --> W[("📋 Spec and tickets")]
   W -. read first .-> TEAM
   F -. alerts .-> O
   O == result ==> YOU
@@ -65,7 +65,7 @@ This is **Team** mode; the two other modes are [simpler](#the-three-modes).
 | Model catalogue | picks a model per task, and its reasoning level, from its cost and described skills | model selection by an LLM (not a trained router) |
 | Teams | 2 to 8 members led by the orchestrator; from 3 members, several providers | dynamic team formation, heterogeneous agents, hierarchy |
 | Forum | agents write to each other directly, in typed Markdown messages | structured communication, shared workspace |
-| Wiki | a short summary every member reads first | shared external memory |
+| Spec and tickets | one spec per team, one ticket per member, in Markdown | shared external memory |
 | Waiting | an idle agent is blocked until a message concerns it | event-driven activation |
 
 How far each term applies, with sources: [docs/science.md](docs/science.md#vocabulary). What the code **enforces** and
@@ -81,7 +81,7 @@ method on top**: who should do what, how agents challenge each other, and what i
 ```mermaid
 %%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 20, "rankSpacing": 25, "padding": 6}}}%%
 flowchart TB
-  CURIA("✨ <b>CUR.IA</b>, the method<br/>policy · forum · wiki · token tracking · VS Code")
+  CURIA("✨ <b>CUR.IA</b>, the method<br/>policy · forum · tickets · token tracking · VS Code")
   DSH("⚙️ <b>dsh</b>, the engine<br/>agent loop · tools · sandbox · sub-agents")
   MODELS(["🤖 Models: subscriptions · APIs · local servers"])
   CURIA --> DSH --> MODELS
@@ -98,11 +98,11 @@ flowchart TB
 |---|---|---|
 | Run an agent that edits code in a sandbox | yes | yes (through dsh) |
 | Delegate to sub-agents | yes | yes |
-| Run a team with a shared task board | yes (agent teams, off by default) | teams with a forum and a wiki instead |
+| Run a team with a shared task board | yes (agent teams, off by default) | teams with a forum, a spec and tickets instead |
 | Have the model chosen for each task from cost and described skills | you configure and decide | the orchestrator does it, following a policy you can edit |
 | Have agents exchange **typed** messages (proposal, objection, decision) that you can read and join | not built in | forum |
 | Require a team to mix providers (or say why not), cap debates | not built in | forum server |
-| Hand decisions and dead ends from one team to the next | not built in | team wiki |
+| Hand decisions and dead ends from one team to the next | not built in | spec, tickets and lessons |
 | See tokens per agent and subscription quotas in VS Code | not built in | yes |
 | Set it up | command line, web interface, configuration files | VS Code extension |
 
@@ -127,7 +127,7 @@ itself. The mode changes how the work is organised, and therefore what it costs.
 | **Who works** | the orchestrator, alone | agents created by the orchestrator, each on its own task | a team of agents led by the orchestrator, with roles and file ownership |
 | **Agents created** | none | yes, several in parallel | yes, 2 to 8 members |
 | **Agents talk to each other** | — | no | yes, on a shared forum |
-| **Shared memory** | — | no: each agent only gets its instructions | forum and wiki, kept in the project |
+| **Shared memory** | — | no: each agent only gets its instructions | forum, spec and tickets, kept in the project |
 | **Role of the orchestrator** | does the work | splits, picks models, launches, integrates and checks | builds and leads the team, settles disagreements, replaces failing agents, gives the verdict |
 | **Debates** | — | — | yes: proposals, objections, decisions, praise and corrections |
 | **Parallelism** | — | yes, independent tasks | yes, with coordination between members |
@@ -141,7 +141,7 @@ itself. The mode changes how the work is organised, and therefore what it costs.
   (explore several modules, write tests for separate files, research, summarise, run several checks). Parallel work
   without paying for discussions.
 - **Team**: work whose parts **depend on each other**: joint design, interfaces to agree on, choices to debate, large
-  projects or several missions in a row. Agents coordinate and correct each other, and the wiki keeps the memory of the
+  projects or several missions in a row. Agents coordinate and correct each other, and the spec and tickets keep the memory of the
   work, including for a later team.
 
 In short: *Solo* is the orchestrator alone, *Delegation* adds agents that do not talk, *Team* adds collaboration and its
@@ -166,33 +166,23 @@ and you can follow and join the conversation.
 - **Cheap waiting.** A waiting agent makes no model call. Waking up does cost one, with its context.
 - **Notifications.** A bubble tells you when a team starts talking; click it to open the thread.
 
+- **The Office** (optional). Give each agent a personality and read your team bicker about the bug.
+
 Details: [docs/forum.md](docs/forum.md).
 
-## The mini wiki: quick shared knowledge
+## Spec and tickets: the team's shared memory
 
-Re-reading a whole conversation at every step costs many tokens and buries the useful information. So each team keeps a
-**small working wiki** that every agent reads **first**, to get what it needs without re-reading everything.
+Re-reading a whole conversation at every step costs many tokens. So each team works from files in the format of
+[Matt Pocock's skills](https://github.com/mattpocock/skills) (`to-spec`, `to-tickets`), in `<project>/.scratch/<team>/`:
 
-**What it holds** (a few lines per section): the goal and the done criterion, the status of each part, the decisions,
-the **dead ends** (what was tried, failed, and why), the interfaces others rely on (files, commands, contracts), the
-open points and the lessons for later teams.
+- **`spec.md`**: the goal, the done criterion, the team, the interfaces others rely on and the decisions taken.
+- **`issues/01-….md`**, one ticket per member: what to build, who does it, which tickets block it, its status and its
+  acceptance criteria to tick.
 
-**What it is for**
-- **Starting informed**: an agent joining or replacing another reads a short summary instead of the whole history.
-- **Less duplicated work**: dead ends and decisions are visible to all, so they are less likely to be tried again.
-- **Coordination**: everyone sees the others' progress and the interfaces to respect.
-- **Resuming later**: a new team can inherit the wiki of an earlier one, even though its agents are gone.
-- **Lessons**: at the end of a mission, a few things to do or avoid are kept for the next teams of the project.
-
-**How it stays small**
-- It is capped (about 2,500 characters): when full, the oldest lines are dropped, even if still relevant. The full
-  discussion stays in the thread file.
-- Decisions and final reports posted on the forum are copied into it by the server, **without any model call**.
-  Reading it does cost tokens, which is why it is small.
-- Entries are short, signed and dated. They are not verified: a wrong entry is read by everyone.
-
-The wiki is a Markdown file in `<project>/.forum/wiki/`. In the interface, the **Wiki** button of a thread shows it.
-Details: [docs/forum.md](docs/forum.md#team-wiki).
+The forum server writes them from the team you approved, records each decision and closes a ticket when its owner
+delivers, **without any model call**. Members tick their criteria and note dead ends. Ticks are not verified. In the
+interface, the **Tickets** button of a thread shows them.
+Details: [docs/forum.md](docs/forum.md#spec-and-tickets).
 
 ## It asks before it guesses
 
@@ -257,7 +247,7 @@ its next step, without interrupting the current model call or tool. A comment se
 | [docs/architecture.md](docs/architecture.md) | layers, components, what is enforced, security and sandbox |
 | [docs/providers.md](docs/providers.md) | subscriptions, paid or free APIs, local servers |
 | [docs/configuration.md](docs/configuration.md) | providers, models, orchestrator policy |
-| [docs/forum.md](docs/forum.md) | threads, team rules, waiting, replacements, wiki |
+| [docs/forum.md](docs/forum.md) | threads, team rules, waiting, replacements, spec and tickets |
 | [docs/tokens.md](docs/tokens.md) | efficiency strategy, measurement, quotas |
 
 ## Repository layout

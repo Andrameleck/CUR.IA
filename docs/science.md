@@ -30,7 +30,7 @@ communication and a bounded shared memory. Each term below has limits.
 | Models of several providers | heterogeneous agents | applies |
 | Orchestrator, members | hierarchical multi-agent system | partly: the levels exist, but the orchestrator's authority is [mostly instruction](architecture.md#enforced-or-asked) |
 | Forum | structured communication, *blackboard-inspired* shared workspace | not a full blackboard architecture: agents are woken by messages addressed to them, not selected by a controller from the board's content |
-| Wiki and lessons | shared external memory | small and unverified; dropped by age |
+| Spec, tickets and lessons | shared external memory | unverified |
 | Blocked waiting | event-driven activation | applies |
 | Editable Markdown policy | policy-guided, centralised governance | applies to Team mode |
 
@@ -132,13 +132,13 @@ their own systems. Treat every transfer to CUR.IA as a hypothesis.
 | Debates cost tokens without reliable gain [[7]](#references) | Orchestrator asked to settle after 8 debate messages, further ones refused after 12; messages limited to 600 characters | forum server |
 | Without central checking, errors are amplified [[10]](#references) | The orchestrator leads the team and checks the result against a stated "done" criterion | policy |
 | Idle agents should not cost calls | A waiting agent is blocked on a tool call and makes no model call until a relevant event (or a 9-minute timeout) | forum server |
-| Coordination failures between agents [[9]](#references) | A small shared wiki (about 2,500 characters): decisions, dead ends, interfaces | forum server |
+| Coordination failures between agents [[9]](#references) | A shared spec and one ticket per member: decisions, dead ends, interfaces | forum server |
 | Expensive models for everything | Cheapest capable model first, strong models only as experts on demand. Routing between models has cut cost sharply elsewhere [[11]](#references) [[12]](#references) | policy |
 
 "Policy" means an instruction the orchestrator is given: a model usually follows it, but nothing guarantees it.
 "Forum server" means code that refuses or interrupts. Full list: [enforced or asked](architecture.md#enforced-or-asked).
 
-The numbers (600 characters, 8 and 12 debate messages, 3 members, 2,500 characters of wiki) are engineering choices.
+The numbers (600 characters, 8 and 12 debate messages, 3 members) are engineering choices.
 No cited study justifies these values; they are parameters to test.
 
 ```mermaid
@@ -154,7 +154,7 @@ sequenceDiagram
   M->>L: proposal (forum)
   L->>M: objection
   M->>L: revised proposal
-  O->>M: decision if needed (copied to the wiki)
+  O->>M: decision if needed (copied to the spec)
   Note over L,M: bounded debate, then work
   M->>L: result to review
   L->>O: report
@@ -186,7 +186,7 @@ flowchart TD
   Q1{"Several parts?"} -- No --> SOLO("🧍 <b>Solo</b><br/>cheapest")
   Q1 -- Yes --> Q2{"Do the parts depend<br/>on each other?"}
   Q2 -- "No, independent" --> DEL("🔀 <b>Delegation</b><br/>parallel, no discussion")
-  Q2 -- "Yes, shared decisions" --> TEAM("🤝 <b>Team</b><br/>discussion, review, wiki")
+  Q2 -- "Yes, shared decisions" --> TEAM("🤝 <b>Team</b><br/>discussion, review, tickets")
 
   classDef question fill:#ede9fe,stroke:#7c3aed,stroke-width:2px,color:#2e1065
   classDef solo fill:#0d9488,stroke:#115e59,stroke-width:2px,color:#fff

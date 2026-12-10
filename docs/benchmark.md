@@ -22,10 +22,10 @@ A ratio such as quality per token may be shown, never alone: it rewards cheap, i
 |---|---|---|
 | H0 | Do Delegation or Team beat Solo, and on which tasks? | **yes**: switch the mode |
 | H1 | Is a mixed-provider team more efficient than a single-provider one? | yes: restrict the declared models |
-| H2 | Does the forum improve success at equal budget? | partly: Delegation against Team also changes the hierarchy and the wiki |
-| H3 | Does the wiki reduce redundant analysis? | no: it cannot be switched off alone |
+| H2 | Does the forum improve success at equal budget? | partly: Delegation against Team also changes the hierarchy and the shared tickets |
+| H3 | Do the shared spec and tickets reduce redundant analysis? | no: they cannot be switched off alone |
 | H4 | Does the hierarchy lower coordination cost? | no: a team is always led by the orchestrator |
-| H5 | Do forum and wiki reinforce each other? | no: needs both switches |
+| H5 | Do forum and tickets reinforce each other? | no: needs both switches |
 | H6 | Do policy instructions change how work is organised? | yes, in Team mode: edit the policy |
 | H7 | Is there a best team size per kind of task? | partly: size can only be requested in the prompt |
 | H8 | Does model allocation improve with past measurements? | no: no history is used |
@@ -39,7 +39,7 @@ the same model.
 
 H3 to H5 need the switches described in the [roadmap](roadmap.md). The intended ablation:
 
-| Configuration | Forum | Wiki |
+| Configuration | Forum | Tickets |
 |---|---|---|
 | A: reference | no | no |
 | B: communication | yes | no |
@@ -66,7 +66,7 @@ H3 to H5 need the switches described in the [roadmap](roadmap.md). The intended 
 
 ## Two campaigns
 
-| Campaign | Wiki and lessons | Question |
+| Campaign | Tickets and lessons | Question |
 |---|---|---|
 | **Cold start** | emptied before each run (the protocol above) | which mode is better with no prior memory? |
 | **Longitudinal** | kept across a fixed sequence of related tasks in one project | does efficiency improve as lessons accumulate? |
@@ -83,7 +83,7 @@ verification. The mechanisms below are *possible* answers to these failures; non
 | Failure to look for | Mechanism meant to limit it |
 |---|---|
 | responsibilities badly split | decomposition, roles, file ownership |
-| work or dead ends repeated | wiki |
+| work or dead ends repeated | spec and tickets |
 | agents diverge | forum, arbitration |
 | endless discussion | debate limits |
 | wrong result accepted | "done" criterion, cross-provider review |

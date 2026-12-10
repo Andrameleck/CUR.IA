@@ -7,7 +7,7 @@ const path = require('path')
 
 const ACTIVITIES = [
   [/forum_team$/, 'Creating the team'], [/^(agent_|subagent)/, 'Launching the agents'], [/forum_supervise$/, 'Waiting for the team'],
-  [/forum_(post|react|wiki_write)$/, 'Writing to the team'], [/forum_/, 'Reading the forum'], [/^skill$/, 'Reading a skill'],
+  [/forum_(post|react)$/, 'Writing to the team'], [/forum_/, 'Reading the forum'], [/^skill$/, 'Reading a skill'],
   [/^(read|grep|glob|list)/, 'Reading the project'], [/^(bash|shell)/, 'Running a command'], [/^(write|edit)/, 'Editing files'],
 ]
 const activity = tool => ACTIVITIES.find(([pattern]) => pattern.test(tool))?.[1] ?? 'Working'
@@ -22,16 +22,16 @@ class Session {
     this.child = null
   }
 
-  // After a conversation is resumed from the history its teams are gone, but their wikis remain on disk:
-  // tell the orchestrator once, so that it can start a new team that inherits them.
+  // After a conversation is resumed from the history its teams are gone, but their specs and tickets remain on disk:
+  // tell the orchestrator once, so that it can start a new team that continues them.
   resumeNote() {
     if (!this.state.resumed) return ''
     const known = new Map()
     for (const r of this.state.requests) for (const id of r.threads ?? []) {
-      if (fs.existsSync(path.join(this.cwd, '.forum', 'wiki', `${id}.md`))) known.set(id, r.squad ?? known.get(id))
+      if (fs.existsSync(path.join(this.cwd, '.scratch', id, 'spec.md'))) known.set(id, r.squad ?? known.get(id))
     }
     if (!known.size) return ''
-    return `[Conversation resumed from the history. The earlier teams no longer exist: their members are gone. Their wikis remain: ${[...known].map(([id, squad]) => `${id}${squad ? ` (team ${squad})` : ''}`).join(', ')}. To continue that work, create a NEW team with forum_team and from_thread=<that thread>: it inherits the wiki (status, decisions, dead ends, interfaces), so the new members start informed. Read a wiki with forum_wiki_read first if you need to judge what is left to do.]\n\n`
+    return `[Conversation resumed from the history. The earlier teams no longer exist: their members are gone. Their specs and tickets remain in .scratch/: ${[...known].map(([id, squad]) => `${id}${squad ? ` (team ${squad})` : ''}`).join(', ')}. To continue that work, read the tickets still open, then create a NEW team with forum_team and from_thread=<that thread>.]\n\n`
   }
 
   get busy() { return this.child !== null }
@@ -131,7 +131,7 @@ class Session {
     }
     if (e.type === 'tool_call') {
       if (e.tool === 'mcp__forum__forum_team') {
-        request.team = (e.input.members || []).map(m => ({ agent: m.agent, grade: m.grade, role: m.role, duty: m.tasks, effort: this.effortOf(m.agent, m.effort) }))
+        request.team = (e.input.members || []).map(m => ({ agent: m.agent, grade: m.grade, role: m.role, personality: m.personality, duty: m.tasks, effort: this.effortOf(m.agent, m.effort) }))
       }
       if (e.tool.startsWith('agent_')) {
         // agent_<model> or agent_<model>__<reasoning level>
@@ -140,7 +140,7 @@ class Session {
         // Copies of an agent are told apart by the "You are <name> (<id>)" of their task.
         const name = new RegExp(`You are ([^()\\n"\\\\]{1,40}) \\(${id}\\)`).exec(JSON.stringify(e.input))?.[1].trim()
         const member = request.team?.find(m => m.agent === id && m.name === name) ?? request.team?.find(m => m.agent === id)
-        request.agents.push({ id, name, effort: this.effortOf(id, level), grade: member?.grade, role: member?.role, duty: member?.duty, callId: e.callId, task: e.input.description || '', status: 'requested' })
+        request.agents.push({ id, name, effort: this.effortOf(id, level), grade: member?.grade, role: member?.role, personality: member?.personality, duty: member?.duty, callId: e.callId, task: e.input.description || '', status: 'requested' })
       }
       if (e.tool.startsWith('mcp__forum__') && e.input.thread && !request.threads.includes(e.input.thread)) request.threads.push(e.input.thread)
     }
@@ -159,6 +159,12 @@ class Session {
         const pairs = names[1].trim().split(', ').map(p => p.split('='))
         pairs.forEach(([, name], i) => { if (request.team?.[i]) request.team[i].name = name })
       }
+      // "The Office": the personalities actually given, by member name.
+      const traits = /\npersonalities: (\{.*\})/.exec(String(e.result))
+      if (traits) try {
+        const given = JSON.parse(traits[1])
+        for (const m of request.team ?? []) m.personality = given[m.name] ?? m.personality
+      } catch {}
     }
   }
 

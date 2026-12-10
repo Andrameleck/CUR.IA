@@ -178,8 +178,8 @@ Agents act on what a skill says, with their usual rights on your files: only add
 
 | Mode | How it works | Policy |
 |---|---|---|
-| **Team** (`squad`, default) | the orchestrator builds teams of agents that discuss on the forum and share a wiki | `dsh/orchestrator.md` (editable) |
-| **Delegation** (`subagents`) | the orchestrator splits the goal into independent tasks and hands them, in parallel, to sub-agents it picks; no discussion, team, forum or wiki; it integrates and checks the results | `dsh/subagents.md` |
+| **Team** (`squad`, default) | the orchestrator builds teams of agents that discuss on the forum and share a spec and tickets | `dsh/orchestrator.md` (editable) |
+| **Delegation** (`subagents`) | the orchestrator splits the goal into independent tasks and hands them, in parallel, to sub-agents it picks; no discussion, team, forum or tickets; it integrates and checks the results | `dsh/subagents.md` |
 | **Solo** (`agent`) | the orchestrator works alone with its own tools; no sub-agent | `dsh/agent.md` |
 
 See the comparison in the [README](../README.md#the-three-modes). In Delegation mode the forum server exposes no tool

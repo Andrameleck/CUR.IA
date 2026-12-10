@@ -48,10 +48,28 @@ function activate(context) {
     squads: [...new Set(st.requests.map(r => r.squad).filter(Boolean))], missions: st.requests.length, tokens: spentIn(st), state: st })
   const archiveCurrent = () => session?.state?.messages?.length ? context.workspaceState.update('history', [archiveOf(session.state), ...history()].slice(0, 40)) : Promise.resolve()
 
+  // The tickets of a team, then its spec (.scratch/<thread>/, written by the forum server).
+  function board(id) {
+    const dir = path.join(folder() ?? '', '.scratch', id)
+    const read = file => { try { return fs.readFileSync(file, 'utf8') } catch { return '' } }
+    const spec = read(path.join(dir, 'spec.md'))
+    if (!spec) return ''
+    let names = []
+    try { names = fs.readdirSync(path.join(dir, 'issues')).filter(f => f.endsWith('.md')).sort() } catch {}
+    const lines = names.map(f => {
+      const text = read(path.join(dir, 'issues', f))
+      const field = name => new RegExp(`^\\*\\*${name}:\\*\\* (.*)$`, 'm').exec(text)?.[1] ?? ''
+      const ticked = (text.match(/^- \[x\]/gim) ?? []).length, all = (text.match(/^- \[[ x]\]/gim) ?? []).length
+      const status = field('Status')
+      return `- ${status === 'resolved' ? '✔' : status === 'wontfix' ? '✖' : '○'} **${/^# (.*)$/m.exec(text)?.[1] ?? f}** — ${field('Assignee')} — ${ticked}/${all} checked`
+    })
+    return `### Tickets\n${lines.join('\n')}\n\n${spec.replace(/^# /, '### ').replace(/^## /gm, '#### ')}`
+  }
+
   function threads() {
     const dir = path.join(folder() ?? '', '.forum')
     try {
-      return fs.readdirSync(dir).filter(f => f.endsWith('.md')).sort().reverse().map(f => ({ id: f.slice(0, -3), text: fs.readFileSync(path.join(dir, f), 'utf8'), wiki: (() => { try { return fs.readFileSync(path.join(dir, 'wiki', f), 'utf8') } catch { return '' } })() }))
+      return fs.readdirSync(dir).filter(f => f.endsWith('.md')).sort().reverse().map(f => ({ id: f.slice(0, -3), text: fs.readFileSync(path.join(dir, f), 'utf8'), board: board(f.slice(0, -3)) }))
     } catch { return [] }
   }
 
@@ -297,6 +315,12 @@ function activate(context) {
       if (permissionsOf(load()) !== 'full' && !await allowFolders(m.text)) { post({ type: 'restore', text: m.text }); return vscode.window.showInformationMessage('CUR.IA: message not sent (folder not allowed).') }
       getSession().send(m.text, [...new Set([...once, ...always()].map(real).filter(Boolean))])
     },
+    style: m => {
+      const config = lib('config.js').load()
+      config.style = m.style === 'office' ? 'office' : 'normal'
+      lib('config.js').save(config)
+      push()
+    },
     permissions: async m => {
       const config = lib('config.js').load()
       if (session?.busy || !Object.hasOwn(lib('config.js').PERMISSIONS, m.level)) return
@@ -443,8 +467,10 @@ function activate(context) {
     { dispose: () => session?.stop() },
   )
 
-  const watcher = vscode.workspace.createFileSystemWatcher('**/.forum/*.md')
-  context.subscriptions.push(watcher, watcher.onDidCreate(push), watcher.onDidChange(push), watcher.onDidDelete(push))
+  for (const pattern of ['**/.forum/*.md', '**/.scratch/**/*.md']) {
+    const watcher = vscode.workspace.createFileSystemWatcher(pattern)
+    context.subscriptions.push(watcher, watcher.onDidCreate(push), watcher.onDidChange(push), watcher.onDidDelete(push))
+  }
 }
 
 module.exports = { activate, deactivate() {} }

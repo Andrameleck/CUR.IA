@@ -9,7 +9,7 @@ are rough estimates for one developer.
 |---|---|---|---|---|
 | **1. Mission log**: one JSON file per mission (mode, models, tokens per agent, durations, messages by type, orchestrator wake-ups, refused posts) | makes any claim checkable; prerequisite for the rest | says nothing about success by itself | 0.5 to 1 day | none |
 | **2. Benchmark runner**: run a list of tasks headlessly in each mode, apply the checks, produce a table | answers "is it useful?" | running it is expensive ([estimate](benchmark.md#cost-of-running-it)) | 1 to 2 days | only the runs themselves |
-| **3. Ablation switches** to turn off the wiki or the forum separately | tests hypotheses H3 to H5 | the team protocol text must change with the switch, or agents chase missing tools; research use only | 1 day | none |
+| **3. Ablation switches** to turn off the tickets or the forum separately | tests hypotheses H3 to H5 | the team protocol text must change with the switch, or agents chase missing tools; research use only | 1 day | none |
 
 ## Make the organisation match its description
 
@@ -24,8 +24,6 @@ are rough estimates for one developer.
 
 | Change | Benefit | Limits and risks | Effort | Extra tokens |
 |---|---|---|---|---|
-| **8. Archive the lines dropped from the wiki** in a file | nothing is lost | useless unless someone reads it | a few lines | none unless read |
-| **9. Protected section for constraints and key decisions**, never dropped by age | an old but essential rule survives | can fill the wiki; needs its own cap | 0.5 day | a few hundred per read |
 | **10. Mark entries as verified, hypothesis or decision** | limits the spread of unchecked claims | relies on agents tagging honestly | 0.5 day | negligible |
 
 ## Allocation

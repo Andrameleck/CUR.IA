@@ -97,7 +97,7 @@ function post(args) {
   return write(args)
 }
 
-function write({ thread, type, message, to, as, done }, charter = false) {
+function write({ thread, type, message, to, as, done, lesson }, charter = false) {
   const file = fileOf(thread)
   if (!TYPES.includes(type)) throw new Error(`type must be one of: ${TYPES.join(', ')}`)
   if (type === 'reaction' && (AGENT !== 'orchestrator' || as)) throw new Error('"reaction" is reserved to the orchestrator')
@@ -105,6 +105,7 @@ function write({ thread, type, message, to, as, done }, charter = false) {
     if (AGENT !== 'orchestrator' || as) throw new Error(`"${type}" is reserved to the orchestrator`)
     if (!oneLine(to ?? '')) throw new Error(`"${type}" needs "to": the member it is about`)
   }
+  if (lesson && (AGENT !== 'orchestrator' || as)) throw new Error('"lesson" is reserved to the orchestrator')
   // A body line must never be mistaken for an entry header.
   const body = need(message, 'message').replace(/^(## \[)/gm, '\\$1')
   return locked(file, () => {
@@ -135,10 +136,8 @@ function write({ thread, type, message, to, as, done }, charter = false) {
     appendFileSync(file, `\n## [${n}] ${type.toUpperCase()} — ${signature(text, as)}${target} — ${stamp()}\n\n${body}\n`)
     const who = signature(text, as).replace(/ \(.*\)$/, '')
     if (done === true) mark(thread, who, 'done')
-    if (!charter) {
-      if (['decision', 'resolved'].includes(type)) wikiAuto(thread, 'decisions', `${type === 'resolved' ? 'Closed: ' : ''}${body}`, who)
-      else if (done === true) wikiAuto(thread, 'status', `final report: ${body}`, who, who)
-    }
+    if (!charter) record(thread, type, body, who, done === true)
+    if (lesson) addLesson(lesson)
     return `posted entry [${n}] in thread ${thread}`
   })
 }
@@ -246,140 +245,98 @@ function stalled(thread, text) {
   return asleep.length > 0 && names.every(n => asleep.includes(n) || age(stateFile(thread, n, 'done')) < Infinity)
 }
 
-// Team wiki: one short curated file per team, completed by everyone as they work. Members read it
-// instead of the whole thread, so each one gets the goal, status, decisions and dead ends directly.
-// Kept in .forum/wiki/ (out of the thread list). "lessons" also feed a project file for future teams.
-const WIKI_DIR = join(DIR, 'wiki')
-const LESSONS = join(WIKI_DIR, '_lessons.md')
-const WIKI = { goal: 'Goal', status: 'Status', decisions: 'Decisions', attempts: 'Attempts (tried, failed, why)', interfaces: 'Interfaces and files', todo: 'To do and open points', lessons: 'Lessons for next time' }
-// Small on purpose: every member reads it, every line is paid for in tokens. Oldest lines make room for new ones.
-const WIKI_MAX = Number(process.env.FORUM_WIKI_MAX) || 2500
-const WIKI_ENTRY = 200
-const WIKI_ITEMS = { status: 8, decisions: 8, attempts: 6, interfaces: 8, todo: 8, lessons: 5 }
+// The shared memory of a team, in the format of Matt Pocock's skills (to-spec, to-tickets): one spec, one ticket per
+// job, in <project>/.scratch/<thread>/. The server writes them from what forum_team receives and keeps them up to
+// date from the forum, so this costs no model call. Members read their ticket and tick its criteria.
+const SCRATCH = resolve(DIR, '..', '.scratch')
+const LESSONS = join(SCRATCH, 'lessons.md')
+const boardOf = thread => { fileOf(thread); return join(SCRATCH, thread) }
+const specOf = thread => join(boardOf(thread), 'spec.md')
+const slugOf = text => String(text).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'ticket'
 const cut = (t, n) => t.length > n ? `${t.slice(0, n - 1)}…` : t
-const wikiFile = thread => { fileOf(thread); return join(WIKI_DIR, `${thread}.md`) }
-const wikiParse = text => {
-  const out = Object.fromEntries(Object.keys(WIKI).map(k => [k, []]))
-  let now
-  for (const line of text.split('\n')) {
-    const h = /^## (\w+)$/.exec(line)
-    if (h) now = Object.hasOwn(out, h[1]) ? h[1] : undefined
-    else if (now && line.trim() && !line.startsWith('<!--')) out[now].push(line)
-  }
-  return out
-}
-const wikiRender = (title, w) => `# Wiki — ${title}\n\n${Object.entries(WIKI).map(([k, name]) => `## ${k}\n<!-- ${name} -->\n${w[k].join('\n')}`).join('\n\n')}\n`
-const wikiTitle = text => /^# Wiki — (.+)$/m.exec(text)?.[1] ?? ''
 const recentLessons = () => { try { return readFileSync(LESSONS, 'utf8').split('\n').filter(l => l.startsWith('- ')).slice(-8).join('\n').slice(-1200) } catch { return '' } }
 
-// Called when a team (or a new mission) is created: the goal section always reflects the current mission.
-function wikiSeed(thread, title, goal, done, rows, from) {
-  mkdirSync(WIKI_DIR, { recursive: true })
-  const file = wikiFile(thread)
-  locked(file, () => {
-    let text = ''
-    try { text = readFileSync(file, 'utf8') } catch {}
-    const w = wikiParse(text)
-    if (from) {
-      const old = wikiParse(readFileSync(wikiFile(from), 'utf8'))
-      for (const k of Object.keys(WIKI)) if (k !== 'goal') w[k] = [...old[k], ...w[k]]
-    }
-    w.goal = [...(from ? [`- **Continues** ${from} (team gone, wiki inherited)`] : []), `- **Goal**: ${cut(oneLine(goal), 300)}`, `- **Done when**: ${cut(oneLine(done), 200)}`, ...rows.map(r => `- ${cut(r.replace(/^- /, '').replace(/ — files: none$/, ''), 120)}`)]
-    writeFileSync(file, wikiRender(wikiTitle(text) || title, w))
+function addLesson(text) {
+  mkdirSync(SCRATCH, { recursive: true })
+  locked(LESSONS, () => {
+    let old = ''
+    try { old = readFileSync(LESSONS, 'utf8') } catch {}
+    const keep = old.split('\n').filter(l => l.startsWith('- ')).slice(-30)
+    writeFileSync(LESSONS, `# Lessons from earlier work\n\n${[...keep, `- ${stamp().slice(0, 10)} ${cut(oneLine(text), 200)}`].join('\n')}\n`)
   })
 }
 
-function wikiRead({ thread, section }) {
+function tickets(thread) {
+  const dir = join(boardOf(thread), 'issues')
+  let names = []
+  try { names = readdirSync(dir).filter(f => f.endsWith('.md')).sort() } catch {}
+  return names.map(f => {
+    const text = readFileSync(join(dir, f), 'utf8')
+    const field = name => new RegExp(`^\\*\\*${name}:\\*\\* (.*)$`, 'm').exec(text)?.[1] ?? ''
+    return { file: join(dir, f), number: f.split('-')[0], text, assignee: field('Assignee'), status: field('Status'), what: field('What to build') }
+  })
+}
+const open_ = t => t.status === 'ready-for-agent'
+const setStatus = (t, status, comment) => writeFileSync(t.file, `${readFileSync(t.file, 'utf8').replace(/^\*\*Status:\*\* .*$/m, `**Status:** ${status}`).trimEnd()}\n\n${comment}\n`)
+
+// Called when a team (or a new mission) is created. Returns "name=path" of each member's ticket.
+function seedBoard(thread, title, goal, done, jobs, from) {
+  const dir = join(boardOf(thread), 'issues')
+  mkdirSync(dir, { recursive: true })
+  const spec = specOf(thread)
+  let old = ''
+  try { old = readFileSync(spec, 'utf8') } catch {}
+  const kept = name => new RegExp(`^## ${name}\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'm').exec(old)?.[1].trim() ?? ''
+  const previous = from ? `## Previous work\n\nContinues ${from}: read ${specOf(from)} and its tickets.\n\n` : kept('Previous work') ? `## Previous work\n\n${kept('Previous work')}\n\n` : ''
+  writeFileSync(spec, `# Spec: ${oneLine(title)}\n\n## Goal\n\n${goal.trim()}\n\n## Done when\n\n${done.trim()}\n\n## Team\n\n${jobs.map(j => `- **${j.name}**: ${j.role} (${j.grade})`).join('\n')}\n\n${previous}## Interfaces\n\n${kept('Interfaces')}\n\n## Decisions\n\n${kept('Decisions')}\n`)
+  const existing = tickets(thread)
+  let last = existing.reduce((n, t) => Math.max(n, Number(t.number)), 0)
+  // A member who left (or was replaced) no longer owns an open ticket.
+  for (const t of existing.filter(open_)) {
+    const heir = jobs.find(j => j.replaces === t.assignee)
+    if (heir || !jobs.some(j => j.name === t.assignee)) setStatus(t, 'wontfix', heir ? `Replaced by ${heir.name}.` : 'No longer in the team.')
+  }
+  // Numbers first: a ticket may be blocked by one written after it.
+  const numbers = jobs.map(j => {
+    const same = existing.find(t => open_(t) && t.assignee === j.name && t.what === j.tasks)
+    return same ? { same, number: same.number } : { number: String(++last).padStart(2, '0') }
+  })
+  return jobs.map((j, i) => {
+    if (numbers[i].same) return `${j.name}=${numbers[i].same.file}`
+    for (const t of existing.filter(t => open_(t) && t.assignee === j.name)) setStatus(t, 'wontfix', 'Superseded by a new ticket.')
+    const blockers = j.blockedBy.map(n => numbers[n - 1]?.number).filter(n => n && n !== numbers[i].number)
+    const file = join(dir, `${numbers[i].number}-${slugOf(j.role)}.md`)
+    writeFileSync(file, `# ${numbers[i].number}: ${j.role}\n\n**What to build:** ${j.tasks}\n\n**Assignee:** ${j.name}\n**Blocked by:** ${blockers.join(', ') || 'None (can start immediately)'}\n**Files:** ${j.files}\n**Status:** ready-for-agent\n\n${(j.criteria.length ? j.criteria : [done]).map(c => `- [ ] ${oneLine(c)}`).join('\n')}\n\n## Comments\n`)
+    return `${j.name}=${file}`
+  })
+}
+
+// Rulings go to the spec; a member's final report closes their ticket.
+function record(thread, type, body, who, done) {
+  const spec = specOf(thread)
   let text
-  try { text = readFileSync(wikiFile(thread), 'utf8') } catch { return 'no wiki yet for this thread: read the thread itself (forum_read).' }
-  if (!section) return text
-  if (!Object.hasOwn(WIKI, section)) throw new Error(`section must be one of: ${Object.keys(WIKI).join(', ')}`)
-  return wikiParse(text)[section].join('\n') || '(empty)'
-}
-
-function addLine(w, section, line, key, author, at) {
-  const item = `- ${section === 'status' && key ? `**${oneLine(key)}** — ` : ''}${line} (${author}, ${at})`
-  const own = `- **${oneLine(key ?? '')}** — `
-  const i = section === 'status' && key ? w.status.findIndex(l => l.startsWith(own)) : -1
-  if (i >= 0) w.status[i] = item; else w[section].push(item)
-}
-
-// Filled by the server from what agents already post, at no token cost: rulings and final reports.
-function wikiAuto(thread, section, text, author, key) {
-  const file = wikiFile(thread)
-  try { readFileSync(file, 'utf8') } catch { return } // not a team thread
-  const line = cut(oneLine(text.replace(/[#*`>]/g, '')), WIKI_ENTRY)
-  if (!line) return
-  locked(file, () => {
-    const current = readFileSync(file, 'utf8')
-    const w = wikiParse(current)
-    addLine(w, section, line, key, author, stamp().slice(11))
-    while (w[section].length > WIKI_ITEMS[section]) w[section].shift()
-    let out = wikiRender(wikiTitle(current), w)
-    while (out.length > WIKI_MAX) {
-      const k = Object.keys(WIKI_ITEMS).filter(x => x !== 'lessons' && w[x].length > 1).sort((a, b) => w[b].join('').length - w[a].join('').length)[0]
-      if (!k) break
-      w[k].shift()
-      out = wikiRender(wikiTitle(current), w)
-    }
-    writeFileSync(file, out)
-  })
-}
-
-function wikiWrite({ thread, section, text, key, mode = 'add', as }) {
-  if (!Object.hasOwn(WIKI, section) || section === 'goal') throw new Error(`section must be one of: ${Object.keys(WIKI).filter(k => k !== 'goal').join(', ')}`)
-  const threadText = readFileSync(fileOf(thread), 'utf8')
-  const author = signature(threadText, as).replace(/ \(.*\)$/, '')
-  const lead = author === 'orchestrator'
-  if (section === 'lessons' && !lead) throw new Error('lessons are written by the orchestrator when the mission ends')
-  if (!['add', 'replace'].includes(mode)) throw new Error('mode is "add" (default) or "replace"')
-  if (mode === 'replace' && !lead) throw new Error('only the orchestrator rewrites a whole section (to condense it)')
-  const lines = (mode === 'replace' ? String(text ?? '').split('\n') : [String(text ?? '')]).map(oneLine).filter(Boolean)
-  if (!lines.length) throw new Error('"text" is required')
-  for (const l of lines) if (l.length > WIKI_ENTRY) throw new Error(`entry too long (${l.length}, max ${WIKI_ENTRY}): one short fact per line (max ${WIKI_ENTRY} characters), details go in a project file that you name`)
-  mkdirSync(WIKI_DIR, { recursive: true })
-  const file = wikiFile(thread)
-  const at = stamp().slice(11)
-  return locked(file, () => {
-    let current = ''
-    try { current = readFileSync(file, 'utf8') } catch { throw new Error('no wiki yet: it is created with the team (forum_team)') }
-    const w = wikiParse(current)
-    if (mode === 'replace') w[section] = lines.map(l => `- ${l}`)
-    else addLine(w, section, lines[0], key, author, at)
-    // Stay small: oldest lines of the section go first, then of the biggest section.
-    while (w[section].length > WIKI_ITEMS[section]) w[section].shift()
-    let out = wikiRender(wikiTitle(current), w)
-    while (out.length > WIKI_MAX) {
-      const k = Object.keys(WIKI_ITEMS).filter(x => x !== 'lessons' && w[x].length > 1).sort((a, b) => w[b].join('').length - w[a].join('').length)[0]
-      if (!k) break
-      w[k].shift()
-      out = wikiRender(wikiTitle(current), w)
-    }
-    writeFileSync(file, out)
-    if (section === 'lessons') {
-      let old = ''
-      try { old = readFileSync(LESSONS, 'utf8') } catch {}
-      const keep = old.split('\n').filter(l => l.startsWith('- ')).slice(-30)
-      writeFileSync(LESSONS, `# Lessons from earlier work\n\n${[...keep, ...lines.map(l => `- ${stamp().slice(0, 10)} ${l}`)].join('\n')}\n`)
-    }
-    return `wiki ${section} updated (${out.length}/${WIKI_MAX} characters; oldest lines are dropped when full)`
-  })
+  try { text = readFileSync(spec, 'utf8') } catch { return }
+  if (['decision', 'resolved'].includes(type)) {
+    locked(spec, () => writeFileSync(spec, `${readFileSync(spec, 'utf8').trimEnd()}\n- ${stamp().slice(0, 10)} ${type === 'resolved' ? 'Closed: ' : ''}${cut(oneLine(body), 300)} (${who})\n`))
+  } else if (done) {
+    for (const t of tickets(thread).filter(t => open_(t) && t.assignee === who)) setStatus(t, 'resolved', `**${who}** (${stamp()}): ${cut(oneLine(body), 300)}`)
+  }
 }
 
 const PROTOCOL = `### Team protocol
 
 The orchestrator leads the team: it gave you the project, settles disagreements, closes the mission and speaks to the human. Sort out ordinary matters between yourselves; call on it only when it is really needed. Your name and agent id are in your task. Members run in parallel and talk HERE, directly. Always pass as="<your name>" to forum_post and forum_wait.
-Writing (the human reads along): in the language of the human's request (the one the goal below is written in), also for your reports, the wiki and the documentation and messages you deliver, unless the human asked for another; 1-4 short plain sentences, teammates called by name, a bit of humour welcome, no ceremony. Specs, code, lists, logs go in a project file (e.g. NOTES.md): name the file.
+Writing (the human reads along): in the language of the human's request (the one the goal below is written in), also for your reports, your ticket and the documentation and messages you deliver, unless the human asked for another; 1-4 short plain sentences, teammates called by name, a bit of humour welcome, no ceremony. Specs, code, lists, logs go in a project file (e.g. NOTES.md): name the file.
 Token economy: read only the files you need; do not re-read the whole thread (use forum_wait "after"); post only what changes something; no "ok thanks" messages; do not duplicate a teammate's work or checks.
-1. Start working at once: your task prompt and this charter are enough. Do not announce your arrival. Call forum_wiki_read (the team's shared memory: status, decisions, dead ends, interfaces) only if teammates worked before you or you depend on their work; read the thread only for what is new.
-2. Do your tasks, editing only your own files. Ask the owner for changes in theirs. The wiki is the team's shared memory and every member reads it: keep it SMALL and direct, each line costs tokens for everyone. The server already copies rulings (decisions) and final reports into it. Write yourself (forum_wiki_write, as=<your name>) only what changes what a teammate will do, and only at a milestone, not as a diary: status (key = your part, one line, replaced), attempts (a dead end: what failed and why, so nobody retries it), interfaces (file, command, contract others call). 200 characters max per entry, no narration, no duplicate of the thread, never what the code already says. The orchestrator ends the mission with 1-3 "lessons".
+1. Start working at once; do not announce your arrival. Your ticket (its path is in your task) says what to deliver and how it is checked. Read spec.md, two folders up from it (.scratch/<thread>/spec.md), for the goal, interfaces and decisions; if your ticket is "Blocked by" others, read theirs. Read the thread only for what is new.
+2. Do your tasks, editing only your own files. Ask the owner for changes in theirs. Keep the shared files short, they are paid for in tokens: tick each criterion of YOUR ticket once verified; add under its "## Comments" only a dead end (what failed and why, so nobody retries it); write under "## Interfaces" of spec.md what others will call (file, command, contract). The server records decisions in spec.md and closes your ticket on your final report (done=true).
 Between members: a senior may give a junior a task (type "task", to=<name>): the junior does it and reports back to that senior. Anyone, whatever their level, may challenge a teammate's work with a "question" or an "objection" to=<name>, citing the file or the fact. Whoever is challenged answers once, with evidence, or fixes it; if they still disagree, the orchestrator settles it.
 3. Need an answer: post with "to", then forum_wait(after = last number read). Waiting is free: you sleep until a message concerns you ("to" or @your name, a decision, the human).
 4. Finished: answer pending questions, post one short report with to="orchestrator" (what, how checked, or "not run").
 "human" is the human: their messages come first. The orchestrator may step in with "praise" or "blame". Blamed: fix it, or answer once with evidence.
 Debates are short: one proposal, objections once, then the orchestrator posts "decision". It is final: apply it, do not argue.
 5. If no teammate depends on you or will review your work, post that report with done=true and END. Otherwise send it to that teammate without done and forum_wait: they may question it or give you a fix. Once they accept it, or after 2 empty waits, post your report with done=true and END. If you reviewed someone\'s work, tell them the result (to=<name>) so they can end.
-Questions to the orchestrator: only when you are blocked, when a decision about the goal, scope or expected behaviour is open and neither the project nor the wiki settles it (do not guess), or on a really hard point that you and your seniors could not solve. Any member then posts a "question" with to="orchestrator", in the form of the "grilling" skill: numbered, at most 3, each with your recommended answer. Then forum_wait; meanwhile do what does not depend on it. Never ask for a fact you can find yourself.
+Questions to the orchestrator: only when you are blocked, when a decision about the goal, scope or expected behaviour is open and neither the project nor the spec settles it (do not guess), or on a really hard point that you and your seniors could not solve. Any member then posts a "question" with to="orchestrator", in the form of the "grilling" skill: numbered, at most 3, each with your recommended answer. Then forum_wait; meanwhile do what does not depend on it. Never ask for a fact you can find yourself.
 Stuck on a hard point (demanding maths, subtle bug) after a real attempt: write it in a file and ask the same way; the orchestrator can call an expert.
 Your work is checked against the done criterion. A member who delivers broken, unverified or off-task work gets replaced. Saying early and honestly "I am stuck" or "not tested" is NOT a failure; hiding it, or weakening a test to pass, is the worst one.
 Grades: senior (design, hard parts, review, helps the juniors), junior (bounded tasks, asks a senior first).`
@@ -398,6 +355,27 @@ function queues(members) {
     .filter(q => q.names.length > q.limit)
 }
 
+// "The Office" style (config "style"): each member talks on the forum with a personality.
+const office = () => {
+  try { return JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'config', 'providers.json'), 'utf8')).style === 'office' } catch { return false }
+}
+// Used when the orchestrator did not give one.
+const PERSONALITIES = [
+  'gloomy, expects the worst; sighs before every sentence; "it will break anyway"',
+  'narcissistic, every success is theirs; "modestly speaking"; talks of themselves in the third person',
+  'class clown; one terrible pun per message; laughs at it first',
+  'bossy, acts as if in charge; "let us be clear"; numbers everything',
+  'haughty, mildly disappointed by everyone; "how quaint"',
+  'anxious, double-checks aloud; "wait, wait, wait"; apologises to the code',
+  'wildly enthusiastic; "AMAZING"; everything is the best day ever',
+  'suspects a conspiracy behind every bug; "coincidence? I think not"',
+  'nostalgic; "back in my day"; compares everything to floppy disks',
+]
+const OFFICE_RULES = `
+### Style: The Office
+The human reads this thread for fun too. Talk with YOUR personality (in the members list above), unmistakably: your verbal tic in most messages, your own expressions and interjections, reactions in brackets such as (sighs) or (adjusts tie), emojis if they suit you, running jokes about your colleagues. Anyone should know who is talking without reading the name. Find expressions that sound natural in the language you write, not word-for-word translations. Play it fully, still in 1-4 short sentences, and answer teammates in character. You may add up to 2 messages per mission that are only office banter (type "info").
+It is theatre, never an excuse: the work, the code, the documentation, your ticket and every fact stay rigorous and plain; "not tested" is still said clearly. Tease the work and each other kindly: no insults, nothing about real people, origin, gender, religion, body or health, and never mock the human.`
+
 // Does the model take a reasoning level? (written by lib/efforts.js)
 function hasLevels(agent) {
   try { return JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'config', 'efforts.json'), 'utf8'))[agent]?.levels.length > 0 } catch { return false }
@@ -414,7 +392,7 @@ function providerOf(agent) {
 function team({ title, goal, done_when, members, thread, from_thread, single_provider_reason, no_free_model_reason }) {
   if (from_thread) {
     if (thread) throw new Error('from_thread is for a NEW team; "thread" gives a new mission to an existing team: use one of them')
-    try { readFileSync(wikiFile(from_thread), 'utf8') } catch { throw new Error(`no wiki for thread ${from_thread}`) }
+    try { readFileSync(specOf(from_thread), 'utf8') } catch { throw new Error(`no spec for thread ${from_thread}`) }
   }
   need(goal, 'goal')
   need(done_when, 'done_when')
@@ -459,6 +437,11 @@ function team({ title, goal, done_when, members, thread, from_thread, single_pro
   }
   const draw = list => list.splice(Math.floor(Math.random() * list.length), 1)[0]
   const roster = []
+  const jobs = []
+  const lively = office()
+  const spare = [...PERSONALITIES]
+  const characters = {}
+  const traitOf = name => new RegExp(`^- \\*\\*${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\*\\* .* — personality: (.+?) — `, 'm').exec(charters(previous).at(-1) ?? '')?.[1]
   const rows = members.map(m => {
     const agent = oneLine(need(m.agent, 'agent'))
     if (!GRADES.includes(m.grade)) throw new Error(`grade must be one of: ${GRADES.join(', ')}. You, the orchestrator, lead the team: no member is its lead.`)
@@ -469,27 +452,31 @@ function team({ title, goal, done_when, members, thread, from_thread, single_pro
       owned.set(f, name)
     }
     roster.push(`${agent}=${name}`)
+    jobs.push({ name, grade: m.grade, role: oneLine(need(m.role, 'role')), tasks: oneLine(need(m.tasks, 'tasks')), files: files.join(', ') || 'none', replaces: m.replaces ? oneLine(m.replaces) : '', criteria: (m.criteria ?? []).map(String), blockedBy: (m.blocked_by ?? []).map(Number) })
     // Reasoning level, for the models that take one.
     const effort = hasLevels(agent) ? (LEVELS.includes(m.effort) ? m.effort : 'medium') : ''
-    return `- **${name}** (${agent}) — ${m.grade} — ${oneLine(need(m.role, 'role'))}: ${oneLine(need(m.tasks, 'tasks'))}${effort ? ` — reasoning: ${effort}` : ''} — files: ${files.join(', ') || 'none'}${m.replaces ? ` — replaces ${oneLine(m.replaces)}` : ''}`
+    // A member keeps their character from one mission to the next.
+    const trait = lively ? cut(oneLine(m.personality || traitOf(name) || draw(spare) || PERSONALITIES[0]).replace(/—/g, '-'), 160) : ''
+    if (trait) characters[name] = trait
+    return `- **${name}** (${agent}) — ${m.grade} — ${oneLine(need(m.role, 'role'))}: ${oneLine(need(m.tasks, 'tasks'))}${effort ? ` — reasoning: ${effort}` : ''}${trait ? ` — personality: ${trait}` : ''} — files: ${files.join(', ') || 'none'}${m.replaces ? ` — replaces ${oneLine(m.replaces)}` : ''}`
   })
   const squad = /^### Team: (.+)$/m.exec(previous)?.[1] ?? draw([...SQUADS])
   const lessons = recentLessons()
-  const charter = `### Team: ${squad}\n\n### Goal\n${goal}\n\n### Done when\n${done_when}\n\n### Members\n${rows.join('\n')}\n\n${lessons ? `### Lessons from earlier work\n${lessons}\n\n` : ''}${PROTOCOL}`
+  const charter = `### Team: ${squad}\n\n### Goal\n${goal}\n\n### Done when\n${done_when}\n\n### Members\n${rows.join('\n')}\n\n${lessons ? `### Lessons from earlier work\n${lessons}\n\n` : ''}${PROTOCOL}${lively ? `\n${OFFICE_RULES}` : ''}`
   // A new mission: nobody is finished yet.
   if (thread) for (const m of roster) unmark(thread, m.slice(m.indexOf('=') + 1), 'done')
-  let result
+  let result, board
   if (thread) {
     const n = write({ thread, type: 'info', message: charter }, true)
-    wikiSeed(thread, title || thread, goal, done_when, rows)
+    board = seedBoard(thread, title || thread, goal, done_when, jobs)
     result = `updated thread ${thread}: new mission ${n.replace('posted ', 'is ')}. Members read from that entry (forum_read after = its number - 1).`
   } else {
     result = open({ title, type: 'info', message: charter }, write)
-    wikiSeed(/opened thread (\S+)/.exec(result)[1], title, goal, done_when, rows, from_thread)
+    board = seedBoard(/opened thread (\S+)/.exec(result)[1], title, goal, done_when, jobs, from_thread)
   }
   const order = queues(roster.map(r => ({ agent: r.slice(0, r.indexOf('=')), name: r.slice(r.indexOf('=') + 1) })))
     .map(q => `\none at a time: ${q.agent} answers ${q.limit} request(s) at once. Of ${q.names.join(', ')}, launch only ${q.limit} now (whoever produces what the others need first); forum_supervise will tell you when to launch the next.`)
-  return `${result}\nteam: ${squad}\nnames: ${roster.join(', ')}${order.join('')}`
+  return `${result}\nteam: ${squad}\nnames: ${roster.join(', ')}\ntickets (put each member's own in its task prompt): ${board.join(', ')}${lively ? `\npersonalities: ${JSON.stringify(characters)}` : ''}${order.join('')}`
 }
 
 // Objections already shown to the orchestrator, per thread and mission. Each
@@ -561,13 +548,9 @@ const TOOLS = {
   forum_wait: ['Sleep (free of tokens, up to 9 min) until a message concerns you, then return the new entries.',
     schema({ thread: str('thread id'), after: { type: 'integer', description: 'last entry number you have read' }, timeout_seconds: { type: 'integer' }, as: str('your member name, in a team') }, ['thread', 'after']), wait],
   forum_team: ['Create the thread of a team of 2 to 8 members that YOU lead (do not list yourself; the same agent may be listed several times, one entry per job) (charter, grades, tasks, file ownership, protocol) BEFORE delegating to them.',
-    schema({ from_thread: str('ONLY to start a NEW team that continues earlier work (e.g. after a conversation was resumed): the old team thread; its wiki is copied into the new team\'s wiki'), thread: str('ONLY to give a new mission to an existing team: its thread id (keeps team and member names)'), title: str('short title'), single_provider_reason: str('only if a team of 3+ must use one provider: why'), no_free_model_reason: str('only if a team of 3+ has no free model: why none can do any part'), goal: str('self-contained goal'), done_when: str('checkable completion criterion'),
-      members: { type: 'array', items: schema({ agent: str('agent id from the Workers list'), grade: { type: 'string', enum: GRADES }, role: str('the role you defined for this member, a few words, in the language of the human'), tasks: str('what this member does'), effort: { type: 'string', enum: LEVELS, description: 'reasoning level, matching the delegation tool used' }, replaces: str('name of the member this one replaces after a failure'), files: { type: 'array', items: { type: 'string' } } }, ['agent', 'grade', 'role', 'tasks']) } },
+    schema({ from_thread: str('ONLY to start a NEW team that continues earlier work (e.g. after a conversation was resumed): the old team thread; its spec and tickets are referenced by the new spec'), thread: str('ONLY to give a new mission to an existing team: its thread id (keeps team and member names)'), title: str('short title'), single_provider_reason: str('only if a team of 3+ must use one provider: why'), no_free_model_reason: str('only if a team of 3+ has no free model: why none can do any part'), goal: str('self-contained goal'), done_when: str('checkable completion criterion'),
+      members: { type: 'array', items: schema({ agent: str('agent id from the Workers list'), grade: { type: 'string', enum: GRADES }, role: str('the role you defined for this member, a few words, in the language of the human'), personality: str('only in "The Office" style: character, verbal tic and favourite expressions of this member on the forum, one line'), tasks: str('what this member does'), effort: { type: 'string', enum: LEVELS, description: 'reasoning level, matching the delegation tool used' }, replaces: str('name of the member this one replaces after a failure'), files: { type: 'array', items: { type: 'string' } }, criteria: { type: 'array', items: { type: 'string' }, description: 'acceptance criteria of this ticket, each checkable' }, blocked_by: { type: 'array', items: { type: 'integer' }, description: 'positions (1 = first member of this list) of the members who must deliver first' } }, ['agent', 'grade', 'role', 'tasks']) } },
       ['title', 'goal', 'done_when', 'members']), team],
-  forum_wiki_read: ['Read the team wiki: goal, status, decisions, dead ends, interfaces, open points in a few lines. Use it instead of re-reading the whole thread.',
-    schema({ thread: str('team thread id'), section: { type: 'string', enum: Object.keys(WIKI), description: 'optional: only this section' } }, ['thread']), wikiRead],
-  forum_wiki_write: ['Add to the team wiki (shared memory). One short fact per entry, 200 characters max; only what changes what a teammate does. status: your part ("key"), replaced at each update; decisions; attempts (tried, failed, why); interfaces (files, commands, contracts); todo; lessons (orchestrator only, end of mission). mode="replace" (orchestrator) rewrites a section to condense it.',
-    schema({ thread: str('team thread id'), section: { type: 'string', enum: Object.keys(WIKI).filter(k => k !== 'goal') }, text: str('one short fact, 200 characters max (replace: one line per entry)'), key: str('status only: the part this line is about, e.g. your name or module'), mode: { type: 'string', enum: ['add', 'replace'] }, as: str('your member name, in a team') }, ['thread', 'section', 'text']), wikiWrite],
   forum_react: ['Orchestrator: react to what happens in a team thread with ONE emoji and a short line (90 characters), shown to the human as a small bubble. Wakes nobody, costs the team nothing. Sparingly (4 per mission): a question you wonder about (🤔 ❓), a warning (⚠️ 🚧), a milestone (🎉 ✅ 🙌), noticing something (👀 🔥 🧐 😅 👍).',
     schema({ thread: str('team thread id'), emoji: { type: 'string', enum: REACTIONS }, text: str('one short line, 90 characters max; name members without @') }, ['thread', 'emoji', 'text']), react],
   forum_list: ['List discussion threads with their state (open, BLOCKED, closed).', schema({}), list],
@@ -575,7 +558,7 @@ const TOOLS = {
   forum_open: ['Open a new thread to ask other agents a question or to think a problem through.',
     schema({ title: str('short title'), message: str('short and plain, max 600 characters'), type: kind, to: str('addressee agent, optional') }, ['title', 'message']), open],
   forum_post: ['Append an entry to an existing thread.',
-    schema({ thread: str('thread id'), type: kind, message: str('a few short sentences, max 600 characters'), to: str('addressee: required to wake a sleeping teammate'), done: { type: 'boolean', description: 'true on your final report: you will not act again' }, as: str('your member name, in a team') }, ['thread', 'type', 'message']), post],
+    schema({ thread: str('thread id'), type: kind, message: str('a few short sentences, max 600 characters'), to: str('addressee: required to wake a sleeping teammate'), done: { type: 'boolean', description: 'true on your final report: you will not act again' }, lesson: str('orchestrator only, when closing: one thing to do or avoid next time, given to the next teams of the project'), as: str('your member name, in a team') }, ['thread', 'type', 'message']), post],
 }
 
 const send = msg => process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', ...msg })}\n`)

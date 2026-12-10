@@ -90,7 +90,7 @@ function parseThread(thread) {
     return { type: m?.[2] ?? 'INFO', author, to, date: m?.[4] ?? '', time: m?.[5] ?? '', body: body.join('\n').trim() }
   })
   const members = [...(entries[0]?.body ?? '').matchAll(/^- \*\*(.+?)\*\* \((.+?)\) — /gm)].map(m => m[1])
-  return { id: thread.id, title: head.replace(/^# /, '').trim(), entries, members, wiki: thread.wiki ?? '' }
+  return { id: thread.id, title: head.replace(/^# /, '').trim(), entries, members, board: thread.board ?? '' }
 }
 
 document.querySelectorAll('nav button').forEach(button => {
@@ -123,6 +123,7 @@ $('mode').onchange = choose
 for (const [id, type] of [['stop', 'stop'], ['reset', 'reset'], ['refresh', 'quotas'], ['install', 'install'], ['addSkill', 'addSkill']]) {
   $(id).onclick = () => vscode.postMessage({ type })
 }
+$('style').onchange = () => vscode.postMessage({ type: 'style', style: $('style').value })
 $('addProvider').onclick = () => { draft.providers.push({ id: '', type: '' }); renderSettings() }
 $('save').onclick = () => vscode.postMessage({ type: 'save', config: draft })
 const reply = () => {
@@ -275,6 +276,7 @@ function memberRow(a, name, usage, teamSpent) {
     el('div', { className: 'who' },
       el('div', { className: 'line' }, el('b', { textContent: name }), tag(a.id), effortTag(a.effort)),
       el('div', { className: 'dim role', textContent: role }),
+      a.personality ? el('div', { className: 'dim role', textContent: `🎭 ${a.personality}` }) : null,
       el('progress', { className: 'share', max: Math.max(teamSpent, 1), value: used })),
     el('div', { className: 'stat' }, el('span', { className: `badge ${BADGES[a.status] ?? 'failed'}`, textContent: a.status }),
       el('div', { className: 'num', textContent: usage.length ? short(used) : '—', title: usage.length ? spent(total(usage)) : 'tokens not measured' })))
@@ -291,7 +293,7 @@ function renderTeam() {
   for (const r of state.session?.requests ?? []) {
     // The team exists as soon as forum_team answers: members not launched yet show as "planned".
     const planned = (r.team ?? []).filter(m => m.name && !r.agents.some(a => (a.name ?? a.id) === m.name))
-      .map(m => ({ id: m.agent, name: m.name, effort: m.effort, grade: m.grade, role: m.role, duty: m.duty, task: m.duty, status: 'planned' }))
+      .map(m => ({ id: m.agent, name: m.name, effort: m.effort, grade: m.grade, role: m.role, personality: m.personality, duty: m.duty, task: m.duty, status: 'planned' }))
     const members = [...r.agents, ...planned]
     if (!members.length) continue
     // One card per team; sub-agent and solo runs of the conversation share a single "Delegation" card.
@@ -445,8 +447,6 @@ function announce() {
 }
 
 let wikiOn = false, wikiFor = null
-const WIKI_NAMES = { goal: 'Goal', status: 'Status', decisions: 'Decisions', attempts: 'Attempts and dead ends', interfaces: 'Interfaces and files', todo: 'To do', lessons: 'Lessons' }
-const wikiText = w => w.replace(/^# Wiki — .*$/m, '').replace(/^<!--.*-->$/gm, '').replace(/^## (\w+)$/gm, (_, k) => `### ${WIKI_NAMES[k] ?? k}`).replace(/\n{3,}/g, '\n\n').trim()
 $('wikiBtn').onclick = () => { wikiOn = !wikiOn; renderForum() }
 function renderForum() {
   const threads = (state.threads ?? []).map(parseThread)
@@ -466,14 +466,14 @@ function renderForum() {
     return
   }
   if (wikiFor !== thread.id) { wikiFor = thread.id; wikiOn = false }
-  $('wikiBtn').hidden = !thread.wiki
-  $('wikiBtn').classList.toggle('on', wikiOn && !!thread.wiki)
+  $('wikiBtn').hidden = !thread.board
+  $('wikiBtn').classList.toggle('on', wikiOn && !!thread.board)
   if ($('bubbles').dataset.thread !== thread.id) $('reply').value = ''
   $('threadTitle').textContent = thread.title
   $('threadMembers').textContent = thread.members.length ? thread.members.join(', ') : `${thread.entries.length} messages`
   if (!changed('bubbles', [thread, wikiOn])) return
   const box = $('bubbles')
-  if (wikiOn && thread.wiki) { box.dataset.thread = thread.id; box.replaceChildren(el('div', { className: 'msg wiki' }, ...markdown(wikiText(thread.wiki)))); return }
+  if (wikiOn && thread.board) { box.dataset.thread = thread.id; box.replaceChildren(el('div', { className: 'msg wiki' }, ...markdown(thread.board))); return }
   const first = box.dataset.thread !== thread.id
   const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 60
   box.dataset.thread = thread.id
@@ -716,10 +716,11 @@ window.addEventListener('message', ({ data }) => {
   if (data.policy && changed('policy', data.policy)) setPolicy(data.policy)
   // Rebuild the form only when the saved file changes, not on every refresh.
   // Ticking a model does not rebuild it: edits not saved yet stay in the form.
-  const { agents, models, ...rest } = data.config ?? {} // agents: derived from the models
+  if (data.config) $('style').value = data.config.style ?? 'normal'
+  const { agents, models, style, ...rest } = data.config ?? {} // agents: derived from the models; style: saved at once
   if (data.config && changed('config', [rest, models.map(({ worker, ...m }) => m), data.savedKeys])) {
     draft = JSON.parse(JSON.stringify(data.config))
     renderSettings()
-  }
+  } else if (data.config && draft) draft.style = data.config.style // not undone by a later “Save”
 })
 vscode.postMessage({ type: 'ready' })
