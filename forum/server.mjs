@@ -68,7 +68,8 @@ function openDebate(text) {
   const mission = Number(HEADER.exec(charters(text).at(-1) ?? '')?.[1]) || 0
   const current = entries(text).filter(e => e.n > mission)
   const ruled = current.findLastIndex(e => ['decision', 'resolved', 'blocked'].includes(e.type))
-  return current.slice(ruled + 1).filter(e => DEBATE.includes(e.type)).length
+  const asking = e => (e.type === 'question' && e.to === 'orchestrator') || (e.type === 'answer' && e.author === 'orchestrator')
+  return current.slice(ruled + 1).filter(e => DEBATE.includes(e.type) && !asking(e)).length
 }
 
 // mkdir is atomic: serialises writers living in different processes.
@@ -357,7 +358,8 @@ Token economy: read only the files you need; do not re-read the whole thread (us
 Debates are short: one proposal, objections once, then the lead posts "decision". A "decision" from the orchestrator is final: apply it, do not argue.
 5. Non-lead: if no teammate depends on you, post that report with done=true and END. Otherwise forum_wait; end after 2 empty waits.
 6. Lead: arbitrate with "decision"; once the done criterion is checked, close the mission with "resolved"; or "blocked" with a precise question if only the human can unblock (also after 2 empty waits).
-Stuck on a hard point (demanding maths, subtle bug) after a real attempt: the lead writes it in a file and posts a "question" with to="orchestrator", who can call an expert.
+Questions to the orchestrator: when a decision about the goal, scope or expected behaviour is open and neither the project nor the wiki settles it, do not guess. Any member posts a "question" with to="orchestrator", in the form of the "grilling" skill: numbered, at most 3, each with your recommended answer. Then forum_wait; meanwhile do what does not depend on it. Never ask for a fact you can find yourself.
+Stuck on a hard point (demanding maths, subtle bug) after a real attempt: the lead writes it in a file and asks the same way; the orchestrator can call an expert.
 Your work is checked against the done criterion. A member who delivers broken, unverified or off-task work gets replaced. Saying early and honestly "I am stuck" or "not tested" is NOT a failure; hiding it, or weakening a test to pass, is the worst one.
 Grades: lead (arbitrates, closes, escalates), senior (design, hard parts, review), junior (bounded tasks, asks the senior).`
 
@@ -473,22 +475,24 @@ async function supervise({ thread }) {
     const fresh = current.filter(e => e.n > watch.n && e.author !== 'orchestrator')
     const objection = fresh.some(e => e.type === 'objection')
     const closed = current.some(e => e.type === 'resolved')
-    if (!blocked && !closed && !watch.stalled && stalled(thread, text)) {
+    const help = fresh.some(e => e.type === 'question' && e.to === 'orchestrator')
+    // A member waiting for the orchestrator's answer is not a stalled team.
+    if (!help && !blocked && !closed && !watch.stalled && stalled(thread, text)) {
       seen.set(key, { ...watch, stalled: true })
       return 'STALLED: every member is waiting or finished and the mission is not closed. Read the thread, then post one "decision" with "to" naming who must act, and call forum_supervise again.'
     }
-    const help = fresh.some(e => e.type === 'question' && e.to === 'orchestrator')
     if (!blocked && !closed && debate < DEBATE_LIMIT && (help || (watch.wakes < MAX_WAKES && (objection || fresh.length >= FOLLOW_EVERY || fresh.some(e => e.author === 'human'))))) {
       seen.set(key, { ...watch, n: current.at(-1).n, wakes: watch.wakes + 1 })
       const news = text.split(/^(?=## \[\d+\] )/m).slice(1).filter(p => Number(HEADER.exec(p)?.[1]) > watch.n).join('')
-      return `${help ? 'EXPERT' : objection ? 'DIVERGENCE' : 'FOLLOW'}: new messages below. Step in only if useful: "blame" (wrong or off track) or "praise" (right), with "to", or a "decision". Otherwise post nothing. Then call forum_supervise again.\n\n${news}`
+      if (help) return `QUESTION: a member asks you, and waits. Answer on the thread with type "answer" and "to" set to its name. Then call forum_supervise again.\n\n${news}`
+      return `${objection ? 'DIVERGENCE' : 'FOLLOW'}: new messages below. Step in only if useful: "blame" (wrong or off track) or "praise" (right), with "to", or a "decision". Otherwise post nothing. Then call forum_supervise again.\n\n${news}`
     }
     if (blocked || debate >= DEBATE_LIMIT) {
       const recent = text.split(/^(?=## \[\d+\] )/m).slice(-Math.min(debate || 3, DEBATE_LIMIT)).join('')
       return blocked ? `BLOCKED: bring the question to the human.\n\n${recent}`
         : `ARBITRATE: ${debate} messages without a decision. Post ONE short "decision" now (pick an option, do not discuss), then call forum_supervise again.\n\n${recent}`
     }
-    if (Date.now() >= end) return 'QUIET: nothing to arbitrate so far. Do not call again; wait for the members results.'
+    if (Date.now() >= end) return 'QUIET: nothing to arbitrate so far. If members are still working, call forum_supervise again: they may ask you a question.'
   }
 }
 

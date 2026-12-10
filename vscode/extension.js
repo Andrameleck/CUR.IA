@@ -88,7 +88,7 @@ function activate(context) {
     let policy = ''
     try { config = lib('config.js').load(); policy = lib('config.js').policy() } catch (error) { fail(error) }
     const s = getSession()
-    post({ type: 'state', clients: lib('clients.js').status(), health: lib('health.js').read(), presets: lib('config.js').PRESETS, history: history().map(({ state, ...meta }) => meta), folder: folder() ?? null, busy: s?.busy ?? false, session: s?.state ?? null, threads: threads(), config, policy, quotas, loadingQuotas })
+    post({ type: 'state', clients: lib('clients.js').status(), health: lib('health.js').read(), presets: lib('config.js').PRESETS, history: history().map(({ state, ...meta }) => meta), folder: folder() ?? null, busy: s?.busy ?? false, session: s?.state ?? null, threads: threads(), config, policy, skills: config ? lib('skills.js').list() : [], skillCount: config ? lib('skills.js').count() : null, quotas, loadingQuotas })
   }
 
   // Local agents are offered to the orchestrator only if they answer.
@@ -244,6 +244,19 @@ function activate(context) {
       let reply
       try { reply = await lib('models.js').listModels(m.address, m.apiKeyEnv, m.api) } catch (error) { reply = { error: error.message } }
       post({ type: 'models', address: m.address, ...reply })
+    },
+    addSkill: async () => {
+      const picked = await vscode.window.showOpenDialog({ canSelectFolders: true, canSelectFiles: false, canSelectMany: false, title: 'Folder of the skill (it contains SKILL.md)', openLabel: 'Add this skill' })
+      if (!picked) return
+      const name = lib('skills.js').add(picked[0].fsPath)
+      vscode.window.showInformationMessage(`CUR.IA: skill “${name}” added to the agents.`)
+      push()
+    },
+    removeSkill: async m => {
+      const choice = await vscode.window.showWarningMessage(`Remove the skill “${m.name}”?`, { modal: true, detail: 'CUR.IA deletes its copy. The folder you added it from is not touched.' }, 'Remove')
+      if (choice !== 'Remove') return
+      lib('skills.js').remove(m.name)
+      push()
     },
     install: () => {
       const terminal = vscode.window.createTerminal({ name: 'CUR.IA: skills + forum', env: { PATH: process.env.PATH } })

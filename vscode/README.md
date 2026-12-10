@@ -17,6 +17,10 @@ The engine is [dsh (DeepSeek Harness)](https://github.com/deepseek-ai/deepseek-h
 
 Nothing else to install. If a subscription needs the [Claude Code](https://code.claude.com/docs/en/setup) or [Codex](https://github.com/openai/codex) client and it is missing, CUR.IA says so when you configure it.
 
+## Agent skills
+
+The agents use [Matt Pocock's skills](https://github.com/mattpocock/skills) (MIT licence): test-driven development, bug diagnosis, code review, design and more. They come with the extension; skills of yours with the same name are kept. You can add your own from the ⚙ tab (a folder with a `SKILL.md` file). Before a substantial task with open decisions, the orchestrator asks you a few questions, each with a recommended answer (skill `grilling`).
+
 ## What the extension writes
 
 Its engine in the extension's storage folder, dsh profiles in `~/.dsh`, agent skills in `~/.agents/skills`, and, for each subscription account, skills and a forum server in that account's configuration folder.

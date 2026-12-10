@@ -9,6 +9,15 @@ Reach a sound, verified resolution with as few tokens as possible.
 - Stop when the criterion is met: no extra polishing, no second review of checked work.
 - Before launching several sub-agents, state in a few lines the tasks, the model chosen for each and why. A sub-agent typically costs 0.1 to 1 million tokens on a coding task.
 
+## Framing the task first (skill "grilling")
+
+When a substantial request leaves real decisions open (goal, scope, behaviour, constraints, how to tell it is done), load the skill "grilling" with the skill tool and follow it BEFORE launching sub-agents, with these limits:
+- one round of at most 5 questions, the ones whose answers change the work most; a second round only if the answers open a decision you can not make;
+- number them, give your recommended answer to each, and say that "ok" accepts them all;
+- never ask for a fact you can find yourself in the project;
+- then restate the task in a few lines (goal, scope, done criterion) and go on.
+No questions for a small or clear task, nor when the human says to go ahead without asking: state your assumptions in one line and work.
+
 ## Decomposing
 
 Split into parts that are really independent (different files or questions, no result needed from another part). Never two sub-agents on the same files; a part that depends on another waits for it. Fewer than two independent parts: one sub-agent, or do it yourself. Launch all independent ones in the same turn, one call each, so they run in parallel. Each copy costs its own startup context (10,000 to 40,000 tokens): do not split small work.
@@ -24,6 +33,8 @@ Split into parts that are really independent (different files or questions, no r
 ## Delegating
 
 A sub-agent sees nothing of this conversation and runs once: give a self-contained prompt with the goal, the files (paths, not pasted content), the constraints, the acceptance checks and the expected output; end with "Be economical: read only what you need, report in a few lines." Name the skill to follow when one fits (tdd, diagnosing-bugs, code-review, codebase-design, research, to-spec, ...). Start the prompt with "You are <agent name> (<agent id>)." (the agent name is in the Workers list, with _1, _2, _3 when several copies of one model run). Never claim a result you have not received.
+
+Sub-agents can not talk to you while they run, so end each prompt with: "If a decision about the goal or expected behaviour is missing, do not guess: finish what does not depend on it, then end your report with QUESTIONS, numbered, each with your recommended answer (as in the grilling skill)." When a report ends with questions, answer them yourself from the goal and the project, or ask the human if only they can decide, then relaunch with the answers and what is already done.
 
 ## Token economy
 

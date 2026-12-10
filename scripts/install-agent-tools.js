@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Give every worker account the Matt Pocock skills and the forum MCP server.
+// Give every worker account the skills (Matt Pocock's and your own) and the forum MCP server.
 // Existing skills with the same name are kept (never overwritten).
 const { execFileSync } = require('child_process')
 const fs = require('fs')
@@ -12,24 +12,10 @@ const ROOT = path.resolve(__dirname, '..')
 const SRC = path.join(ROOT, 'vendor', 'mattpocock-skills')
 const FORUM = path.join(ROOT, 'forum', 'server.mjs')
 if (!fs.existsSync(SRC)) execFileSync('git', ['clone', '-q', 'https://github.com/mattpocock/skills.git', SRC], { stdio: 'inherit' })
-const SKILLS = require(path.join(SRC, '.claude-plugin', 'plugin.json')).skills.map(s => path.join(SRC, s))
-
+// After the clone: the list of bundled skills is read from it.
+const skills = require('../lib/skills')
 function linkSkills(dir) {
-  fs.mkdirSync(dir, { recursive: true })
-  let added = 0
-  let kept = 0
-  for (const source of SKILLS) {
-    const target = path.join(dir, path.basename(source))
-    let existing = null
-    try { existing = fs.lstatSync(target) } catch {}
-    if (existing) {
-      if (!existing.isSymbolicLink() || path.resolve(fs.readlinkSync(target)) !== path.resolve(source)) kept++
-      continue
-    }
-    // A junction needs no special right on Windows.
-    fs.symlinkSync(source, target, process.platform === 'win32' ? 'junction' : 'dir')
-    added++
-  }
+  const { added, kept } = skills.linkInto(dir)
   console.log(`  skills in ${dir}: ${added} added, ${kept} own versions kept`)
 }
 

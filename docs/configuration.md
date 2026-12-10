@@ -106,6 +106,26 @@ The policy is plain text. In the ⚙ tab, add your rules to it, for example:
 These rules are instructions given to the orchestrator, not limits [enforced by the code](architecture.md#enforced-or-asked).
 They apply to Team mode only.
 
+## Your own skills
+
+A skill is a folder containing a `SKILL.md` file: a name, a one-line description that tells agents when to use it, then
+instructions.
+
+```markdown
+---
+name: release-notes
+description: Write release notes from the commits since the last tag. Use when asked for a changelog.
+---
+
+Group changes into Added, Changed and Fixed. One line each, written for users, not developers.
+```
+
+In the ⚙ tab, **Add a skill** copies the folder to `~/.config/curia/skills/` and links it into every account and the
+orchestrator. The folder name (lowercase, digits, dashes) is the skill's name; yours replaces an included skill of the
+same name. Add it again to update it. After adding a new account, use **Install skills and forum**.
+
+Agents act on what a skill says, with their usual rights on your files: only add skills you have read.
+
 ## The three modes
 
 | Mode | How it works | Policy |

@@ -192,6 +192,20 @@ open points and the lessons for later teams.
 The wiki is a Markdown file in `<project>/.forum/wiki/`. In the interface, the **Wiki** button of a thread shows it.
 Details: [docs/forum.md](docs/forum.md#team-wiki).
 
+## Agent skills
+
+The skills the agents follow are **not ours**: they are [Matt Pocock's skills](https://github.com/mattpocock/skills)
+(MIT licence), a set of working methods for software engineering such as `tdd`, `diagnosing-bugs`, `code-review`,
+`codebase-design`, `research` and `to-spec`. CUR.IA installs them for each agent account, without overwriting a skill
+of yours with the same name, and its policy asks the orchestrator to name the relevant one when it delegates a task.
+
+The orchestrator uses one itself: when a substantial request leaves decisions open, it follows `grilling` to ask you a
+few numbered questions, each with a recommended answer, before any work starts. Reply “ok” to accept them all.
+CUR.IA is not affiliated with their author.
+
+**Your own skills**: in the ⚙ tab, “Add a skill” takes any folder containing a `SKILL.md` file
+([details](docs/configuration.md#your-own-skills)).
+
 ## Installation
 
 The packaged extension installs everything by itself on first launch. To install from this repository you need

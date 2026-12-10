@@ -117,7 +117,7 @@ const choose = () => vscode.postMessage({ type: 'orchestrator', agent: $('model'
 $('model').onchange = choose
 $('effort').onchange = choose
 $('mode').onchange = choose
-for (const [id, type] of [['stop', 'stop'], ['reset', 'reset'], ['refresh', 'quotas'], ['install', 'install']]) {
+for (const [id, type] of [['stop', 'stop'], ['reset', 'reset'], ['refresh', 'quotas'], ['install', 'install'], ['addSkill', 'addSkill']]) {
   $(id).onclick = () => vscode.postMessage({ type })
 }
 $('addProvider').onclick = () => { draft.providers.push({ id: '', type: 'claude', configDir: '' }); renderSettings() }
@@ -511,6 +511,17 @@ function renderSettings() {
   $('models').replaceChildren(...draft.providers.map(providerModels))
 }
 
+function renderSkills() {
+  const skills = state.skills ?? []
+  const n = state.skillCount
+  if (!changed('skills', [skills, n])) return
+  $('skillCount').textContent = n ? `${n.total} skills available to the agents: ${n.included} included, ${n.custom} of yours.` : ''
+  $('skills').replaceChildren(...(skills.length ? skills.map(s => el('div', { className: 'head' },
+    el('div', { className: 'grow' }, el('b', { textContent: s.name }), el('div', { className: 'dim', textContent: s.description })),
+    el('button', { className: 'alt', textContent: 'Remove', onclick: () => vscode.postMessage({ type: 'removeSkill', name: s.name }) })))
+    : [el('p', { className: 'dim', textContent: 'None yet.' })]))
+}
+
 // First launch of a Marketplace install: nothing works until the engine is set up.
 function renderSetup(s) {
   document.body.classList.add('needs-setup')
@@ -544,6 +555,7 @@ window.addEventListener('message', ({ data }) => {
   renderHistory()
   renderForum()
   announce()
+  renderSkills()
   if (data.policy && changed('policy', data.policy)) setPolicy(data.policy)
   // Rebuild the form only when the saved file changes, not on every refresh.
   if (data.config && changed('config', data.config)) {

@@ -20,7 +20,19 @@ a model call, with its context.
 
 `forum_supervise` blocks the same way for the orchestrator, and wakes it on an objection, a question addressed to it, a
 message from you, every 4 new messages (these wake-ups are capped at 6 per mission), a debate of 8 messages without a
-decision, a blocker, a stalled team or the end. After 9 quiet minutes it stops supervising and waits for the results.
+decision, a blocker, a stalled team or the end. After 9 quiet minutes it returns, and is asked to resume if members are
+still working.
+
+## Questions to the orchestrator
+
+A member facing an open decision (goal, scope, expected behaviour) posts a `question` addressed to the orchestrator, in
+the form of the `grilling` skill: numbered, at most 3, each with a recommended answer. The orchestrator is woken and
+replies with an `answer` on the thread; when only you can decide, it asks you first. These exchanges are visible in the
+**Forum** tab and do not count towards the debate limit. That the members ask and the orchestrator answers this way is
+an instruction to the models; waking the orchestrator is done by the server.
+
+Delegation mode has no forum: a sub-agent ends its report with its questions, and the orchestrator relaunches it with
+the answers.
 
 ## Limits
 
