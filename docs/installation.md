@@ -37,6 +37,16 @@ Each Claude account is a configuration folder (`~/.claude-<name>`); Codex uses `
 Declare them in the ⚙ tab or in `config/providers.json` (see [configuration](configuration.md)). CUR.IA never reads
 OAuth tokens: it runs the official clients.
 
+## Skills
+
+The 27 published skills of [Matt Pocock](https://github.com/mattpocock/skills) are installed automatically: at first
+launch of the packaged extension, or by `scripts/install-agent-tools.sh` from the repository. After adding an account,
+run it again with the **Install skills and forum** button of the ⚙ tab.
+
+Neither updates them. From the repository: `git -C vendor/mattpocock-skills pull`, then run the script again. The
+packaged extension ships the version present in `vendor/` when the package was built. To add your own, see
+[configuration](configuration.md#your-own-skills).
+
 ## Upgrading from “Agent Harness”
 
 `install-extension.sh` uninstalls the old `local.agent-harness` extension. The `agentHarness.root` setting became
@@ -52,9 +62,11 @@ OAuth tokens: it runs the official clients.
 
 ## Marketplace package
 
-`scripts/package-marketplace.sh` builds `dist/curia-<version>.vsix`, which contains the engine. A new version of the
+`scripts/package-marketplace.sh` builds `dist/curia-<version>.vsix`, which contains the engine. Only files tracked by
+git are included, so commit new files first. It removes `vscode/root.txt`: run `scripts/install-extension.sh` again to
+use your repository afterwards. A new version of the
 extension (`version` in `vscode/package.json`) updates the engine and keeps the user's configuration. If `curia.root`
 is set, that repository is used instead.
 
 Before publishing: create a publisher at <https://marketplace.visualstudio.com/manage>, put its identifier in
-`publisher` (`vscode/package.json`), build the package again and upload it from that page.
+`publisher` and remove `"private": true` (`vscode/package.json`), build the package again and upload it from that page.

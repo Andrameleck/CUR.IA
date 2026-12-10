@@ -160,6 +160,8 @@ and you can follow and join the conversation.
   asked to settle it; after 12 the server refuses more until someone decides.
 - **Supervision without hovering.** The orchestrator is woken by objections, blockers, stalls and new messages. It can
   rule, praise or correct, and leave small emoji reactions. What only you can decide is brought to you.
+- **Questions to the orchestrator.** A member can ask it to settle an open decision; question and answer stay in the
+  thread and do not count towards the debate limit.
 - **You can join in.** Write in a thread from the interface: your message wakes the waiting agents.
 - **Cheap waiting.** A waiting agent makes no model call. Waking up does cost one, with its context.
 - **Notifications.** A bubble tells you when a team starts talking; click it to open the thread.
@@ -192,19 +194,26 @@ open points and the lessons for later teams.
 The wiki is a Markdown file in `<project>/.forum/wiki/`. In the interface, the **Wiki** button of a thread shows it.
 Details: [docs/forum.md](docs/forum.md#team-wiki).
 
+## It asks before it guesses
+
+- **Before the work**: when a substantial request leaves real decisions open, the orchestrator asks you a few numbered
+  questions, each with a recommended answer. Reply “ok” to accept them all. Small or clear tasks start at once.
+- **During the work** (Team mode): a member facing an open decision asks the orchestrator on the forum, which answers
+  there, or asks you first when only you can decide. In Delegation mode, sub-agents return their questions with their
+  report.
+
+These are instructions given to the models, not something the code can force.
+
 ## Agent skills
 
 The skills the agents follow are **not ours**: they are [Matt Pocock's skills](https://github.com/mattpocock/skills)
-(MIT licence), a set of working methods for software engineering such as `tdd`, `diagnosing-bugs`, `code-review`,
-`codebase-design`, `research` and `to-spec`. CUR.IA installs them for each agent account, without overwriting a skill
-of yours with the same name, and its policy asks the orchestrator to name the relevant one when it delegates a task.
+(MIT licence), working methods for software engineering such as `tdd`, `diagnosing-bugs`, `code-review`,
+`codebase-design` and `grilling` (the one behind the questions above). CUR.IA includes the 27 he publishes (not his
+beta or rarely used ones) and gives the same set to every agent, whatever its provider. It is not affiliated with their
+author.
 
-The orchestrator uses one itself: when a substantial request leaves decisions open, it follows `grilling` to ask you a
-few numbered questions, each with a recommended answer, before any work starts. Reply “ok” to accept them all.
-CUR.IA is not affiliated with their author.
-
-**Your own skills**: in the ⚙ tab, “Add a skill” takes any folder containing a `SKILL.md` file
-([details](docs/configuration.md#your-own-skills)).
+**Your own skills**: in the ⚙ tab, “Add a skill” takes any folder containing a `SKILL.md` file; the tab also shows how
+many skills the agents have ([details](docs/configuration.md#your-own-skills)).
 
 ## Installation
 
@@ -224,7 +233,8 @@ scripts/install-extension.sh      # packages and installs the extension, then re
 ## Usage
 
 Open a project folder in VS Code, then click the **CUR.IA** icon in the activity bar or run “CUR.IA: Open”. Tabs:
-**Chat** (with the orchestrator), **Team** (agents, tokens, quotas), **Forum**, **⚙** (policy, providers, models).
+**Chat** (with the orchestrator), **Team** (agents, tokens, quotas), **Forum**, **⚙** (policy, providers, models,
+skills).
 Conversations are kept in a history and can be resumed; the **Team** tab shows tokens per agent and per team
 (orchestrator included) and account quotas when they exist.
 From the command line: `scripts/dsh.sh` from your project.
@@ -251,7 +261,7 @@ its next step, without interrupting the current model call or tool. A comment se
 | Path | Contents |
 |---|---|
 | `config/providers.json` | single source: providers, model catalogue, orchestrator (local, not in git) |
-| `lib/` | configuration generation, provider presets, quotas, server health, keys |
+| `lib/` | configuration generation, provider presets, quotas, server health, keys, skills |
 | `dsh/` | orchestrator policy and dsh patches (some files are generated) |
 | `forum/server.mjs` | the forum's MCP server |
 | `plugins/` | orchestrator adapter, token metering, mid-turn comments, test plugin |

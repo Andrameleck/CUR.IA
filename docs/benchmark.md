@@ -55,7 +55,8 @@ H3 to H5 need the switches described in the [roadmap](roadmap.md). The intended 
    Each run starts from a clean copy of the project, with an empty `.forum` (lessons would leak between runs).
    Each mode has its own instructions, so a difference between modes includes the effect of those texts: keep them
    unchanged and publish them with the results.
-3. **No human in the loop**: the prompt must tell the orchestrator to launch without asking for approval.
+3. **No human in the loop**: the prompt must tell the orchestrator to go ahead without asking, neither for approval
+   nor framing questions. State the tasks completely, so that no decision is left open.
 4. **Repetitions**: models are not deterministic. Randomise the order. 3 runs per task and mode are enough for a
    pilot, not for a firm conclusion: size the full campaign from the spread seen in the pilot.
 5. **Judging**: automatic checks only for success, independent from the agents (tests they cannot see or edit). If

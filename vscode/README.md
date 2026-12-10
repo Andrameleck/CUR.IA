@@ -19,7 +19,11 @@ Nothing else to install. If a subscription needs the [Claude Code](https://code.
 
 ## Agent skills
 
-The agents use [Matt Pocock's skills](https://github.com/mattpocock/skills) (MIT licence): test-driven development, bug diagnosis, code review, design and more. They come with the extension; skills of yours with the same name are kept. You can add your own from the ⚙ tab (a folder with a `SKILL.md` file). Before a substantial task with open decisions, the orchestrator asks you a few questions, each with a recommended answer (skill `grilling`).
+The agents use [Matt Pocock's skills](https://github.com/mattpocock/skills) (MIT licence): test-driven development, bug diagnosis, code review, design and more. They come with the extension; skills of yours with the same name are kept. You can add your own from the ⚙ tab (a folder with a `SKILL.md` file), which also shows how many the agents have.
+
+## It asks before it guesses
+
+Before a substantial task with open decisions, the orchestrator asks you a few questions, each with a recommended answer. During a team's work, agents ask the orchestrator on the forum, where you can read the exchange.
 
 ## What the extension writes
 

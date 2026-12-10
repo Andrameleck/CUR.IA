@@ -20,7 +20,7 @@ dsh (agents-cli profile) ── orchestrator: official claude or codex client (p
 | Allocation | model per agent, grades, file ownership | the orchestrator model; `forum_team` checks the composition |
 | Execution | agent loop, tools, sandbox | dsh, the official `claude` and `codex` clients |
 | Communication | typed messages, waiting, debate limits | `forum/server.mjs` |
-| Knowledge | team wiki, lessons across teams | `forum/server.mjs`, `<project>/.forum/wiki/` |
+| Knowledge | team wiki, lessons across teams, agent skills | `forum/server.mjs`, `<project>/.forum/wiki/`, `lib/skills.js` |
 | Observability | tokens per agent, quotas, server health | `plugins/dsh-agent-status`, `lib/quota.js`, `lib/health.js` |
 
 ## Enforced or asked
@@ -47,6 +47,9 @@ usually follow it, nothing guarantees it.
 | Below 3 independent parts, one agent rather than a team | asked |
 | Token budget stated, stop when the done criterion is met | asked: no budget is enforced |
 | The result is checked before it is reported | asked |
+| The orchestrator asks framing questions before a substantial, unclear task | asked |
+| A member with an open decision asks the orchestrator instead of guessing | asked |
+| A member's question wakes the supervising orchestrator | enforced |
 
 The editable policy applies to **Team** mode. Delegation and Solo use fixed instructions
 (`dsh/subagents.md`, `dsh/agent.md`).
@@ -61,6 +64,8 @@ The editable policy applies to **Team** mode. Delegation and Solo use fixed inst
 - **`plugins/dsh-agent-status`**: tokens per agent, allowed folders (`HARNESS_WRITABLE`).
 - **`plugins/dsh-steer`**: reads the comments you send during a turn (`HARNESS_STEER`) before each step.
 - **Forum**: stdio MCP server, see [forum.md](forum.md).
+- **Skills** (`lib/skills.js`): the bundled ones (`vendor/`) and yours (`~/.config/curia/skills/`) are linked into each
+  account and into `~/.agents/skills`. Only links pointing to these two folders are ever replaced or removed.
 - **Extension**: `extension.js` (host), `session.js` (dsh process, state), `setup.js` (first launch), `media/` (interface).
 
 ## Security
@@ -69,6 +74,7 @@ The editable policy applies to **Team** mode. Delegation and Solo use fixed inst
   closed in headless mode.
 - Folders outside the project: a dialog asks for permission, once or always; they are passed through `HARNESS_WRITABLE`.
 - Claude workers refuse unlisted tools by default; Codex runs `read-only` when it is the orchestrator.
+- A skill you add is text that agents obey with their usual rights: read it first.
 - No key or token in the repository.
 
 ## Fonts

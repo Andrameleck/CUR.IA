@@ -106,6 +106,13 @@ The policy is plain text. In the ⚙ tab, add your rules to it, for example:
 These rules are instructions given to the orchestrator, not limits [enforced by the code](architecture.md#enforced-or-asked).
 They apply to Team mode only.
 
+## Questions before the work
+
+In all three modes, the policy asks the orchestrator to load the `grilling` skill when a substantial request leaves
+decisions open: one round of at most 5 numbered questions, each with a recommended answer, then a short restatement of
+the task. To skip it, say so in your message (“go ahead without asking”), or edit the *Framing the task first* section
+of the Team policy. If you saved your own policy before this was added, use **Default version** to get it.
+
 ## Your own skills
 
 A skill is a folder containing a `SKILL.md` file: a name, a one-line description that tells agents when to use it, then

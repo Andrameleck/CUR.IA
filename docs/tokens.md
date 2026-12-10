@@ -9,7 +9,9 @@ Goal: a verified result at the lowest cost. This is a design objective: the savi
 4. **Event-based waiting** and message limits (enforced by the forum server); no re-reading of work already checked.
 5. **Measurement**: the Team tab shows tokens per agent and per team, orchestrator included. Most measured tokens are
    cache reads (about 10.3 M of 11.7 M in one trial): compare fresh tokens, cached tokens and subscription quotas with care.
-6. **Quotas**: `claude -p /usage` and `codex app-server` (`account/rateLimits/read`); between equally suited accounts,
+6. **Questions early**: a few questions before the work (and from members during it) cost some calls; the intent is to
+   avoid redoing work built on a wrong guess.
+7. **Quotas**: `claude -p /usage` and `codex app-server` (`account/rateLimits/read`); between equally suited accounts,
    the orchestrator is asked to take the one with the most headroom.
 
 ## What is recorded
