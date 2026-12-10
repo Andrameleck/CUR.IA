@@ -343,3 +343,14 @@ body.needs-setup nav, body.needs-setup main { display: none; }
 #setup label.choice input { width: auto; }
 #setup pre.command { user-select: all; white-space: pre-wrap; word-break: break-all; padding: 6px 8px; font: 12px var(--mono); background: var(--vscode-input-background); border: 1px solid var(--line, #8884); border-radius: 4px; }
 .setuplog { max-height: 9em; overflow: hidden; white-space: pre-wrap; word-break: break-all; font: 11px var(--mono); opacity: .6; }
+
+/* the orchestrator's questions, above the message box */
+#ask { margin: 6px 14px 0; padding: 10px 12px; max-height: 55vh; overflow-y: auto; flex: none; background: var(--vscode-dropdown-background, #252526); border: 1px solid var(--gold, var(--vscode-focusBorder)); border-radius: 12px; }
+#ask[hidden] { display: none; }
+#ask fieldset { border: 0; padding: 0; margin: 0 0 10px; }
+#ask legend { padding: 0; margin-bottom: 4px; font-weight: 600; }
+#ask label.option { display: flex; align-items: center; gap: 8px; padding: 3px 4px; border-radius: 6px; cursor: pointer; }
+#ask label.option:hover { background: var(--vscode-list-hoverBackground, #8882); }
+#ask label.option input { width: auto; margin: 0; flex: none; }
+#ask label.option input.own { flex: 1; padding: 3px 6px; }
+#ask .row { margin-top: 4px; }

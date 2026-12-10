@@ -136,12 +136,64 @@ $('reply').onkeydown = e => {
 $('back').onclick = () => { current = null; renderForum() }
 $('openFile').onclick = () => vscode.postMessage({ type: 'openThread', id: current })
 
+// The orchestrator's questions: a ```ask block holding JSON (lib/config.js asks for it). A block that does not parse
+// stays as it was written.
+const ASK = /```ask\s*\n([\s\S]*?)\n```/
+function questionsIn(text) {
+  const block = ASK.exec(text)
+  if (!block) return null
+  try {
+    const list = JSON.parse(block[1])
+    const valid = Array.isArray(list) && list.length && list.every(q => typeof q.question === 'string' && Array.isArray(q.options) && q.options.every(o => typeof o === 'string'))
+    return valid ? list.slice(0, 5) : null
+  } catch { return null }
+}
+// In the conversation, the block reads as a plain list.
+function readable(text) {
+  const list = questionsIn(text)
+  return list ? text.replace(ASK, () => list.map((q, i) => `**${i + 1}. ${q.question}**\n${q.options.join(' · ')}`).join('\n\n')) : text
+}
+
+let dismissed = '' // the questions the human closed or answered
+function renderAsk() {
+  const messages = state.session?.messages ?? []
+  // Only the questions of the last answer: not once the human has written again.
+  const since = messages.slice(messages.findLastIndex(m => m.who === 'user') + 1)
+  const text = since.findLast(m => m.who === 'orchestrator' && questionsIn(m.text))?.text
+  const list = text && !state.busy ? questionsIn(text) : null
+  const key = list ? `${messages.length} ${text}` : ''
+  const show = !!list && key !== dismissed
+  $('ask').hidden = !show
+  if (!changed('ask', show ? key : '') || !show) return
+  const close = () => { dismissed = key; $('ask').hidden = true }
+  const items = list.map((q, i) => {
+    const type = q.multiple ? 'checkbox' : 'radio'
+    // The first option is the recommended one.
+    const boxes = q.options.map((option, j) => el('input', { type, name: `ask${i}`, value: option, checked: j === 0 }))
+    const other = el('input', { type, name: `ask${i}`, value: '' })
+    const own = el('input', { type: 'text', className: 'own', placeholder: 'Other: write your own answer' })
+    own.oninput = () => { other.checked = !!own.value.trim() || (!q.multiple && other.checked) }
+    const answer = () => [...boxes.filter(b => b.checked).map(b => b.value), ...(other.checked && own.value.trim() ? [own.value.trim()] : [])].join(', ')
+    return { q, answer, node: el('fieldset', {}, el('legend', { textContent: `${i + 1}. ${q.question}` }),
+      ...boxes.map(box => el('label', { className: 'option' }, box, el('span', { textContent: box.value }))),
+      el('label', { className: 'option' }, other, own)) }
+  })
+  $('ask').replaceChildren(...items.map(i => i.node), el('div', { className: 'row' },
+    el('button', { textContent: 'Send answers', onclick: () => {
+      const answers = items.map((i, n) => `${n + 1}. ${i.q.question} → ${i.answer() || 'no preference'}`).join('\n')
+      close()
+      vscode.postMessage({ type: 'send', text: answers })
+    } }),
+    el('button', { className: 'alt', textContent: 'Dismiss', title: 'Answer in the message box instead', onclick: close })))
+}
+
 function renderChat() {
+  renderAsk()
   const messages = state.session?.messages ?? []
   const empty = state.config && !state.config.agents.length
   if (changed('chat', [messages, state.folder, empty])) {
     $('messages').replaceChildren(...(messages.length
-      ? messages.map(m => el('div', { className: `msg ${m.who}` }, ...(m.who === 'orchestrator' ? markdown(m.text) : [m.text])))
+      ? messages.map(m => el('div', { className: `msg ${m.who}` }, ...(m.who === 'orchestrator' ? markdown(readable(m.text)) : [m.text])))
       : [el('p', { className: 'empty dim', textContent: empty ? 'Welcome. Add a provider in the ⚙ tab (subscription, API key or local server), then “Save”.' : state.folder ? 'The curia is in session: what do you want to build?' : 'Open a project folder to start.' })]))
     $('messages').scrollTop = $('messages').scrollHeight
   }
@@ -305,7 +357,7 @@ function showHistory(index, st) {
   $('historyBody').replaceChildren(
     el('h3', { textContent: 'Missions' }), ...missionsOf(st),
     el('h3', { textContent: 'Messages' }),
-    ...st.messages.map(m => el('div', { className: `msg ${m.who}` }, ...(m.who === 'orchestrator' ? markdown(m.text) : [m.text]))))
+    ...st.messages.map(m => el('div', { className: `msg ${m.who}` }, ...(m.who === 'orchestrator' ? markdown(readable(m.text)) : [m.text]))))
   renderHistory()
 }
 const closeHistory = () => { viewed = null; $('historyPanel').hidden = true; renderHistory() }

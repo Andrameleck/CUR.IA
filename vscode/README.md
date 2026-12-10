@@ -28,7 +28,7 @@ The agents use [Matt Pocock's skills](https://github.com/mattpocock/skills) (MIT
 
 ## It asks before it guesses
 
-Before a substantial task with open decisions, the orchestrator asks you a few questions, each with a recommended answer. During a team's work, agents ask the orchestrator on the forum, where you can read the exchange.
+Before a substantial task with open decisions, the orchestrator asks you a few questions in a form: pick among the choices (the recommended one is preselected) or write your own answer. During a team's work, agents ask the orchestrator on the forum, where you can read the exchange.
 
 ## What the extension writes
 
