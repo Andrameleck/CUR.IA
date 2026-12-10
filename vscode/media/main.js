@@ -7,7 +7,7 @@ const el = (tag, props = {}, ...children) => {
   return node
 }
 const GRADES = { lead: 'Team lead', senior: 'Senior', junior: 'Junior' }
-const TYPES = { reaction: 'reaction', question: 'question', answer: 'answer', proposal: 'proposal', objection: 'objection', decision: '✔ decision', info: 'info', praise: '👏 well done', blame: '🧐 correction', blocked: '⛔ blocked', resolved: '✔ resolved' }
+const TYPES = { reaction: 'reaction', question: 'question', answer: 'answer', proposal: 'proposal', objection: 'objection', task: 'task', decision: '✔ decision', info: 'info', praise: '👏 well done', blame: '🧐 correction', blocked: '⛔ blocked', resolved: '✔ resolved' }
 let state = {}
 let draft = null // settings being edited; null = mirror of the saved config
 let current = null // opened forum thread
@@ -267,7 +267,7 @@ const total = list => list.reduce((t, u) => ({ in: t.in + u.in, cached: t.cached
 const spent = u => `${short(u.in + u.out)} tokens (${short(u.in)} read${u.cached ? `, ${short(u.cached)} of them cached` : ''} · ${short(u.out)} written)`
 const sum = u => u.in + u.out
 function memberRow(a, name, usage, teamSpent) {
-  const role = a.grade ? GRADES[a.grade] ?? a.grade : 'Single agent'
+  const role = a.grade ? [a.role, GRADES[a.grade] ?? a.grade].filter(Boolean).join(' · ') : 'Single agent'
   const used = usage.length ? sum(total(usage)) : 0
   return el('div', { className: 'member', title: a.duty || a.task }, avatar(name),
     el('div', { className: 'who' },
@@ -289,7 +289,7 @@ function renderTeam() {
   for (const r of state.session?.requests ?? []) {
     // The team exists as soon as forum_team answers: members not launched yet show as "planned".
     const planned = (r.team ?? []).filter(m => m.name && !r.agents.some(a => (a.name ?? a.id) === m.name))
-      .map(m => ({ id: m.agent, name: m.name, effort: m.effort, grade: m.grade, duty: m.duty, task: m.duty, status: 'planned' }))
+      .map(m => ({ id: m.agent, name: m.name, effort: m.effort, grade: m.grade, role: m.role, duty: m.duty, task: m.duty, status: 'planned' }))
     const members = [...r.agents, ...planned]
     if (!members.length) continue
     // One card per team; sub-agent and solo runs of the conversation share a single "Delegation" card.
@@ -312,6 +312,7 @@ function renderTeam() {
         el('div', { className: 'title' }, el('h3', { textContent: t.name ?? 'Delegation' }),
           el('div', { className: 'dim mission', textContent: t.missions.length > 1 ? `${t.missions.length} missions · latest: ${t.missions.at(-1)}` : t.missions[0] })),
         all ? el('div', { className: 'chip', title: spent(total([...Object.values(t.usage).flat(), lead])) }, el('b', { textContent: short(all) }), el('span', { textContent: 'tokens' })) : null),
+      t.delegation ? null : el('div', { className: 'dim', textContent: 'Led by the orchestrator' }),
       // One row per named agent: copies of a model are separate agents.
       ...[...Map.groupBy(t.members, a => a.name ?? a.id).entries()].map(([name, runs]) => {
         const a = runs.find(c => c.status === 'running') ?? runs.at(-1)
@@ -551,12 +552,15 @@ function providerModels(p) {
   const mine = draft.models.filter(m => m.provider === p.id)
   const title = el('span', { className: 'dim' })
   const count = () => { title.textContent = `${p.id} — ${mine.filter(m => m.worker !== false).length} of ${mine.length} for agents${status}` }
+  const set = (m, on) => { if (on) delete m.worker; else m.worker = false; count() }
+  // Saved at once: a selection waiting for “Save” would silently not apply.
+  const keep = () => vscode.postMessage({ type: 'workers', workers: Object.fromEntries(mine.map(m => [m.id, m.worker !== false])) })
   const boxes = mine.map(m => {
     const box = el('input', { type: 'checkbox', className: 'check', checked: m.worker !== false })
-    box.onchange = () => { if (box.checked) delete m.worker; else m.worker = false; count() }
+    box.onchange = () => { set(m, box.checked); keep() }
     return { m, box }
   })
-  const all = on => () => { for (const { box } of boxes) { box.checked = on; box.onchange() } }
+  const all = on => () => { for (const { m, box } of boxes) { box.checked = on; set(m, on) } keep() }
   count()
   return el('div', { className: 'group' },
     el('div', { className: 'head' }, title, el('span', { className: 'grow' }),
@@ -699,7 +703,9 @@ window.addEventListener('message', ({ data }) => {
   renderSkills()
   if (data.policy && changed('policy', data.policy)) setPolicy(data.policy)
   // Rebuild the form only when the saved file changes, not on every refresh.
-  if (data.config && changed('config', [data.config, data.savedKeys])) {
+  // Ticking a model does not rebuild it: edits not saved yet stay in the form.
+  const { agents, models, ...rest } = data.config ?? {} // agents: derived from the models
+  if (data.config && changed('config', [rest, models.map(({ worker, ...m }) => m), data.savedKeys])) {
     draft = JSON.parse(JSON.stringify(data.config))
     renderSettings()
   }

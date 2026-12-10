@@ -10,10 +10,10 @@ import { createInterface } from 'node:readline'
 
 const DIR = resolve(process.env.FORUM_DIR || '.forum')
 const AGENT = process.env.FORUM_AGENT || 'unknown'
-const TYPES = ['question', 'answer', 'proposal', 'objection', 'decision', 'info', 'praise', 'blame', 'blocked', 'resolved', 'reaction']
+const TYPES = ['question', 'answer', 'proposal', 'objection', 'task', 'decision', 'info', 'praise', 'blame', 'blocked', 'resolved', 'reaction']
 const REACTIONS = ['👍', '🎉', '🤔', '❓', '👀', '⚠️', '🔥', '🧐', '🚧', '✅', '🙌', '😅']
 const MAX_REACTIONS = Number(process.env.FORUM_MAX_REACTIONS) || 4 // per mission: each one costs the orchestrator a call
-// Hard stop against endless exchanges: past this, only the lead can close.
+// Hard stop against endless exchanges: past this, only a ruling can close.
 const MAX_ENTRIES = Number(process.env.FORUM_MAX_ENTRIES) || 60
 // A blocked call costs no tokens: wait long, and wake the agent only for a reason.
 const WAIT_MAX_S = Number(process.env.FORUM_WAIT_S) || 540
@@ -21,7 +21,8 @@ const WAIT_MAX_S = Number(process.env.FORUM_WAIT_S) || 540
 const DEBATE_LIMIT = Number(process.env.FORUM_DEBATE_LIMIT) || 8
 const DEBATE_HARD = DEBATE_LIMIT + 4
 const DEBATE = ['question', 'answer', 'proposal', 'objection']
-const GRADES = ['lead', 'senior', 'junior']
+// The orchestrator leads every team: no member holds that role.
+const GRADES = ['senior', 'junior']
 const LEVELS = ['low', 'medium', 'high']
 const HEADER = /^## \[(\d+)\] ([A-Z]+) — (.+?) — /
 
@@ -35,6 +36,7 @@ const MEMBER = /^- \*\*(.+?)\*\* \((.+?)\) — /gm
 const charters = text => text.split(/^(?=## \[\d+\] )/m)
   .filter(part => HEADER.exec(part)?.[3].split(' → ')[0] === 'orchestrator' && part.includes('### Members'))
 const membersOf = charter => [...(charter ?? '').matchAll(MEMBER)].map(m => ({ name: m[1], agent: m[2] }))
+const gradeOf = (text, name) => (charters(text).at(-1) ?? '').split('\n').find(l => l.startsWith(`- **${name}** (`))?.split(' — ')[1]
 
 // In a team thread, entries are signed "Name (model)". One account serves many
 // agents, so each one says who it is with "as".
@@ -114,7 +116,20 @@ function write({ thread, type, message, to, as, done }, charter = false) {
       throw new Error(`thread is full (${MAX_ENTRIES} entries): only blocked, decision or resolved are accepted`)
     }
     if (DEBATE.includes(type) && charters(text).length && openDebate(text) >= DEBATE_HARD) {
-      throw new Error('the debate is closed: no more questions or proposals until a "decision". Lead: decide now. Others: wait.')
+      throw new Error('the debate is closed: no more questions or proposals until the orchestrator posts a "decision". Wait.')
+    }
+    if (type === 'resolved' && charters(text).length && !['orchestrator', 'human'].includes(signature(text, as))) {
+      throw new Error('only the orchestrator, who leads the team, closes the mission: post your report with to="orchestrator" and done=true')
+    }
+    // Tasks follow the hierarchy: the orchestrator gives them to anyone, a senior to a junior.
+    if (type === 'task' && charters(text).length) {
+      const from = signature(text, as).replace(/ \(.*\)$/, '')
+      const aim = oneLine(to ?? '')
+      if (!membersOf(charters(text).at(-1)).some(m => m.name === aim)) throw new Error('"task" needs "to": the name of the member who must do it')
+      if (from !== 'orchestrator' && from !== 'human' && !(gradeOf(text, from) === 'senior' && gradeOf(text, aim) === 'junior')) {
+        throw new Error('only a senior gives a task to a junior (or the orchestrator to anyone). To challenge a teammate, post a "question" or an "objection".')
+      }
+      if (age(stateFile(thread, aim, 'done')) < Infinity) throw new Error(`${aim} has already ended and will not read it: tell the orchestrator (type "question", to="orchestrator"), who can relaunch them`)
     }
     const target = to ? ` → ${oneLine(to)}` : ''
     appendFileSync(file, `\n## [${n}] ${type.toUpperCase()} — ${signature(text, as)}${target} — ${stamp()}\n\n${body}\n`)
@@ -218,6 +233,12 @@ async function wait({ thread, after = 0, timeout_seconds = WAIT_MAX_S, as }) {
   }
 }
 
+// Every member posted its final report: time for the orchestrator to check and close.
+function finished(thread, text) {
+  const names = membersOf(charters(text).at(-1)).map(m => m.name)
+  return names.length > 0 && names.every(n => age(stateFile(thread, n, 'done')) < Infinity)
+}
+
 // Every member asleep or finished, and at least one asleep: nobody will move.
 function stalled(thread, text) {
   const names = membersOf(charters(text).at(-1)).map(m => m.name)
@@ -249,7 +270,6 @@ const wikiParse = text => {
 }
 const wikiRender = (title, w) => `# Wiki — ${title}\n\n${Object.entries(WIKI).map(([k, name]) => `## ${k}\n<!-- ${name} -->\n${w[k].join('\n')}`).join('\n\n')}\n`
 const wikiTitle = text => /^# Wiki — (.+)$/m.exec(text)?.[1] ?? ''
-const leadOf = threadText => /^- \*\*(.+?)\*\* \(.+?\) — lead — /m.exec(charters(threadText).at(-1) ?? '')?.[1]
 const recentLessons = () => { try { return readFileSync(LESSONS, 'utf8').split('\n').filter(l => l.startsWith('- ')).slice(-8).join('\n').slice(-1200) } catch { return '' } }
 
 // Called when a team (or a new mission) is created: the goal section always reflects the current mission.
@@ -310,10 +330,10 @@ function wikiWrite({ thread, section, text, key, mode = 'add', as }) {
   if (!Object.hasOwn(WIKI, section) || section === 'goal') throw new Error(`section must be one of: ${Object.keys(WIKI).filter(k => k !== 'goal').join(', ')}`)
   const threadText = readFileSync(fileOf(thread), 'utf8')
   const author = signature(threadText, as).replace(/ \(.*\)$/, '')
-  const lead = author === 'orchestrator' || author === leadOf(threadText)
-  if (section === 'lessons' && !lead) throw new Error('lessons are written by the lead or the orchestrator when the mission ends')
+  const lead = author === 'orchestrator'
+  if (section === 'lessons' && !lead) throw new Error('lessons are written by the orchestrator when the mission ends')
   if (!['add', 'replace'].includes(mode)) throw new Error('mode is "add" (default) or "replace"')
-  if (mode === 'replace' && !lead) throw new Error('only the lead or the orchestrator rewrites a whole section (to condense it)')
+  if (mode === 'replace' && !lead) throw new Error('only the orchestrator rewrites a whole section (to condense it)')
   const lines = (mode === 'replace' ? String(text ?? '').split('\n') : [String(text ?? '')]).map(oneLine).filter(Boolean)
   if (!lines.length) throw new Error('"text" is required')
   for (const l of lines) if (l.length > WIKI_ENTRY) throw new Error(`entry too long (${l.length}, max ${WIKI_ENTRY}): one short fact per line (max ${WIKI_ENTRY} characters), details go in a project file that you name`)
@@ -348,21 +368,21 @@ function wikiWrite({ thread, section, text, key, mode = 'add', as }) {
 
 const PROTOCOL = `### Team protocol
 
-Your name and agent id are in your task. Members run in parallel and talk HERE, directly. Always pass as="<your name>" to forum_post and forum_wait.
+The orchestrator leads the team: it gave you the project, settles disagreements, closes the mission and speaks to the human. Sort out ordinary matters between yourselves; call on it only when it is really needed. Your name and agent id are in your task. Members run in parallel and talk HERE, directly. Always pass as="<your name>" to forum_post and forum_wait.
 Writing (the human reads along): language of the goal, 1-4 short plain sentences, teammates called by name, a bit of humour welcome, no ceremony. Specs, code, lists, logs go in a project file (e.g. NOTES.md): name the file.
 Token economy: read only the files you need; do not re-read the whole thread (use forum_wait "after"); post only what changes something; no "ok thanks" messages; do not duplicate a teammate's work or checks.
 1. forum_wiki_read(thread) FIRST: the team's shared memory (goal, status, decisions, dead ends, interfaces) in a few lines. Read the thread itself only for what is new. Say in one sentence that you are in.
-2. Do your tasks, editing only your own files. Ask the owner for changes in theirs. The wiki is the team's shared memory and every member reads it: keep it SMALL and direct, each line costs tokens for everyone. The server already copies rulings (decisions) and final reports into it. Write yourself (forum_wiki_write, as=<your name>) only what changes what a teammate will do, and only at a milestone, not as a diary: status (key = your part, one line, replaced), attempts (a dead end: what failed and why, so nobody retries it), interfaces (file, command, contract others call). 200 characters max per entry, no narration, no duplicate of the thread, never what the code already says. The lead or orchestrator ends the mission with 1-3 "lessons" (what to do or avoid next time).
+2. Do your tasks, editing only your own files. Ask the owner for changes in theirs. The wiki is the team's shared memory and every member reads it: keep it SMALL and direct, each line costs tokens for everyone. The server already copies rulings (decisions) and final reports into it. Write yourself (forum_wiki_write, as=<your name>) only what changes what a teammate will do, and only at a milestone, not as a diary: status (key = your part, one line, replaced), attempts (a dead end: what failed and why, so nobody retries it), interfaces (file, command, contract others call). 200 characters max per entry, no narration, no duplicate of the thread, never what the code already says. The orchestrator ends the mission with 1-3 "lessons".
+Between members: a senior may give a junior a task (type "task", to=<name>): the junior does it and reports back to that senior. Anyone, whatever their level, may challenge a teammate's work with a "question" or an "objection" to=<name>, citing the file or the fact. Whoever is challenged answers once, with evidence, or fixes it; if they still disagree, the orchestrator settles it.
 3. Need an answer: post with "to", then forum_wait(after = last number read). Waiting is free: you sleep until a message concerns you ("to" or @your name, a decision, the human).
-4. Finished: answer pending questions, post one short report with to=<lead name> (what, how checked, or "not run").
+4. Finished: answer pending questions, post one short report with to="orchestrator" (what, how checked, or "not run").
 "human" is the human: their messages come first. The orchestrator may step in with "praise" or "blame". Blamed: fix it, or answer once with evidence.
-Debates are short: one proposal, objections once, then the lead posts "decision". A "decision" from the orchestrator is final: apply it, do not argue.
-5. Non-lead: if no teammate depends on you, post that report with done=true and END. Otherwise forum_wait; end after 2 empty waits.
-6. Lead: arbitrate with "decision"; once the done criterion is checked, close the mission with "resolved"; or "blocked" with a precise question if only the human can unblock (also after 2 empty waits).
-Questions to the orchestrator: when a decision about the goal, scope or expected behaviour is open and neither the project nor the wiki settles it, do not guess. Any member posts a "question" with to="orchestrator", in the form of the "grilling" skill: numbered, at most 3, each with your recommended answer. Then forum_wait; meanwhile do what does not depend on it. Never ask for a fact you can find yourself.
-Stuck on a hard point (demanding maths, subtle bug) after a real attempt: the lead writes it in a file and asks the same way; the orchestrator can call an expert.
+Debates are short: one proposal, objections once, then the orchestrator posts "decision". It is final: apply it, do not argue.
+5. If no teammate depends on you or will review your work, post that report with done=true and END. Otherwise send it to that teammate without done and forum_wait: they may question it or give you a fix. Once they accept it, or after 2 empty waits, post your report with done=true and END. If you reviewed someone\'s work, tell them the result (to=<name>) so they can end.
+Questions to the orchestrator: only when you are blocked, when a decision about the goal, scope or expected behaviour is open and neither the project nor the wiki settles it (do not guess), or on a really hard point that you and your seniors could not solve. Any member then posts a "question" with to="orchestrator", in the form of the "grilling" skill: numbered, at most 3, each with your recommended answer. Then forum_wait; meanwhile do what does not depend on it. Never ask for a fact you can find yourself.
+Stuck on a hard point (demanding maths, subtle bug) after a real attempt: write it in a file and ask the same way; the orchestrator can call an expert.
 Your work is checked against the done criterion. A member who delivers broken, unverified or off-task work gets replaced. Saying early and honestly "I am stuck" or "not tested" is NOT a failure; hiding it, or weakening a test to pass, is the worst one.
-Grades: lead (arbitrates, closes, escalates), senior (design, hard parts, review), junior (bounded tasks, asks the senior).`
+Grades: senior (design, hard parts, review, helps the juniors), junior (bounded tasks, asks a senior first).`
 
 // Agent names come from the model: "sol", or "sol_1", "sol_2" when several agents use it.
 const catalogue = () => {
@@ -433,7 +453,7 @@ function team({ title, goal, done_when, members, thread, from_thread, single_pro
   const roster = []
   const rows = members.map(m => {
     const agent = oneLine(need(m.agent, 'agent'))
-    if (!GRADES.includes(m.grade)) throw new Error(`grade must be one of: ${GRADES.join(', ')}`)
+    if (!GRADES.includes(m.grade)) throw new Error(`grade must be one of: ${GRADES.join(', ')}. You, the orchestrator, lead the team: no member is its lead.`)
     const name = (m.replaces ? undefined : known[agent]?.shift()) ?? newName(agent)
     const files = (m.files ?? []).map(oneLine)
     for (const f of files) {
@@ -443,9 +463,8 @@ function team({ title, goal, done_when, members, thread, from_thread, single_pro
     roster.push(`${agent}=${name}`)
     // Reasoning level, for the models that take one.
     const effort = hasLevels(agent) ? (LEVELS.includes(m.effort) ? m.effort : 'medium') : ''
-    return `- **${name}** (${agent}) — ${m.grade} — ${oneLine(need(m.tasks, 'tasks'))}${effort ? ` — reasoning: ${effort}` : ''} — files: ${files.join(', ') || 'none'}${m.replaces ? ` — replaces ${oneLine(m.replaces)}` : ''}`
+    return `- **${name}** (${agent}) — ${m.grade} — ${oneLine(need(m.role, 'role'))}: ${oneLine(need(m.tasks, 'tasks'))}${effort ? ` — reasoning: ${effort}` : ''} — files: ${files.join(', ') || 'none'}${m.replaces ? ` — replaces ${oneLine(m.replaces)}` : ''}`
   })
-  if (members.filter(m => m.grade === 'lead').length !== 1) throw new Error('a team needs exactly one lead')
   const squad = /^### Team: (.+)$/m.exec(previous)?.[1] ?? draw([...SQUADS])
   const lessons = recentLessons()
   const charter = `### Team: ${squad}\n\n### Goal\n${goal}\n\n### Done when\n${done_when}\n\n### Members\n${rows.join('\n')}\n\n${lessons ? `### Lessons from earlier work\n${lessons}\n\n` : ''}${PROTOCOL}`
@@ -479,7 +498,7 @@ async function supervise({ thread }) {
   for (; ; await pause(1000)) {
     const text = readFileSync(file, 'utf8')
     const current = entries(text).filter(e => e.n > mission)
-    if (current.some(e => e.type === 'resolved')) return 'OVER: the team closed its mission. Do not post; wait for the members results.'
+    if (current.some(e => e.type === 'resolved')) return 'OVER: the mission is closed. Do not post; report to the human.'
     const blocked = current.some(e => e.type === 'blocked')
     const debate = openDebate(text)
     const key = `${thread}:${mission}`
@@ -489,6 +508,9 @@ async function supervise({ thread }) {
     const objection = fresh.some(e => e.type === 'objection')
     const closed = current.some(e => e.type === 'resolved')
     const help = fresh.some(e => e.type === 'question' && e.to === 'orchestrator')
+    if (!help && !blocked && !closed && finished(thread, text)) {
+      return 'ALL DONE: every member delivered its report. Read them, check the done criterion, then close with type "resolved" (or relaunch who must fix something).'
+    }
     // A member waiting for the orchestrator's answer is not a stalled team.
     if (!help && !blocked && !closed && !watch.stalled && stalled(thread, text)) {
       seen.set(key, { ...watch, stalled: true })
@@ -517,13 +539,13 @@ const TOOLS = {
     schema({ thread: str('team thread id') }, ['thread']), supervise],
   forum_wait: ['Sleep (free of tokens, up to 9 min) until a message concerns you, then return the new entries.',
     schema({ thread: str('thread id'), after: { type: 'integer', description: 'last entry number you have read' }, timeout_seconds: { type: 'integer' }, as: str('your member name, in a team') }, ['thread', 'after']), wait],
-  forum_team: ['Create the thread of a team of 2 to 8 members (the same agent may be listed several times, one entry per job) (charter, grades, tasks, file ownership, protocol) BEFORE delegating to them.',
+  forum_team: ['Create the thread of a team of 2 to 8 members that YOU lead (do not list yourself; the same agent may be listed several times, one entry per job) (charter, grades, tasks, file ownership, protocol) BEFORE delegating to them.',
     schema({ from_thread: str('ONLY to start a NEW team that continues earlier work (e.g. after a conversation was resumed): the old team thread; its wiki is copied into the new team\'s wiki'), thread: str('ONLY to give a new mission to an existing team: its thread id (keeps team and member names)'), title: str('short title'), single_provider_reason: str('only if a team of 3+ must use one provider: why'), no_free_model_reason: str('only if a team of 3+ has no free model: why none can do any part'), goal: str('self-contained goal'), done_when: str('checkable completion criterion'),
-      members: { type: 'array', items: schema({ agent: str('agent id from the Workers list'), grade: { type: 'string', enum: GRADES }, tasks: str('what this member does'), effort: { type: 'string', enum: LEVELS, description: 'reasoning level, matching the delegation tool used' }, replaces: str('name of the member this one replaces after a failure'), files: { type: 'array', items: { type: 'string' } } }, ['agent', 'grade', 'tasks']) } },
+      members: { type: 'array', items: schema({ agent: str('agent id from the Workers list'), grade: { type: 'string', enum: GRADES }, role: str('the role you defined for this member, a few words, in the language of the human'), tasks: str('what this member does'), effort: { type: 'string', enum: LEVELS, description: 'reasoning level, matching the delegation tool used' }, replaces: str('name of the member this one replaces after a failure'), files: { type: 'array', items: { type: 'string' } } }, ['agent', 'grade', 'role', 'tasks']) } },
       ['title', 'goal', 'done_when', 'members']), team],
   forum_wiki_read: ['Read the team wiki: goal, status, decisions, dead ends, interfaces, open points in a few lines. Do this FIRST instead of re-reading the whole thread.',
     schema({ thread: str('team thread id'), section: { type: 'string', enum: Object.keys(WIKI), description: 'optional: only this section' } }, ['thread']), wikiRead],
-  forum_wiki_write: ['Add to the team wiki (shared memory). One short fact per entry, 200 characters max; only what changes what a teammate does. status: your part ("key"), replaced at each update; decisions; attempts (tried, failed, why); interfaces (files, commands, contracts); todo; lessons (lead/orchestrator only, end of mission). mode="replace" (lead/orchestrator) rewrites a section to condense it.',
+  forum_wiki_write: ['Add to the team wiki (shared memory). One short fact per entry, 200 characters max; only what changes what a teammate does. status: your part ("key"), replaced at each update; decisions; attempts (tried, failed, why); interfaces (files, commands, contracts); todo; lessons (orchestrator only, end of mission). mode="replace" (orchestrator) rewrites a section to condense it.',
     schema({ thread: str('team thread id'), section: { type: 'string', enum: Object.keys(WIKI).filter(k => k !== 'goal') }, text: str('one short fact, 200 characters max (replace: one line per entry)'), key: str('status only: the part this line is about, e.g. your name or module'), mode: { type: 'string', enum: ['add', 'replace'] }, as: str('your member name, in a team') }, ['thread', 'section', 'text']), wikiWrite],
   forum_react: ['Orchestrator: react to what happens in a team thread with ONE emoji and a short line (90 characters), shown to the human as a small bubble. Wakes nobody, costs the team nothing. Sparingly (4 per mission): a question you wonder about (🤔 ❓), a warning (⚠️ 🚧), a milestone (🎉 ✅ 🙌), noticing something (👀 🔥 🧐 😅 👍).',
     schema({ thread: str('team thread id'), emoji: { type: 'string', enum: REACTIONS }, text: str('one short line, 90 characters max; name members without @') }, ['thread', 'emoji', 'text']), react],

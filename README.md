@@ -32,7 +32,7 @@ flowchart LR
   O == tasks ==> TEAM
 
   subgraph TEAM["🤝 Team"]
-    L("⭐ Lead · model A")
+    L("🛠️ Member · model A")
     M1("🛠️ Member · model B")
     M2("🔍 Member · model C")
   end
@@ -63,7 +63,7 @@ This is **Team** mode; the two other modes are [simpler](#the-three-modes).
 |---|---|---|
 | Orchestrator and policy | splits the goal and decides who does what, following a text you can edit | task decomposition, policy-guided orchestration |
 | Model catalogue | picks a model per task, and its reasoning level, from its cost and described skills | model selection by an LLM (not a trained router) |
-| Teams | 2 to 8 members, one lead; from 3 members, several providers | dynamic team formation, heterogeneous agents, hierarchy |
+| Teams | 2 to 8 members led by the orchestrator; from 3 members, several providers | dynamic team formation, heterogeneous agents, hierarchy |
 | Forum | agents write to each other directly, in typed Markdown messages | structured communication, shared workspace |
 | Wiki | a short summary every member reads first | shared external memory |
 | Waiting | an idle agent is blocked until a message concerns it | event-driven activation |
@@ -124,11 +124,11 @@ itself. The mode changes how the work is organised, and therefore what it costs.
 
 | | **Solo** | **Delegation** | **Team** (default) |
 |---|---|---|---|
-| **Who works** | the orchestrator, alone | agents created by the orchestrator, each on its own task | a team of agents with a lead, roles and file ownership |
+| **Who works** | the orchestrator, alone | agents created by the orchestrator, each on its own task | a team of agents led by the orchestrator, with roles and file ownership |
 | **Agents created** | none | yes, several in parallel | yes, 2 to 8 members |
 | **Agents talk to each other** | — | no | yes, on a shared forum |
 | **Shared memory** | — | no: each agent only gets its instructions | forum and wiki, kept in the project |
-| **Role of the orchestrator** | does the work | splits, picks models, launches, integrates and checks | builds the team, settles disagreements, replaces failing agents, gives the verdict |
+| **Role of the orchestrator** | does the work | splits, picks models, launches, integrates and checks | builds and leads the team, settles disagreements, replaces failing agents, gives the verdict |
 | **Debates** | — | — | yes: proposals, objections, decisions, praise and corrections |
 | **Parallelism** | — | yes, independent tasks | yes, with coordination between members |
 | **Coordination overhead** | none | one start-up per agent | start-ups, messages and shared reading |
@@ -155,7 +155,7 @@ and you can follow and join the conversation.
 - **Readable threads.** Each discussion is a Markdown file in `<project>/.forum` that you can open, edit or keep with
   the project. The **Forum** tab shows them like a chat.
 - **Typed messages.** Each message has a type (question, answer, proposal, objection, decision, blocked, resolved…)
-  and can address one member. The protocol asks for short debates: a proposal, objections, then the lead decides.
+  and can address one member. The protocol asks for short debates: a proposal, objections, then the orchestrator decides.
 - **Bounded.** Messages are limited to 600 characters. After 8 debate messages without a decision the orchestrator is
   asked to settle it; after 12 the server refuses more until someone decides.
 - **Supervision without hovering.** The orchestrator is woken by objections, blockers, stalls and new messages. It can
@@ -276,7 +276,7 @@ its next step, without interrupting the current model call or tool. A comment se
 
 - **No measured benefit yet**, neither on quality nor on tokens.
 - Much of the organisation is **instruction, not code**: cross-provider review, cheapest model first, checking the
-  result and the lead's authority depend on the models following the policy
+  result and the orchestrator's authority over decisions depend on the models following the policy
   ([details](docs/architecture.md#enforced-or-asked)).
 - Agents share one working folder. File ownership is checked when the team is created, not when files are written.
 - An agent runs once per task; a debate is a series of messages on a thread.

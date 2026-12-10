@@ -15,7 +15,7 @@ are rough estimates for one developer.
 
 | Change | Benefit | Limits and risks | Effort | Extra tokens |
 |---|---|---|---|---|
-| **4. Only the lead or orchestrator may post `decision` and `resolved`** | the hierarchy becomes real; no member can cut a debate short or close a mission | a stuck lead blocks until the orchestrator steps in | a few lines | a refused post costs one retry |
+| **4. Only the orchestrator may post `decision`** (`resolved` already is) | the hierarchy becomes real; no member can cut a debate short | each ruling costs an orchestrator call | a few lines | a refused post costs one retry |
 | **5. Separate forum identity for API members** | orchestrator-only actions can no longer be done by an API member | depends on whether dsh can give sub-agents their own MCP settings (not checked) | unknown, 1 to 3 days | none |
 | **6. Editable policies for Delegation and Solo** | consistent with Team mode | three texts to maintain | 0.5 day | none |
 | **7. Control writes against file ownership** (detect, or one git worktree per member) | no silent overwrites | members write through their own clients, so prevention is hard; worktrees add merge conflicts and require git | detection 1 day, worktrees 1 week or more | merges cost tokens |

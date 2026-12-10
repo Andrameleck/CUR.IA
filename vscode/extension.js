@@ -302,6 +302,16 @@ function activate(context) {
     },
     historyDelete: async m => { await context.workspaceState.update('history', history().filter((_, i) => i !== m.index)); push() },
     quotas: () => { refreshQuotas(); checkLocal(true); refreshEfforts(true) },
+    workers: m => {
+      const config = lib('config.js').load()
+      for (const model of config.models) {
+        if (!Object.hasOwn(m.workers, model.id)) continue
+        if (m.workers[model.id]) delete model.worker
+        else model.worker = false
+      }
+      lib('config.js').save(config)
+      push()
+    },
     save: async m => {
       lib('config.js').save(m.config)
       quotas = null

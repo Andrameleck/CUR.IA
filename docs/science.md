@@ -28,7 +28,7 @@ communication and a bounded shared memory. Each term below has limits.
 | A model is picked for each task | model selection, routing | a prompted choice from described profiles. **Not** a trained router, and nothing learns from past runs |
 | Teams are created for a mission | dynamic team formation | applies |
 | Models of several providers | heterogeneous agents | applies |
-| Orchestrator, lead, members | hierarchical multi-agent system | partly: the levels exist, but the lead's authority is [mostly instruction](architecture.md#enforced-or-asked) |
+| Orchestrator, members | hierarchical multi-agent system | partly: the levels exist, but the orchestrator's authority is [mostly instruction](architecture.md#enforced-or-asked) |
 | Forum | structured communication, *blackboard-inspired* shared workspace | not a full blackboard architecture: agents are woken by messages addressed to them, not selected by a controller from the board's content |
 | Wiki and lessons | shared external memory | small and unverified; dropped by age |
 | Blocked waiting | event-driven activation | applies |
@@ -57,7 +57,7 @@ flowchart LR
     A1("✍️ Model A writes") --> A2("🔁 Model A checks") --> A3("🙈 Likely the same<br/>blind spots")
   end
   subgraph C["🤝 Independent review"]
-    B1("✍️ Model A writes") --> B2("🔍 Model B, another<br/>family, checks") --> B3("💬 Objection<br/>or approval") --> B4("⚖️ Lead decides")
+    B1("✍️ Model A writes") --> B2("🔍 Model B, another<br/>family, checks") --> B3("💬 Objection<br/>or approval") --> B4("⚖️ Orchestrator decides")
   end
 
   classDef agent fill:#2563eb,stroke:#1e3a8a,stroke-width:2px,color:#fff
@@ -130,7 +130,7 @@ their own systems. Treat every transfer to CUR.IA as a hypothesis.
 | Self-review is unreliable [[1]](#references) [[2]](#references) | Important work is reviewed by a model from **another provider** | policy |
 | Diversity of models helps debate [[6]](#references) | A team of 3 or more must mix at least two providers, or justify not doing so. This is only a proxy: two providers can serve the same model | forum server |
 | Debates cost tokens without reliable gain [[7]](#references) | Orchestrator asked to settle after 8 debate messages, further ones refused after 12; messages limited to 600 characters | forum server |
-| Without central checking, errors are amplified [[10]](#references) | A team lead decides; the orchestrator checks the result against a stated "done" criterion | policy |
+| Without central checking, errors are amplified [[10]](#references) | The orchestrator leads the team and checks the result against a stated "done" criterion | policy |
 | Idle agents should not cost calls | A waiting agent is blocked on a tool call and makes no model call until a relevant event (or a 9-minute timeout) | forum server |
 | Coordination failures between agents [[9]](#references) | A small shared wiki (about 2,500 characters): decisions, dead ends, interfaces | forum server |
 | Expensive models for everything | Cheapest capable model first, strong models only as experts on demand. Routing between models has cut cost sharply elsewhere [[11]](#references) [[12]](#references) | policy |
@@ -145,7 +145,7 @@ No cited study justifies these values; they are parameters to test.
 sequenceDiagram
   actor H as 👤 You
   participant O as 🧠 Orchestrator
-  participant L as ⭐ Team lead (model A)
+  participant L as 🛠️ Member (model A)
   participant M as 🛠️ Member (model B)
   H->>O: goal
   O->>O: split, choose models, state "done" criterion
@@ -154,10 +154,11 @@ sequenceDiagram
   M->>L: proposal (forum)
   L->>M: objection
   M->>L: revised proposal
-  L->>M: decision (copied to the wiki)
+  O->>M: decision if needed (copied to the wiki)
   Note over L,M: bounded debate, then work
-  M->>L: result
+  M->>L: result to review
   L->>O: report
+  M->>O: report
   O->>O: check against the criterion
   O->>H: verified result and token count
 ```

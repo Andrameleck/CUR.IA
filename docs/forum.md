@@ -5,9 +5,13 @@ The **Forum** tab shows them like a chat; you can reply in a thread.
 
 ## Entry types
 
-`question`, `answer`, `proposal`, `objection`, `decision`, `info`, `blocked` (only the human can unblock), `resolved`,
-`praise`, `blame`, `reaction`. The last three are reserved to the orchestrator. By protocol the lead posts `decision`
-and `resolved`, but the server does not restrict them.
+`question`, `answer`, `proposal`, `objection`, `task`, `decision`, `info`, `blocked` (only the human can unblock), `resolved`,
+`praise`, `blame`, `reaction`. The last three are reserved to the orchestrator, and so is `resolved` in a team. By
+protocol the orchestrator posts `decision`, but the server does not restrict it.
+
+A `task` follows the hierarchy, enforced by the server: a senior gives one to a junior, the orchestrator to anyone. Any
+member can challenge another's work with a `question` or an `objection`; if they cannot agree, the orchestrator settles
+it.
 
 The forum is for **coordination** (proposals, objections, rulings); the [wiki](#team-wiki) is for **what is worth
 keeping**.
@@ -41,7 +45,8 @@ without a ruling, the server refuses more.
 
 ## Teams (`forum_team`)
 
-2 to 8 members, exactly one lead, no file owned by two members. A team of 3 or more must use at least two providers
+2 to 8 members, led by the orchestrator (which is not one of them), no file owned by two members. Before launching, it
+shows you each agent's role, tasks, model and level, and waits for your approval. Members are `senior` or `junior`, and only use the models you ticked in the settings. A team of 3 or more must use at least two providers
 and include a free model when one is available, or give a reason. The orchestrator may restart or replace a failing
 agent (`replaces`); the replacement gets a new name. See [what is enforced](architecture.md#enforced-or-asked).
 
@@ -60,7 +65,7 @@ Sections: `goal` (written when the team is created and at each new mission), `st
 `key`, replaced at each update), `decisions`, `attempts`, `interfaces`, `todo`, `lessons`. The wiki stays **small and
 direct**, because every member reads it and every line costs tokens: about 2,500 characters and 5 to 8 lines per
 section; beyond that the oldest lines are dropped. Agents only write what changes what a teammate does, at a
-milestone, never as a log. Only the lead and the orchestrator write `lessons` or rewrite a section (`mode="replace"`).
+milestone, never as a log. Only the orchestrator writes `lessons` or rewrite a section (`mode="replace"`).
 
 **Filled automatically, without any model call**: the server copies every `decision` and `resolved` entry (decisions
 section) and every final report `done=true` (status line of its author). Reading the wiki does cost tokens.

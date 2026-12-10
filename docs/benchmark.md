@@ -24,7 +24,7 @@ A ratio such as quality per token may be shown, never alone: it rewards cheap, i
 | H1 | Is a mixed-provider team more efficient than a single-provider one? | yes: restrict the declared models |
 | H2 | Does the forum improve success at equal budget? | partly: Delegation against Team also changes the hierarchy and the wiki |
 | H3 | Does the wiki reduce redundant analysis? | no: it cannot be switched off alone |
-| H4 | Does the hierarchy lower coordination cost? | no: a team always has a lead |
+| H4 | Does the hierarchy lower coordination cost? | no: a team is always led by the orchestrator |
 | H5 | Do forum and wiki reinforce each other? | no: needs both switches |
 | H6 | Do policy instructions change how work is organised? | yes, in Team mode: edit the policy |
 | H7 | Is there a best team size per kind of task? | partly: size can only be requested in the prompt |

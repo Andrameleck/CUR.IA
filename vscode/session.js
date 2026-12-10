@@ -121,7 +121,7 @@ class Session {
     }
     if (e.type === 'tool_call') {
       if (e.tool === 'mcp__forum__forum_team') {
-        request.team = (e.input.members || []).map(m => ({ agent: m.agent, grade: m.grade, duty: m.tasks, effort: this.effortOf(m.agent, m.effort) }))
+        request.team = (e.input.members || []).map(m => ({ agent: m.agent, grade: m.grade, role: m.role, duty: m.tasks, effort: this.effortOf(m.agent, m.effort) }))
       }
       if (e.tool.startsWith('agent_')) {
         // agent_<model> or agent_<model>__<reasoning level>
@@ -130,7 +130,7 @@ class Session {
         // Copies of an agent are told apart by the "You are <name> (<id>)" of their task.
         const name = new RegExp(`You are ([^()\\n"\\\\]{1,40}) \\(${id}\\)`).exec(JSON.stringify(e.input))?.[1].trim()
         const member = request.team?.find(m => m.agent === id && m.name === name) ?? request.team?.find(m => m.agent === id)
-        request.agents.push({ id, name, effort: this.effortOf(id, level), grade: member?.grade, duty: member?.duty, callId: e.callId, task: e.input.description || '', status: 'requested' })
+        request.agents.push({ id, name, effort: this.effortOf(id, level), grade: member?.grade, role: member?.role, duty: member?.duty, callId: e.callId, task: e.input.description || '', status: 'requested' })
       }
       if (e.tool.startsWith('mcp__forum__') && e.input.thread && !request.threads.includes(e.input.thread)) request.threads.push(e.input.thread)
     }

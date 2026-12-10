@@ -31,15 +31,17 @@ usually follow it, nothing guarantees it.
 | Rule | Status |
 |---|---|
 | The mode (Solo, Delegation, Team) | enforced: chosen by you; the tools of the other modes are not offered |
-| A team has 2 to 8 members and exactly one lead | enforced |
+| A team has 2 to 8 members, none of them a lead: the orchestrator leads | enforced |
+| Agents are built only from the models you ticked | enforced |
 | Two members cannot be given the same file | enforced when the team is created. **Writes are not controlled** afterwards |
 | A team of 3+ uses at least two providers | enforced, unless the orchestrator writes a reason |
 | A team of 3+ includes a free model, when one is declared and answering | enforced, unless the orchestrator writes a reason |
 | Messages of 600 characters at most; 60 entries per mission | enforced (decisions and closing entries still pass when the thread is full) |
 | Debate: orchestrator asked to settle at 8 messages, further ones refused at 12 | enforced |
 | `praise`, `blame` and reactions belong to the orchestrator | enforced for Claude and Codex members. API members share the orchestrator's forum server and could post as it |
-| Only the lead or orchestrator writes lessons or rewrites a wiki section | enforced (same caveat) |
-| Only the lead decides and closes the mission | **asked**: the server accepts `decision` and `resolved` from any member |
+| Only the orchestrator writes lessons or rewrites a wiki section | enforced (same caveat) |
+| Only the orchestrator closes the mission (`resolved`) | enforced (same caveat) |
+| Only the orchestrator decides | **asked**: the server accepts `decision` from any member |
 | You approve the team before it starts | asked |
 | Cheapest capable model first, experts only on demand | asked |
 | Models described as limited are kept for small tasks | asked |
