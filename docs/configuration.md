@@ -82,7 +82,7 @@ provider with a single model is enough to start.
 |---|---|
 | `orchestrator.agent` | the `id` of the model that directs the work |
 | `orchestrator.mode` | `squad` (Team), `subagents` (Delegation) or `agent` (Solo) |
-| `apiKeyEnv` | the **name** of the variable holding the key, never the key itself; put `MISTRAL_API_KEY=…` in `~/.config/curia/keys.env` |
+| `apiKeyEnv` | the **name** of the variable holding the key, never the key itself. In the ⚙ tab you paste the key and CUR.IA saves it; by hand, put `MISTRAL_API_KEY=…` in `~/.config/curia/keys.env` |
 | `cost` | how sparingly the orchestrator should use the model |
 | `strengths`, `weaknesses`, `tasks` | free text the orchestrator reads to choose who does what: be concrete |
 | `parallel` | how many copies may run at once (useful for a local server) |

@@ -37,7 +37,8 @@ The type name `openai` is historical: it means any API, not only OpenAI's.
 | `baseURL` | address of the API |
 | `apiKeyEnv` | **name** of the environment variable holding the key (never the key); empty for a server without key |
 
-Put the key in `~/.config/curia/keys.env`, one `NAME=key` line (for example `OPENAI_API_KEY=…`).
+In the ⚙ tab, paste the key: CUR.IA saves it in `~/.config/curia/keys.env`, readable by you only. By hand, add one
+`NAME=key` line to that file (for example `OPENAI_API_KEY=…`).
 
 In the ⚙ tab, the **Type** list fills in protocol, address and variable name for the known providers. The addresses
 come from `lib/presets.json`: they are the usual values, worth checking with your provider. The provider's models are

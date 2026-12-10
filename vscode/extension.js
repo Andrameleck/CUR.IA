@@ -112,7 +112,7 @@ function activate(context) {
     let policy = ''
     try { config = lib('config.js').load(); policy = lib('config.js').policy() } catch (error) { fail(error) }
     const s = getSession()
-    post({ type: 'state', clients: lib('clients.js').status(), health: lib('health.js').read(), presets: lib('config.js').PRESETS, history: history().map(({ state, ...meta }) => meta), folder: folder() ?? null, busy: s?.busy ?? false, session: s?.state ?? null, threads: threads(), config, permissions: config ? lib('config.js').permissionsOf(config) : 'project', efforts: lib('efforts.js').read(), policy, skills: config ? lib('skills.js').list() : [], skillCount: config ? lib('skills.js').count() : null, quotas, loadingQuotas })
+    post({ type: 'state', clients: lib('clients.js').status(), health: lib('health.js').read(), presets: lib('config.js').PRESETS, history: history().map(({ state, ...meta }) => meta), folder: folder() ?? null, busy: s?.busy ?? false, session: s?.state ?? null, threads: threads(), config, savedKeys: config ? config.providers.map(p => p.apiKeyEnv).filter(n => n && process.env[n]) : [], permissions: config ? lib('config.js').permissionsOf(config) : 'project', efforts: lib('efforts.js').read(), policy, skills: config ? lib('skills.js').list() : [], skillCount: config ? lib('skills.js').count() : null, quotas, loadingQuotas })
   }
 
   // Local agents are offered to the orchestrator only if they answer.
@@ -309,6 +309,7 @@ function activate(context) {
       refreshEfforts()
       vscode.window.showInformationMessage('CUR.IA: configuration saved.')
       push()
+      post({ type: 'saved' }) // the view forgets the keys typed, and asks the models again
       if (await ensureRuntimes(lib('config.js').load().providers)) warnClients(m.config.providers)
       push()
     },

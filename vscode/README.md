@@ -14,7 +14,7 @@ The engine is [dsh (DeepSeek Harness)](https://github.com/deepseek-ai/deepseek-h
 
 1. Install [Node.js](https://nodejs.org) 20 or later, then dsh, the engine CUR.IA runs on: `npm install -g @deepseek-ai/dsh@0.2.2-rc.5`
 2. Install this extension and open the CUR.IA view. It checks both, shows the models you can already use (local servers, API keys, subscriptions), and you click **Start**.
-3. Add other providers in the ⚙ tab. API keys go in `~/.config/curia/keys.env`, one `NAME=key` per line.
+3. Add other providers in the ⚙ tab: for an API, just paste your key. It stays on your computer, in a file only you can read.
 
 No provider is required: use an API (Gemini, Mistral, OpenAI…), a local server (Ollama, LM Studio…) or a [Claude Code](https://code.claude.com/docs/en/setup) or [Codex](https://github.com/openai/codex) subscription. The connector of a subscription is only downloaded if you add it.
 

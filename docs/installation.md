@@ -27,7 +27,7 @@ Code or Codex connector (about 420 MB each) if you configure that subscription. 
 | Node.js ≥ 20, npm | Linux tested; macOS and Windows supported. The sandbox is dsh's (Landlock, Seatbelt, Windows ACL) |
 | VS Code ≥ 1.85 and the `code` command | for the extension |
 | Claude Code and/or Codex client | subscriptions only: [Claude Code](https://code.claude.com/docs/en/setup) (`npm install -g @anthropic-ai/claude-code`), [Codex](https://github.com/openai/codex) (`npm install -g @openai/codex`). An account whose client is missing is skipped, with a message |
-| API keys (optional) | for API providers, in `~/.config/curia/keys.env` |
+| API keys (optional) | for API providers: paste them in the ⚙ tab |
 | git and network access | to clone the skills |
 | python3 | smoke tests only |
 

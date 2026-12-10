@@ -530,8 +530,12 @@ function providerCard(p) {
     const protocol = field(p, 'api', 'Protocol', [['openai-completions', 'OpenAI compatible (chat completions)'], ['openai-responses', 'OpenAI Responses'], ['anthropic-messages', 'Anthropic Messages'], ['google-generative-ai', 'Google Gemini']])
     protocol.querySelector('select').onchange = e => { p.api = e.target.value }
     const reasoning = field(p, 'reasoning', 'Reasoning level (low / medium / high)', [['', 'Automatic: detected on the server'], ['yes', 'Yes, this provider accepts it'], ['no', 'No']])
-    specific = [protocol, reasoning, field(p, 'baseURL', 'API address (e.g. https://api.openai.com/v1 or http://localhost:11434)'), field(p, 'apiKeyEnv', 'Name of the variable holding the key (empty if none)'),
-      el('div', { className: 'dim', textContent: 'The key itself is not typed here: add a NAME=key line to ~/.config/curia/keys.env.' })]
+    const saved = !!p.apiKeyEnv && (state.savedKeys ?? []).includes(p.apiKeyEnv)
+    const key = el('input', { type: 'password', autocomplete: 'off', value: p.key ?? '', placeholder: saved ? 'Saved. Paste a new one to replace it' : 'Paste your key (leave empty if none)' })
+    key.oninput = () => { p.key = key.value }
+    specific = [protocol, reasoning, field(p, 'baseURL', 'API address (e.g. https://api.openai.com/v1 or http://localhost:11434)'), el('label', {}, 'API key', key),
+      el('div', { className: 'dim', textContent: 'Kept on this computer, in a file only you can read, never in the configuration.' }),
+      el('details', {}, el('summary', { className: 'dim', textContent: 'Advanced: variable name' }), field(p, 'apiKeyEnv', 'Environment variable holding the key, if you set it yourself'))]
   } else if (!p.type) specific = []
   else {
     const c = state.clients?.[p.type]
@@ -606,6 +610,11 @@ window.addEventListener('message', ({ data }) => {
   if (data.type === 'setup') return renderSetup(data)
   if (data.type === 'models') return receiveModels(data)
   if (data.type === 'policy') return setPolicy(data.text)
+  if (data.type === 'saved') {
+    for (const p of draft?.providers ?? []) delete p.key
+    catalogs.clear() // a server that refused without a key may answer now
+    return renderSettings()
+  }
   if (data.type === 'restore') { if (!$('input').value) { $('input').value = data.text; grow() } return }
   if (data.type === 'forumPosted') return ($('reply').value = '') // kept if the post failed
   if (data.type === 'historyView') return showHistory(data.index, data.state)
@@ -623,7 +632,7 @@ window.addEventListener('message', ({ data }) => {
   renderSkills()
   if (data.policy && changed('policy', data.policy)) setPolicy(data.policy)
   // Rebuild the form only when the saved file changes, not on every refresh.
-  if (data.config && changed('config', data.config)) {
+  if (data.config && changed('config', [data.config, data.savedKeys])) {
     draft = JSON.parse(JSON.stringify(data.config))
     renderSettings()
   }
