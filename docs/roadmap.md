@@ -38,6 +38,12 @@ are rough estimates for one developer.
 | **13. Give the orchestrator past results** (success and tokens per model and kind of task) | allocation based on evidence, not on written profiles | needs change 1 and many runs; small samples mislead; task kinds are hard to define | 3 to 5 days | a few hundred per call |
 | **14. A `modelFamily` field** in the model catalogue, used by the team rules | distinguishes model diversity from provider diversity | filled in by hand; "family" is a loose proxy for different failure modes | about 0.5 day | none |
 
+## Isolation
+
+| Change | Benefit | Limits and risks | Effort | Extra tokens |
+|---|---|---|---|---|
+| **15. Optional Docker container** for the orchestrator and the agents | protects the machine even with full access; packages installed by agents stay inside | needs Docker; Linux first; the image must hold each project's tools; the agents still reach the network and the account folders | 2 to 4 days | none |
+
 A trained router, as in MasRouter, is **not** proposed: it needs training data CUR.IA does not have and would replace
 the readable policy with an opaque model.
 
