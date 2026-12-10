@@ -1,9 +1,16 @@
 # Installation
 
-## From the packaged extension
+Two ways: from the VS Code Marketplace (recommended), or from the repository if you want to modify CUR.IA.
 
-Install it and open the CUR.IA view: on first launch the extension copies its engine into its storage folder and
-installs the dependencies by itself, downloading Node.js if the machine has none. Nothing else to install.
+## From the VS Code Marketplace
+
+1. In VS Code, open the Extensions view, search for **CUR.IA** and click **Install**.
+2. Open the CUR.IA view. On first launch the extension installs its engine by itself (more than 1 GB, a few minutes),
+   downloading Node.js if your machine has none.
+3. In the ⚙ tab, check your providers: the Claude Code and Codex subscriptions found on your machine are already
+   there. Add your APIs and local servers.
+
+Nothing else to install. Updates keep your configuration.
 
 ## From the repository
 
@@ -28,8 +35,8 @@ scripts/install-agent-tools.sh   # skills and forum server on each account
 scripts/install-extension.sh     # packages vscode/ into curia.vsix and installs it
 ```
 
-The packaged extension does the same on first launch. A subscription is found when its client is a command of the
-system or its account folder (`~/.claude`, `~/.codex`) exists; with none, the configuration starts empty.
+A subscription is found when its client is a command of the system or its account folder (`~/.claude`, `~/.codex`)
+exists; with none, the configuration starts empty.
 
 Then reload the VS Code window. The `curia.root` setting (or `vscode/root.txt`, written by the script) says where the
 repository is.
@@ -43,33 +50,9 @@ OAuth tokens: it runs the official clients.
 ## Skills
 
 The 27 published skills of [Matt Pocock](https://github.com/mattpocock/skills) are installed automatically: at first
-launch of the packaged extension, or by `scripts/install-agent-tools.sh` from the repository. After adding an account,
+launch of the Marketplace extension, or by `scripts/install-agent-tools.sh` from the repository. After adding an account,
 run it again with the **Install skills and forum** button of the ⚙ tab.
 
-Neither updates them. From the repository: `git -C vendor/mattpocock-skills pull`, then run the script again. The
-packaged extension ships the version present in `vendor/` when the package was built. To add your own, see
+To update them: the Marketplace extension brings newer ones with its own updates. From the repository, run
+`git -C vendor/mattpocock-skills pull`, then the script again. To add your own, see
 [configuration](configuration.md#your-own-skills).
-
-## Upgrading from “Agent Harness”
-
-`install-extension.sh` uninstalls the old `local.agent-harness` extension. The `agentHarness.root` setting became
-`curia.root`.
-
-## Tests
-
-- `node scripts/ci/test-extension.js <unzipped vsix>/extension`: installs a packaged extension and runs a mission
-  against a fake model server. No account or key needed. GitHub Actions runs it on Linux, macOS and Windows.
-- `scripts/smoke-test.sh [agent_tool ...]` (or `npm run smoke`): calls each agent through its real client, so it uses
-  some quota. By default all six paid agents: name the ones you want, for example
-  `scripts/smoke-test.sh agent_codex_luna agent_claude_haiku`. Needs `python3` and the `agents-cli` profile.
-
-## Marketplace package
-
-`scripts/package-marketplace.sh` builds `dist/curia-<version>.vsix`, which contains the engine. Only files tracked by
-git are included, so commit new files first. It removes `vscode/root.txt`: run `scripts/install-extension.sh` again to
-use your repository afterwards. A new version of the
-extension (`version` in `vscode/package.json`) updates the engine and keeps the user's configuration. If `curia.root`
-is set, that repository is used instead.
-
-Before publishing: create a publisher at <https://marketplace.visualstudio.com/manage>, put its identifier in
-`publisher` and remove `"private": true` (`vscode/package.json`), build the package again and upload it from that page.

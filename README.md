@@ -217,10 +217,11 @@ many skills the agents have ([details](docs/configuration.md#your-own-skills)).
 
 ## Installation
 
-The packaged extension installs everything by itself on first launch. To install from this repository you need
-Node.js ≥ 20, git and VS Code, plus the official client of each subscription you use (none for APIs).
-Details: [docs/installation.md](docs/installation.md).
-To set up the orchestrator and your models: [a complete example](docs/configuration.md#complete-example).
+**From the VS Code Marketplace**: search for **CUR.IA** in the Extensions view and click Install. It sets everything
+up by itself on first launch.
+
+**From this repository**: you need Node.js ≥ 20, git and VS Code, plus the official client of each subscription you use
+(none for APIs).
 
 ```bash
 node lib/starter.js               # configuration with the subscriptions found on this machine (adapt it: ⚙ tab)
@@ -229,6 +230,9 @@ scripts/setup-profile.sh          # engine profiles and runtimes
 scripts/install-agent-tools.sh    # skills and forum server, per account
 scripts/install-extension.sh      # packages and installs the extension, then reload VS Code
 ```
+
+Details: [docs/installation.md](docs/installation.md). To set up the orchestrator and your models:
+[a complete example](docs/configuration.md#complete-example).
 
 ## Usage
 
@@ -249,7 +253,7 @@ its next step, without interrupting the current model call or tool. A comment se
 | [docs/science.md](docs/science.md) | research for and against, vocabulary, related work |
 | [docs/benchmark.md](docs/benchmark.md) | how to measure whether it works: protocol, metrics, what is missing |
 | [docs/roadmap.md](docs/roadmap.md) | proposed changes, not implemented: benefits, limits, costs |
-| [docs/installation.md](docs/installation.md) | requirements, accounts, keys, Marketplace package |
+| [docs/installation.md](docs/installation.md) | from the Marketplace or the repository, accounts, keys |
 | [docs/architecture.md](docs/architecture.md) | layers, components, what is enforced, security and sandbox |
 | [docs/providers.md](docs/providers.md) | subscriptions, paid or free APIs, local servers |
 | [docs/configuration.md](docs/configuration.md) | providers, models, orchestrator policy |
