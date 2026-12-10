@@ -26,43 +26,36 @@ CUR.IA explores one answer: **adapt the organisation of the agents to the task**
 ## How it is organised
 
 ```mermaid
-flowchart TD
-  YOU(["👤 <b>You</b>"])
-  P[/"📜 Policy (Markdown)<br/>+ your model catalogue"/]
-  O{{"🧠 <b>Orchestrator</b><br/>splits · picks models · arbitrates · checks"}}
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 20, "rankSpacing": 30, "padding": 6}}}%%
+flowchart LR
+  YOU(["👤 You"]) == goal ==> O{{"🧠 Orchestrator"}}
+  O == tasks ==> TEAM
 
-  subgraph TEAM["🤝 The team"]
-    direction LR
-    L("⭐ <b>Team lead</b><br/>model A")
-    M1("🛠️ <b>Member</b><br/>model B")
-    M2("🔍 <b>Member</b><br/>model C")
+  subgraph TEAM["🤝 Team"]
+    L("⭐ Lead · model A")
+    M1("🛠️ Member · model B")
+    M2("🔍 Member · model C")
   end
 
-  F[("💬 <b>Forum</b><br/>typed messages")]
-  W[("📚 <b>Team wiki</b><br/>short shared memory")]
+  TEAM <== discuss ==> F[("💬 Forum")]
+  F -- decisions --> W[("📚 Wiki")]
+  W -. read first .-> TEAM
+  F -. alerts .-> O
+  O == result ==> YOU
 
-  YOU == "goal · mode · team approval" ==> O
-  P -. guides .-> O
-  O == "tasks" ==> TEAM
-  TEAM <== "propose · object · decide" ==> F
-  F -- "decisions & final reports" --> W
-  W -- "read first" --> TEAM
-  F -. "wakes on objections,<br/>blocks, long debates" .-> O
-  YOU <-. "read & write" .-> F
-  O == "✅ result + token count" ==> YOU
-
-  classDef you fill:#f59e0b,stroke:#b45309,stroke-width:2px,color:#1f1300
-  classDef boss fill:#7c3aed,stroke:#4c1d95,stroke-width:3px,color:#fff
-  classDef agent fill:#2563eb,stroke:#1e3a8a,stroke-width:2px,color:#fff
-  classDef memory fill:#0d9488,stroke:#115e59,stroke-width:2px,color:#fff
-  classDef doc fill:#ede9fe,stroke:#7c3aed,stroke-width:1px,color:#2e1065,stroke-dasharray:4 3
+  classDef you fill:#f59e0b,stroke:#b45309,color:#1f1300
+  classDef boss fill:#7c3aed,stroke:#4c1d95,color:#fff
+  classDef agent fill:#2563eb,stroke:#1e3a8a,color:#fff
+  classDef memory fill:#0d9488,stroke:#115e59,color:#fff
   class YOU you
   class O boss
   class L,M1,M2 agent
   class F,W memory
-  class P doc
-  style TEAM fill:#3b82f61a,stroke:#3b82f6,stroke-width:2px,stroke-dasharray:6 4
+  style TEAM fill:#3b82f61a,stroke:#3b82f6,stroke-dasharray:6 4
 ```
+
+You approve the team before it starts, and you can read and write on the forum at any time. The orchestrator follows a
+policy you can edit.
 
 This is **Team** mode; the two other modes are [simpler](#the-three-modes).
 
@@ -86,26 +79,19 @@ sub-agents and offers agent teams with a shared task board. CUR.IA does not repl
 method on top**: who should do what, how agents challenge each other, and what it costs.
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 20, "rankSpacing": 25, "padding": 6}}}%%
 flowchart TB
-  subgraph CURIA["✨ CUR.IA — the method"]
-    direction LR
-    a("📜 Orchestrator<br/>policy") ~~~ b("💬 Typed forum<br/>+ debate budget") ~~~ c("📚 Team<br/>wiki") ~~~ d("📊 Token & quota<br/>tracking") ~~~ e("🖥️ VS Code<br/>interface")
-  end
-  subgraph DSH["⚙️ dsh — the engine"]
-    direction LR
-    f("🔁 Agent<br/>loop") ~~~ g("🧰 Tools") ~~~ h("🛡️ Sandbox") ~~~ i("👥 Sub-agents")
-  end
-  MODELS(["🤖 <b>Models</b> — subscriptions · APIs · local servers"])
-  CURIA ==> DSH ==> MODELS
+  CURIA("✨ <b>CUR.IA</b>, the method<br/>policy · forum · wiki · token tracking · VS Code")
+  DSH("⚙️ <b>dsh</b>, the engine<br/>agent loop · tools · sandbox · sub-agents")
+  MODELS(["🤖 Models: subscriptions · APIs · local servers"])
+  CURIA --> DSH --> MODELS
 
-  classDef method fill:#7c3aed,stroke:#4c1d95,stroke-width:2px,color:#fff
-  classDef engine fill:#2563eb,stroke:#1e3a8a,stroke-width:2px,color:#fff
-  classDef models fill:#0d9488,stroke:#115e59,stroke-width:2px,color:#fff
-  class a,b,c,d,e method
-  class f,g,h,i engine
+  classDef method fill:#7c3aed,stroke:#4c1d95,color:#fff
+  classDef engine fill:#2563eb,stroke:#1e3a8a,color:#fff
+  classDef models fill:#0d9488,stroke:#115e59,color:#fff
+  class CURIA method
+  class DSH engine
   class MODELS models
-  style CURIA fill:#7c3aed1a,stroke:#7c3aed,stroke-width:2px
-  style DSH fill:#2563eb1a,stroke:#2563eb,stroke-width:2px
 ```
 
 | You want… | dsh alone | CUR.IA |
