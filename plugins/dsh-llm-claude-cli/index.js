@@ -22,7 +22,7 @@ export const Config = z.object({
   provider: z.string().min(1).default('claude-cli'),
   model: z.string().min(1).default('claude-sonnet-5-5'),
   runtime: z.union(['claude', 'codex']).default('claude'),
-  effort: z.union(['low', 'medium', 'high']).default('low'),
+  effort: z.union(['minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra']).default('low'),
   configDir: z.string().default(''),
   command: z.string().default(''),
   instructionsFile: z.string().default(''),

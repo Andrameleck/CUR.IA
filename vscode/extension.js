@@ -88,7 +88,7 @@ function activate(context) {
     let policy = ''
     try { config = lib('config.js').load(); policy = lib('config.js').policy() } catch (error) { fail(error) }
     const s = getSession()
-    post({ type: 'state', clients: lib('clients.js').status(), health: lib('health.js').read(), presets: lib('config.js').PRESETS, history: history().map(({ state, ...meta }) => meta), folder: folder() ?? null, busy: s?.busy ?? false, session: s?.state ?? null, threads: threads(), config, policy, skills: config ? lib('skills.js').list() : [], skillCount: config ? lib('skills.js').count() : null, quotas, loadingQuotas })
+    post({ type: 'state', clients: lib('clients.js').status(), health: lib('health.js').read(), presets: lib('config.js').PRESETS, history: history().map(({ state, ...meta }) => meta), folder: folder() ?? null, busy: s?.busy ?? false, session: s?.state ?? null, threads: threads(), config, efforts: lib('efforts.js').read(), policy, skills: config ? lib('skills.js').list() : [], skillCount: config ? lib('skills.js').count() : null, quotas, loadingQuotas })
   }
 
   // Local agents are offered to the orchestrator only if they answer.
@@ -113,6 +113,12 @@ function activate(context) {
         terminal.sendText(c.install, false) // typed, not run: the user presses Enter
       })
     }
+  }
+
+  // Which reasoning levels each model offers, for the picker.
+  async function refreshEfforts() {
+    try { await lib('efforts.js').refresh(lib('config.js').load().agents) } catch (error) { fail(error) }
+    push()
   }
 
   async function refreshQuotas() {
@@ -188,11 +194,13 @@ function activate(context) {
       push()
       if (!quotas) refreshQuotas() // tells which accounts are connected
       checkLocal(false)
+      refreshEfforts()
     },
     orchestrator: m => {
       if (session?.busy) return
       const config = lib('config.js').load()
-      config.orchestrator = { agent: m.agent, effort: m.effort, mode: ['agent', 'subagents'].includes(m.mode) ? m.mode : 'squad' }
+      const efforts = lib('efforts.js')
+      config.orchestrator = { agent: m.agent, effort: efforts.fit(m.effort, efforts.read()[m.agent]), mode: ['agent', 'subagents'].includes(m.mode) ? m.mode : 'squad' }
       lib('config.js').save(config)
       push()
     },
@@ -230,6 +238,7 @@ function activate(context) {
       lib('config.js').save(m.config)
       quotas = null
       checkLocal(false)
+      refreshEfforts()
       vscode.window.showInformationMessage('CUR.IA: configuration saved.')
       warnClients(m.config.providers)
       push()

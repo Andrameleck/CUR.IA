@@ -21,7 +21,8 @@ policy asks it to try free models first and to keep `high` ones as experts.
 
 ## Orchestrator
 
-`orchestrator.agent`, `orchestrator.effort` (`low` / `medium` / `high`, for the orchestrator only) and
+`orchestrator.agent`, `orchestrator.effort` (reasoning level, for the orchestrator only: the picker offers the levels
+of the chosen model, as listed by Codex or Claude Code; it is greyed out for API and local models) and
 `orchestrator.mode`. The Team mode policy is editable in the ⚙ tab and saved in `dsh/orchestrator.md`;
 `dsh/orchestrator.default.md` is the default. Delegation and Solo use fixed instructions.
 

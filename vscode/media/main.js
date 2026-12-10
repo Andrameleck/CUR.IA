@@ -162,9 +162,17 @@ function renderPicker() {
       textContent: `${a.id}${absent(a) ? ' (client not installed)' : silent(a.id) ? ' (not responding)' : down.has(a.provider) ? ' (not signed in)' : a.cost === 'low' ? ' (light: not advised as orchestrator)' : ''}` })))
   }
   $('model').value = config.orchestrator.agent
-  $('effort').value = config.orchestrator.effort
+  // The reasoning levels depend on the model; APIs offer none to choose from.
+  const chosen = config.agents.find(a => a.id === config.orchestrator.agent)
+  const effort = config.orchestrator.effort
+  const levels = chosen?.type === 'openai' ? [] : state.efforts?.[chosen?.id]?.levels ?? ['low', 'medium', 'high']
+  if (changed('effort', [levels, effort])) {
+    $('effort').replaceChildren(...(levels.length ? levels.map(l => el('option', { value: l, textContent: l })) : [el('option', { value: effort, textContent: 'default' })]))
+  }
+  $('effort').value = effort
+  $('effort').title = levels.length ? 'Reasoning effort' : 'Reasoning effort: not adjustable for this model'
   $('model').disabled = state.busy
-  $('effort').disabled = state.busy
+  $('effort').disabled = state.busy || !levels.length
   $('mode').value = config.orchestrator.mode ?? 'squad'
   $('mode').disabled = state.busy
 }
