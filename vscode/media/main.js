@@ -505,13 +505,15 @@ function renderPresence(thread) {
   const names = [...new Set(running.map(a => a.name))]
   const working = names.filter(n => !thread.waiting.includes(n))
   const asleep = names.filter(n => thread.waiting.includes(n))
-  const lines = [
-    ...working.map(n => el('div', { className: 'on' }, `● ${n} is working…`)),
-    ...asleep.map(n => el('div', { className: 'dim' }, `○ ${n} is waiting${thread.waitsFor[n]?.length ? ` for ${thread.waitsFor[n].join(' and ')}` : ''}`)),
-  ]
-  if (state.busy && !lines.length && (state.session?.requests.at(-1)?.squadThread === thread.id)) lines.push(el('div', { className: 'on' }, '● The orchestrator is working…'))
-  $('presence').replaceChildren(...lines)
-  $('presence').hidden = !lines.length
+  const atWork = working.length ? `${working.join(', ')} at work`
+    : state.busy && !asleep.length && state.session?.requests.at(-1)?.squadThread === thread.id ? 'The orchestrator is thinking' : ''
+  const lines = [atWork, ...asleep.map(n => `${n} waiting${thread.waitsFor[n]?.length ? ` for ${thread.waitsFor[n].join(' and ')}` : ''}`)].filter(Boolean)
+  const box = $('presence')
+  box.hidden = !lines.length
+  // The same cog as in the chat. Added once: rebuilding it at each refresh would restart its animation.
+  if (!box.firstElementChild) box.append($('working').querySelector('.cog').cloneNode(true), el('div'))
+  box.firstElementChild.classList.toggle('still', !atWork)
+  box.lastElementChild.replaceChildren(...lines.map((text, i) => el('div', { className: i || !atWork ? 'dim' : '', textContent: text })))
 }
 
 // Roughly 4 characters per token.

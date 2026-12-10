@@ -358,6 +358,7 @@ body.needs-setup nav, body.needs-setup main { display: none; }
 #ask label.option input.own { flex: 1; padding: 3px 6px; }
 #ask .row { margin-top: 4px; }
 
-#presence { font: .75em var(--mono); letter-spacing: .04em; padding: 4px 16px 6px; }
-#presence .on { animation: breathe 1.6s ease-in-out infinite; }
-@keyframes breathe { 50% { opacity: .45; } }
+#presence { display: flex; gap: 8px; align-items: center; padding: 4px 16px 8px; color: var(--vscode-descriptionForeground); font: .75em var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+#presence[hidden] { display: none; }
+#presence .cog.still * { animation-play-state: paused; }
+#presence .cog.still { opacity: .45; filter: none; }

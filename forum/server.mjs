@@ -137,7 +137,7 @@ function write({ thread, type, message, to, as, done, lesson }, charter = false)
       if (age(stateFile(thread, aim, 'done')) < Infinity) throw new Error(`${aim} has already ended and will not read it: tell the orchestrator (type "question", to="orchestrator"), who can relaunch them`)
     }
     const author = charter ? 'orchestrator' : signature(text, as)
-    if (!charter && office() && membersOf(charters(text).at(-1)).some(m => author === `${m.name} (${m.agent})`)) noGimmick(text, author, body)
+    if (!charter && style() && membersOf(charters(text).at(-1)).some(m => author === `${m.name} (${m.agent})`)) noGimmick(text, author, body)
     const target = to ? ` → ${oneLine(to)}` : ''
     appendFileSync(file, `\n## [${n}] ${type.toUpperCase()} — ${signature(text, as)}${target} — ${stamp()}\n\n${body}\n`)
     const who = signature(text, as).replace(/ \(.*\)$/, '')
@@ -229,8 +229,8 @@ async function wait({ thread, after = 0, timeout_seconds = WAIT_MAX_S, as }) {
   const team = charters(first).length > 0
   if (team) mark(thread, name, 'waiting')
   try {
-    // The Office: a message to nobody in particular is heard by those who wait, a few times per member.
-    const gossip = part => team && office() && /^## \[\d+\] INFO — [^→\n]+\(.*\) — /.test(part) && (heard.get(`${thread}:${name}`) ?? 0) < BANTER_WAKES
+    // In a fun style, a message to nobody in particular is heard by those who wait, a few times per member.
+    const gossip = part => team && style() && /^## \[\d+\] INFO — [^→\n]+\(.*\) — /.test(part) && (heard.get(`${thread}:${name}`) ?? 0) < BANTER_WAKES
     for (const end = Date.now() + seconds * 1000; ; await pause(500)) {
       const text = readFileSync(file, 'utf8')
       const fresh = text.split(/^(?=## \[\d+\] )/m).slice(1).filter(part => Number(HEADER.exec(part)?.[1]) > since)
@@ -238,7 +238,7 @@ async function wait({ thread, after = 0, timeout_seconds = WAIT_MAX_S, as }) {
       if (others.some(part => !team || concerns(part, me))) return fresh.join('')
       if (others.some(gossip)) {
         heard.set(`${thread}:${name}`, (heard.get(`${thread}:${name}`) ?? 0) + 1)
-        return `${fresh.join('')}\n(office chatter: answer in one line if your character would, then forum_wait again)`
+        return `${fresh.join('')}\n(chatter: answer in one line if your character would, then forum_wait again)`
       }
       if (Date.now() >= end) return `nothing for you after [${since}] within ${seconds}s (thread has ${entries(text).length}). Call forum_wait again, or give up as your protocol says.`
     }
@@ -370,17 +370,17 @@ function queues(members) {
     .filter(q => q.names.length > q.limit)
 }
 
-// "The Office" style (config "style"): each member talks on the forum with a personality.
-const office = () => {
-  try { return JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'config', 'providers.json'), 'utf8')).style === 'office' } catch { return false }
+// Team styles for fun (config "style", forum/styles.json): each member talks on the forum as a character. A cast
+// gives ways of speaking, not catchphrases.
+const STYLES = (() => { try { return JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'styles.json'), 'utf8')) } catch { return {} } })()
+const style = () => {
+  try { return STYLES[JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'config', 'providers.json'), 'utf8')).style] } catch { return undefined }
 }
-// The characters (forum/cast.json): ways of speaking, not catchphrases.
-const CAST = (() => { try { return JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'cast.json'), 'utf8')) } catch { return [] } })()
-const OFFICE_RULES = `
-### Style: The Office
-The human reads this thread for fun: it should read like a sitcom, where each colleague is unmistakably a different person. Your character sheet is above, under "Characters". BE that person: their rhythm, sentence length, punctuation, vocabulary, obsessions, and the way they take praise, criticism and waiting. Someone should know it is you with your name hidden.
+const styleRules = s => `
+### Style: ${s.name}
+The human reads this thread for fun: ${s.setting}. Your character sheet is above, under "Characters". BE that person: their rhythm, sentence length, punctuation, vocabulary, obsessions, and the way they take praise, criticism and waiting. Someone should know it is you with your name hidden.
 NEVER repeat yourself. No catchphrase in front of every message, no signature gesture each time: the forum refuses a message that opens like one of your earlier ones or reuses a bracketed gesture. Surprise us every time.
-React to the others: answer what THEY just said, in their manner or against it, hold a grudge, make an alliance, bring back a joke from earlier. Write the way natives of the language really talk, never a translation. Up to 4 messages per mission may be pure office life (type "info", no "to"): colleagues who are waiting hear them and may answer.
+React to the others: answer what THEY just said, in their manner or against it, hold a grudge, make an alliance, bring back a joke from earlier. Write the way natives of the language really talk, never a translation. Up to 4 messages per mission may be pure banter (type "info", no "to"): colleagues who are waiting hear them and may answer.
 Still 1-4 short sentences. It is theatre, never an excuse: the work, the code, the documentation, your ticket and every fact stay rigorous; "not tested" is still said clearly. Tease the work and each other kindly: no insults, nothing about real people, origin, gender, religion, body or health, and never mock the human.`
 
 // A gimmick is what comes back identical: the first words of a message, or a gesture in brackets.
@@ -459,13 +459,13 @@ function team({ title, goal, done_when, members, thread, from_thread, single_pro
   const draw = list => list.splice(Math.floor(Math.random() * list.length), 1)[0]
   const roster = []
   const jobs = []
-  const lively = office()
+  const lively = style()
   const characters = {}
   const sheets = {}
   const traitOf = name => new RegExp(`^- \\*\\*${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\*\\* .* — personality: (.+?) — `, 'm').exec(charters(previous).at(-1) ?? '')?.[1]
-  const known_ = text => CAST.find(c => [c.id, c.label.toLowerCase()].includes(String(text).trim().toLowerCase()))
+  const known_ = text => lively?.cast.find(c => [c.id, c.label.toLowerCase()].includes(String(text).trim().toLowerCase()))
   // Characters the orchestrator asked for are not drawn again for someone else.
-  const spare = CAST.filter(c => !members.some(m => known_(m.personality ?? '') === c))
+  const spare = (lively?.cast ?? []).filter(c => !members.some(m => known_(m.personality ?? '') === c))
   const rows = members.map(m => {
     const agent = oneLine(need(m.agent, 'agent'))
     if (!GRADES.includes(m.grade)) throw new Error(`grade must be one of: ${GRADES.join(', ')}. You, the orchestrator, lead the team: no member is its lead.`)
@@ -483,7 +483,7 @@ function team({ title, goal, done_when, members, thread, from_thread, single_pro
     let trait = ''
     if (lively) {
       const wish = oneLine(m.personality ?? '') || traitOf(name) || ''
-      const person = wish ? known_(wish) : draw(spare) ?? CAST[0]
+      const person = wish ? known_(wish) : draw(spare) ?? lively.cast[0]
       trait = person ? person.label : cut(wish.replace(/—/g, '-'), 160)
       characters[name] = trait
       sheets[name] = person ? `${person.label}. ${person.voice}` : cut(wish, 600)
@@ -492,7 +492,7 @@ function team({ title, goal, done_when, members, thread, from_thread, single_pro
   })
   const squad = /^### Team: (.+)$/m.exec(previous)?.[1] ?? draw([...SQUADS])
   const lessons = recentLessons()
-  const charter = `### Team: ${squad}\n\n### Goal\n${goal}\n\n### Done when\n${done_when}\n\n### Members\n${rows.join('\n')}\n\n${lessons ? `### Lessons from earlier work\n${lessons}\n\n` : ''}${lively ? `### Characters\n\n${Object.entries(sheets).map(([name, sheet]) => `**${name}**: ${sheet}`).join('\n\n')}\n\n` : ''}${PROTOCOL}${lively ? `\n${OFFICE_RULES}` : ''}`
+  const charter = `### Team: ${squad}\n\n### Goal\n${goal}\n\n### Done when\n${done_when}\n\n### Members\n${rows.join('\n')}\n\n${lessons ? `### Lessons from earlier work\n${lessons}\n\n` : ''}${lively ? `### Characters\n\n${Object.entries(sheets).map(([name, sheet]) => `**${name}**: ${sheet}`).join('\n\n')}\n\n` : ''}${PROTOCOL}${lively ? `\n${styleRules(lively)}` : ''}`
   // A new mission: nobody is finished yet.
   if (thread) for (const m of roster) unmark(thread, m.slice(m.indexOf('=') + 1), 'done')
   let result, board
@@ -579,7 +579,7 @@ const TOOLS = {
     schema({ thread: str('thread id'), after: { type: 'integer', description: 'last entry number you have read' }, timeout_seconds: { type: 'integer' }, as: str('your member name, in a team') }, ['thread', 'after']), wait],
   forum_team: ['Create the thread of a team of 2 to 8 members that YOU lead (do not list yourself; the same agent may be listed several times, one entry per job) (charter, grades, tasks, file ownership, protocol) BEFORE delegating to them.',
     schema({ from_thread: str('ONLY to start a NEW team that continues earlier work (e.g. after a conversation was resumed): the old team thread; its spec and tickets are referenced by the new spec'), thread: str('ONLY to give a new mission to an existing team: its thread id (keeps team and member names)'), title: str('short title'), single_provider_reason: str('only if a team of 3+ must use one provider: why'), no_free_model_reason: str('only if a team of 3+ has no free model: why none can do any part'), goal: str('self-contained goal'), done_when: str('checkable completion criterion'),
-      members: { type: 'array', items: schema({ agent: str('agent id from the Workers list'), grade: { type: 'string', enum: GRADES }, role: str('the role you defined for this member, a few words, in the language of the human'), personality: str('only in "The Office" style: a character id of the cast listed in your instructions, or your own description of how this member speaks'), tasks: str('what this member does'), effort: { type: 'string', enum: LEVELS, description: 'reasoning level, matching the delegation tool used' }, replaces: str('name of the member this one replaces after a failure'), files: { type: 'array', items: { type: 'string' } }, criteria: { type: 'array', items: { type: 'string' }, description: 'acceptance criteria of this ticket, each checkable' }, blocked_by: { type: 'array', items: { type: 'integer' }, description: 'positions (1 = first member of this list) of the members who must deliver first' } }, ['agent', 'grade', 'role', 'tasks']) } },
+      members: { type: 'array', items: schema({ agent: str('agent id from the Workers list'), grade: { type: 'string', enum: GRADES }, role: str('the role you defined for this member, a few words, in the language of the human'), personality: str('only in a team style: a character id of the cast listed in your instructions, or your own description of how this member speaks'), tasks: str('what this member does'), effort: { type: 'string', enum: LEVELS, description: 'reasoning level, matching the delegation tool used' }, replaces: str('name of the member this one replaces after a failure'), files: { type: 'array', items: { type: 'string' } }, criteria: { type: 'array', items: { type: 'string' }, description: 'acceptance criteria of this ticket, each checkable' }, blocked_by: { type: 'array', items: { type: 'integer' }, description: 'positions (1 = first member of this list) of the members who must deliver first' } }, ['agent', 'grade', 'role', 'tasks']) } },
       ['title', 'goal', 'done_when', 'members']), team],
   forum_react: ['Orchestrator: react to what happens in a team thread with ONE emoji and a short line (90 characters), shown to the human as a small bubble. Wakes nobody, costs the team nothing. Sparingly (4 per mission): a question you wonder about (🤔 ❓), a warning (⚠️ 🚧), a milestone (🎉 ✅ 🙌), noticing something (👀 🔥 🧐 😅 👍).',
     schema({ thread: str('team thread id'), emoji: { type: 'string', enum: REACTIONS }, text: str('one short line, 90 characters max; name members without @') }, ['thread', 'emoji', 'text']), react],

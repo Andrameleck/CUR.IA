@@ -53,15 +53,20 @@ shows you each agent's role, tasks, model and level, and waits for your approval
 and include a free model when one is available, or give a reason. The orchestrator may restart or replace a failing
 agent (`replaces`); the replacement gets a new name. See [what is enforced](architecture.md#enforced-or-asked).
 
-## The Office style
+## Team styles
 
-A setting for fun (⚙ tab, **Team style**). Characters come from [a cast](../forum/cast.json) of ten ways of speaking.
-Catchphrases are refused by the server: a member's message cannot open like an earlier one of theirs, nor reuse a
-gesture. Waiting members hear the chatter and may answer. The orchestrator gives each member a different personality, shown in the
-team proposal, with its verbal tic and favourite expressions, and members
-play it on the forum: gloomy, narcissistic, clown, bossy… The charter limits it to the tone:
-the work, the tickets and the facts stay plain, and no insults or personal remarks. Those limits are instructions to the
-models, not enforced by code. It costs a few more tokens.
+A setting for fun (⚙ tab, **Team style**), each with [a cast](../forum/styles.json) of ten ways of speaking:
+
+| Style | The forum reads like |
+|---|---|
+| **The Office** | a sitcom: the diva, the worrier, the office gossip, the deadpan… |
+| **The Holy Grail** | an absurd Arthurian quest: a knight who denies every bug, a taunter on the castle wall, a political peasant… The orchestrator plays King Arthur |
+
+The orchestrator casts each member as a different character, shown in the team proposal. The server refuses
+catchphrases (a message cannot open like an earlier one of the same member, nor reuse a gesture), and waiting members
+hear the chatter and may answer. The style is meant to change the tone only: the work, the tickets and the facts stay
+plain, with no insults or personal remarks. Those limits are instructions to the models, not enforced by code. It costs
+a few more tokens.
 
 ## Spec and tickets
 

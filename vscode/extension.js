@@ -338,7 +338,7 @@ function activate(context) {
     },
     style: m => {
       const config = lib('config.js').load()
-      config.style = m.style === 'office' ? 'office' : 'normal'
+      config.style = ['office', 'grail'].includes(m.style) ? m.style : 'normal'
       lib('config.js').save(config)
       push()
     },
