@@ -311,19 +311,19 @@ nav button.gear svg { width: 20px; height: 20px; display: block; }
 .bar select#mode { color: var(--gold); border: 1px solid var(--line); }
 
 /* matching composer selectors: three identical pills (model, effort, mode) */
-.bar { gap: 6px; }
-.bar select { appearance: none; -webkit-appearance: none; height: 26px; padding: 0 24px 0 10px; font: 12px var(--mono); line-height: 24px; color: var(--ink); background-color: var(--panel2); border: 1px solid var(--line); border-radius: 13px; cursor: pointer; width: auto; max-width: 100%;
+.bar { gap: 4px; }
+.bar select { appearance: none; -webkit-appearance: none; height: 22px; padding: 0 18px 0 7px; font: 10.5px var(--mono); line-height: 20px; color: var(--ink); background-color: var(--panel2); border: 1px solid var(--line); border-radius: 11px; cursor: pointer; width: auto; max-width: 100%;
   background-image: linear-gradient(45deg, transparent 50%, var(--dim) 50%), linear-gradient(135deg, var(--dim) 50%, transparent 50%);
-  background-position: calc(100% - 13px) 11px, calc(100% - 9px) 11px; background-size: 4px 4px, 4px 4px; background-repeat: no-repeat; }
+  background-position: calc(100% - 11px) 9px, calc(100% - 7px) 9px; background-size: 4px 4px, 4px 4px; background-repeat: no-repeat; }
 .bar select:hover { border-color: var(--gold); background-color: var(--panel2); color: var(--ink); }
 .bar select:focus { outline: 0; border-color: var(--gold); box-shadow: var(--glow); }
-.bar select#model { max-width: 46%; text-overflow: ellipsis; }
+.bar select#model { max-width: 34%; text-overflow: ellipsis; }
 .bar select#mode { color: var(--gold); border-color: var(--gold); background-color: var(--gold-soft); }
 .bar select option { background: var(--panel); color: var(--ink); }
 
 /* permissions: a pill in the composer, and its menu above it */
 .composer { position: relative; }
-.bar button.pill { height: 26px; padding: 0 10px; font: 12px var(--mono); color: var(--ink); background: var(--panel2); border: 1px solid var(--line); border-radius: 13px; clip-path: none; cursor: pointer; }
+.bar button.pill { height: 22px; padding: 0 7px; font: 10.5px var(--mono); white-space: nowrap; color: var(--ink); background: var(--panel2); border: 1px solid var(--line); border-radius: 11px; clip-path: none; cursor: pointer; }
 .bar button.pill:hover { border-color: var(--gold); }
 .bar button.pill.danger { color: var(--vscode-editorWarning-foreground, #d9a343); border-color: currentColor; }
 #permMenu { position: absolute; bottom: calc(100% + 6px); left: 0; right: 0; z-index: 5; padding: 8px; background: var(--vscode-dropdown-background, #252526); border: 1px solid var(--line, #8884); border-radius: 12px; box-shadow: 0 6px 20px #0006; }
