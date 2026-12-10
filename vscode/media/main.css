@@ -153,16 +153,15 @@ details.card { border-radius: 2px; border-color: var(--line, #8884); background:
 summary { font-family: var(--mono); font-size: .82em; }
 input, select, textarea { border-radius: 2px; }
 ::-webkit-scrollbar { width: 8px; } ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 0; }
-/* indicateur de travail : rosette de laurier qui pulse */
+/* indicateur de travail : engrenage tiré de la frise, deux couronnes qui tournent en sens inverse */
 #working { font: .75em var(--mono); letter-spacing: .08em; text-transform: uppercase; }
-.rosette { width: 20px; height: 20px; flex: none; filter: drop-shadow(0 0 4px var(--gold-soft)); }
-.rosette .spin { transform-origin: 32px 32px; animation: turn 9s linear infinite; }
-.rosette .p { fill: var(--gold, #e0b04f); opacity: .22; animation: glow 1.6s ease-in-out infinite; }
-.rosette .c { fill: var(--ink, currentColor); transform-origin: 32px 32px; animation: beat 1.6s ease-in-out infinite; }
+.gear { width: 28px; height: 28px; flex: none; filter: drop-shadow(0 0 4px var(--gold-soft)); }
+.gear .big, .gear .small { fill: none; stroke: var(--gold, #e0b04f); stroke-width: 2.2; transform-origin: 32px 32px; animation: turn 8s linear infinite; }
+.gear .small { stroke: var(--ink, currentColor); animation: turn 4s linear infinite reverse; }
+.gear .c { fill: var(--gold, #e0b04f); transform-origin: 32px 32px; animation: beat 1.6s ease-in-out infinite; }
 @keyframes turn { to { transform: rotate(360deg); } }
-@keyframes glow { 0%, 100% { opacity: .22; } 35% { opacity: 1; } }
-@keyframes beat { 0%, 100% { transform: scale(.8); } 35% { transform: scale(1.15); } }
-@media (prefers-reduced-motion: reduce) { .rosette .spin, .rosette .p, .rosette .c { animation: none; } .rosette .p { opacity: .8; } }
+@keyframes beat { 0%, 100% { transform: scale(.75); } 35% { transform: scale(1.15); } }
+@media (prefers-reduced-motion: reduce) { .gear .big, .gear .small, .gear .c { animation: none; } }
 
 /* ---- Typographie : Cinzel (inscriptions romaines), Share Tech Mono (interface technique), Source Serif (texte, comme le chat de Claude) ---- */
 .brand .word { font-family: var(--title); font-weight: 700; font-size: 15px; letter-spacing: .3em; }
