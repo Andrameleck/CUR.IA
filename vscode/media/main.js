@@ -156,9 +156,10 @@ function renderPicker() {
   if (!config) return
   const down = new Set((state.quotas?.list ?? []).filter(q => q.error).map(q => q.id))
   const silent = id => state.health?.[id]?.ok === false
-  if (changed('picker', [config.agents, [...down], config.agents.map(a => silent(a.id))])) {
-    $('model').replaceChildren(...config.agents.filter(a => !a.disabled).map(a => el('option', { value: a.id, disabled: down.has(a.provider),
-      textContent: `${a.id}${silent(a.id) ? ' (ne répond pas)' : down.has(a.provider) ? ' (non connecté)' : a.cost === 'low' ? ' (léger : déconseillé pour piloter)' : ''}` })))
+  const absent = a => state.clients?.[a.type]?.found === false
+  if (changed('picker', [config.agents, [...down], config.agents.map(a => silent(a.id)), state.clients])) {
+    $('model').replaceChildren(...config.agents.filter(a => !a.disabled).map(a => el('option', { value: a.id, disabled: down.has(a.provider) || absent(a),
+      textContent: `${a.id}${absent(a) ? ' (client non installé)' : silent(a.id) ? ' (ne répond pas)' : down.has(a.provider) ? ' (non connecté)' : a.cost === 'low' ? ' (léger : déconseillé pour piloter)' : ''}` })))
   }
   $('model').value = config.orchestrator.agent
   $('effort').value = config.orchestrator.effort
@@ -490,7 +491,10 @@ function providerCard(p) {
     specific = [protocol, field(p, 'baseURL', 'Adresse de l’API (ex. https://api.openai.com/v1 ou http://localhost:11434)'), field(p, 'apiKeyEnv', 'Nom de la variable qui contient la clé (vide si aucune)'),
       el('div', { className: 'dim', textContent: 'La clé elle-même ne se saisit pas ici : ajoute une ligne NOM=clé dans ~/.config/curia/keys.env.' })]
   } else {
-    specific = [field(p, 'configDir', 'Dossier du compte (ex. ~/.claude-perso)'),
+    const c = state.clients?.[p.type]
+    specific = [c ? el('div', { className: c.found ? 'dim' : 'failure', textContent: c.found ? `Ce fournisseur nécessite le client ${c.name} (installé).` : `Ce fournisseur nécessite le client ${c.name}, qui n’est pas installé. Dans un terminal : ${c.install}` }) : null,
+      c && !c.found ? el('div', {}, el('a', { href: c.url, textContent: `Page d’installation de ${c.name} : ${c.url}` })) : null,
+      field(p, 'configDir', 'Dossier du compte (ex. ~/.claude-perso)'),
       el('div', { className: 'row' }, el('button', { className: 'alt', textContent: 'Connexion', onclick: () => vscode.postMessage({ type: 'login', id: p.id }) }))]
   }
   return card(p, p.id || 'Nouveau fournisseur', draft.providers, field(p, 'id', 'Nom (minuscules et tirets)'), type, ...specific)

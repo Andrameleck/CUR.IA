@@ -6,7 +6,7 @@
 |---|---|
 | Linux (testé), Node.js ≥ 20, npm | le bac à sable utilise `bubblewrap` / Landlock |
 | VS Code ≥ 1.85 et la commande `code` | pour l'extension |
-| CLI `claude` et/ou `codex` | connectés par compte avec leur login officiel |
+| Client Claude Code et/ou Codex | seulement pour les abonnements ; [Claude Code](https://code.claude.com/docs/en/setup) (`npm install -g @anthropic-ai/claude-code`), [Codex](https://github.com/openai/codex) (`npm install -g @openai/codex`). Un compte dont le client manque est ignoré, avec un message |
 | Clés d'API (facultatif) | pour les fournisseurs API, dans `~/.config/curia/keys.env` |
 | git et accès réseau | `install-agent-tools.sh` clone des dépôts |
 | python3 | seulement pour les tests de fumée |

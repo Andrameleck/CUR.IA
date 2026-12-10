@@ -51,7 +51,7 @@ function activate(context) {
     let policy = ''
     try { config = lib('config.js').load(); policy = lib('config.js').policy() } catch (error) { fail(error) }
     const s = getSession()
-    post({ type: 'state', health: lib('health.js').read(), presets: lib('config.js').PRESETS, history: history().map(({ state, ...meta }) => meta), folder: folder() ?? null, busy: s?.busy ?? false, session: s?.state ?? null, threads: threads(), config, policy, quotas, loadingQuotas })
+    post({ type: 'state', clients: lib('clients.js').status(), health: lib('health.js').read(), presets: lib('config.js').PRESETS, history: history().map(({ state, ...meta }) => meta), folder: folder() ?? null, busy: s?.busy ?? false, session: s?.state ?? null, threads: threads(), config, policy, quotas, loadingQuotas })
   }
 
   // Local agents are offered to the orchestrator only if they answer.
@@ -60,6 +60,22 @@ function activate(context) {
       await lib('health.js').check(lib('config.js').load().agents, { force })
     } catch (error) { fail(error) }
     push()
+  }
+
+  // A subscription provider is useless without its client: say it when the configuration is saved.
+  function warnClients(providers) {
+    const clients = lib('clients.js').status()
+    for (const type of new Set(providers.map(p => p.type))) {
+      const c = clients[type]
+      if (!c || c.found) continue
+      vscode.window.showWarningMessage(`CUR.IA : ce fournisseur nécessite le client ${c.name}, qui n’est pas installé (${c.install}). Installation : ${c.url}`, 'Installer', 'Page d’installation').then(choice => {
+        if (!choice) return
+        if (choice !== 'Installer') return vscode.env.openExternal(vscode.Uri.parse(c.url))
+        const terminal = vscode.window.createTerminal(`Installer ${c.name}`)
+        terminal.show()
+        terminal.sendText(c.install, false) // typed, not run: the user presses Enter
+      })
+    }
   }
 
   async function refreshQuotas() {
@@ -169,6 +185,7 @@ function activate(context) {
       quotas = null
       checkLocal(false)
       vscode.window.showInformationMessage('CUR.IA : configuration enregistrée.')
+      warnClients(m.config.providers)
       push()
     },
     savePolicy: m => {
@@ -190,12 +207,14 @@ function activate(context) {
     login: m => {
       const agent = lib('config.js').load().providers.find(a => a.id === m.id)
       if (!agent || agent.type === 'openai') return
+      const bin = lib('clients.js').find(agent.type)
+      if (!bin) return warnClients([agent])
       const dir = lib('config.js').expand(agent.configDir)
       fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
       const env = agent.type === 'claude' ? { CLAUDE_CONFIG_DIR: dir } : { CODEX_HOME: dir }
       const terminal = vscode.window.createTerminal({ name: `Connexion ${agent.id}`, env })
       terminal.show()
-      terminal.sendText(agent.type === 'claude' ? 'claude auth login' : 'codex login')
+      terminal.sendText(`'${bin.replace(/'/g, "'\\''")}' ${agent.type === 'claude' ? 'auth login' : 'login'}`)
     },
     // Posted through the forum server itself: same format, lock and limits.
     forumPost: m => {
