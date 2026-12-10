@@ -19,14 +19,17 @@ installs the dependencies by itself, downloading Node.js if the machine has none
 The old file `~/.config/agent-harness/keys.env` is still read if the new one does not exist.
 
 ```bash
-cp config/providers.example.json config/providers.json
-                                 # example with Claude Code and Codex; add your APIs and local servers
-                                 # from the ⚙ tab (the real file is not in git)
+node lib/starter.js              # config/providers.json with the Claude Code and Codex subscriptions found
+                                 # on this machine; add your APIs and local servers from the ⚙ tab
+                                 # (the file is not in git)
 npm install
 scripts/setup-profile.sh         # dsh profiles and runtimes (claude-code, codex)
 scripts/install-agent-tools.sh   # skills and forum server on each account
 scripts/install-extension.sh     # packages vscode/ into curia.vsix and installs it
 ```
+
+The packaged extension does the same on first launch. A subscription is found when its client is a command of the
+system or its account folder (`~/.claude`, `~/.codex`) exists; with none, the configuration starts empty.
 
 Then reload the VS Code window. The `curia.root` setting (or `vscode/root.txt`, written by the script) says where the
 repository is.

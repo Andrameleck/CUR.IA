@@ -207,6 +207,7 @@ function activate(context) {
     send: async m => {
       if (!folder()) return fail(new Error('open a project folder first'))
       if (!vscode.workspace.isTrusted) return fail(new Error('the folder must be trusted (Workspace Trust)'))
+      if (!lib('config.js').load().agents.length) { post({ type: 'restore', text: m.text }); return fail(new Error('no model yet: add a provider in the ⚙ tab, then “Save”')) }
       if (!await allowFolders(m.text)) { post({ type: 'restore', text: m.text }); return vscode.window.showInformationMessage('CUR.IA: message not sent (folder not allowed).') }
       getSession().send(m.text, [...new Set([...once, ...always()].map(real).filter(Boolean))])
     },

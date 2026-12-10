@@ -74,8 +74,8 @@ async function install(dir, progress, log) {
   fs.rmSync(marker(dir), { force: true })
   fs.mkdirSync(dir, { recursive: true })
   fs.cpSync(EMBEDDED, dir, { recursive: true })
-  const config = path.join(dir, 'config', 'providers.json')
-  if (!fs.existsSync(config)) fs.copyFileSync(path.join(dir, 'config', 'providers.example.json'), config)
+  // Only on a first install: an existing configuration is kept.
+  await step('node', ['lib/starter.js'], dir, log)
   progress('Downloading dependencies (a few minutes)')
   await step('npm', ['install', '--no-audit', '--no-fund'], dir, log)
   progress('Creating profiles')

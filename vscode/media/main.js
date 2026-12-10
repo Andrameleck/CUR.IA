@@ -138,10 +138,11 @@ $('openFile').onclick = () => vscode.postMessage({ type: 'openThread', id: curre
 
 function renderChat() {
   const messages = state.session?.messages ?? []
-  if (changed('chat', [messages, state.folder])) {
+  const empty = state.config && !state.config.agents.length
+  if (changed('chat', [messages, state.folder, empty])) {
     $('messages').replaceChildren(...(messages.length
       ? messages.map(m => el('div', { className: `msg ${m.who}` }, ...(m.who === 'orchestrator' ? markdown(m.text) : [m.text])))
-      : [el('p', { className: 'empty dim', textContent: state.folder ? 'The curia is in session: what do you want to build?' : 'Open a project folder to start.' })]))
+      : [el('p', { className: 'empty dim', textContent: empty ? 'Welcome. Add a provider in the ⚙ tab (subscription, API key or local server), then “Save”.' : state.folder ? 'The curia is in session: what do you want to build?' : 'Open a project folder to start.' })]))
     $('messages').scrollTop = $('messages').scrollHeight
   }
   const request = state.session?.requests.at(-1)
@@ -516,7 +517,7 @@ function providerCard(p) {
 function renderSettings() {
   if (!draft) return
   const o = draft.orchestrator
-  $('orchestrator').replaceChildren(`Orchestrator: ${o.agent} (${o.effort}), chosen in the Chat tab.`,
+  $('orchestrator').replaceChildren(o.agent ? `Orchestrator: ${o.agent} (${o.effort}), chosen in the Chat tab.` : 'No orchestrator yet: add a provider below, then “Save”.',
     check(!!draft.claudeCommands, on => { draft.claudeCommands = on }, 'Let Claude agents run commands (Claude Code “auto” mode)'))
   $('providers').replaceChildren(...draft.providers.map(providerCard))
   draft.models = draft.models.filter(m => draft.providers.some(p => p.id === m.provider))

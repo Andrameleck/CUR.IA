@@ -223,7 +223,7 @@ Details: [docs/installation.md](docs/installation.md).
 To set up the orchestrator and your models: [a complete example](docs/configuration.md#complete-example).
 
 ```bash
-cp config/providers.example.json config/providers.json   # example with Claude Code and Codex: adapt it (⚙ tab)
+node lib/starter.js               # configuration with the subscriptions found on this machine (adapt it: ⚙ tab)
 npm install
 scripts/setup-profile.sh          # engine profiles and runtimes
 scripts/install-agent-tools.sh    # skills and forum server, per account
