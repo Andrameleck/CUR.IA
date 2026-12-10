@@ -116,8 +116,8 @@ function activate(context) {
   }
 
   // Which reasoning levels each model offers, for the picker.
-  async function refreshEfforts() {
-    try { await lib('efforts.js').refresh(lib('config.js').load().agents) } catch (error) { fail(error) }
+  async function refreshEfforts(force) {
+    try { await lib('efforts.js').refresh(lib('config.js').load().agents.filter(a => !a.disabled), { force }) } catch (error) { fail(error) }
     push()
   }
 
@@ -233,7 +233,7 @@ function activate(context) {
       push()
     },
     historyDelete: async m => { await context.workspaceState.update('history', history().filter((_, i) => i !== m.index)); push() },
-    quotas: () => { refreshQuotas(); checkLocal(true) },
+    quotas: () => { refreshQuotas(); checkLocal(true); refreshEfforts(true) },
     save: m => {
       lib('config.js').save(m.config)
       quotas = null

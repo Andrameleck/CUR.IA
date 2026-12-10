@@ -62,7 +62,7 @@ This is **Team** mode; the two other modes are [simpler](#the-three-modes).
 | Mechanism | What it does | Research term |
 |---|---|---|
 | Orchestrator and policy | splits the goal and decides who does what, following a text you can edit | task decomposition, policy-guided orchestration |
-| Model catalogue | picks a model per task from its cost and described skills | model selection by an LLM (not a trained router) |
+| Model catalogue | picks a model per task, and its reasoning level, from its cost and described skills | model selection by an LLM (not a trained router) |
 | Teams | 2 to 8 members, one lead; from 3 members, several providers | dynamic team formation, heterogeneous agents, hierarchy |
 | Forum | agents write to each other directly, in typed Markdown messages | structured communication, shared workspace |
 | Wiki | a short summary every member reads first | shared external memory |

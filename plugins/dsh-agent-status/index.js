@@ -7,9 +7,24 @@ export const name = 'agent-status'
 // Token economy: Claude Code sends every tool description at each step. Workers
 // only get these (about 20,000 tokens less per step); MCP tools are unaffected.
 const CLAUDE_TOOLS = 'Read,Edit,Write,Bash,Glob,Grep,Skill,WebFetch,WebSearch'
-export const inject = ['subagents', 'subprocess']
+export const inject = ['subagents', 'subprocess', 'llm']
+
+// Token economy for an API orchestrator: there are up to three delegation tools per model, all alike, each with a
+// long description. Send them short (the subscription adapter does the same).
+const SHORT = 'Run this worker on a task (see Workers). Returns at once; the result arrives later.'
+const DELEGATE = {
+  type: 'object',
+  properties: { description: { type: 'string', description: '3-5 words' }, prompt: { type: 'string', description: 'complete self-contained task' } },
+  required: ['description', 'prompt'],
+}
+const long = tool => tool.name.startsWith('agent_') && tool.description !== SHORT
 
 export function apply(ctx) {
+  // The request is read-only: send a shortened copy instead (which this hook then lets through).
+  ctx.on('llm/stream', (options, next) => options.tools?.some(long)
+    ? ctx.llm.stream({ ...options, tools: options.tools.map(t => long(t) ? { ...t, description: SHORT, parameters: DELEGATE } : t) })
+    : next())
+
   const file = process.env.HARNESS_EVENTS
   if (!file) return
   const append = line => {
@@ -20,7 +35,7 @@ export function apply(ctx) {
     }
   }
   const children = new Map() // child session id -> runId (in-process agents)
-  const write = (event, info) => append({ event, at: Date.now(), runId: info.runId, provider: info.provider, stopReason: info.stopReason })
+  const write = (event, info) => append({ event, at: Date.now(), runId: info.runId, provider: info.provider?.split('__')[0], stopReason: info.stopReason })
   ctx.on('subagent/start', info => { children.set(info.id, info.runId); write('start', info) })
   ctx.on('subagent/end', info => write('end', info))
 

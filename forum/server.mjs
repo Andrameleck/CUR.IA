@@ -22,6 +22,7 @@ const DEBATE_LIMIT = Number(process.env.FORUM_DEBATE_LIMIT) || 8
 const DEBATE_HARD = DEBATE_LIMIT + 4
 const DEBATE = ['question', 'answer', 'proposal', 'objection']
 const GRADES = ['lead', 'senior', 'junior']
+const LEVELS = ['low', 'medium', 'high']
 const HEADER = /^## \[(\d+)\] ([A-Z]+) — (.+?) — /
 
 const SQUADS = ["The Goonies", "The Ghostbusters", "The A-Team", "The Knights of the Zodiac", "Capsule Corp", "The Ninja Turtles", "The Fellowship of the Ring", "The X-Men", "The Gaulish Village", "The Masters of the Universe", "The Care Bears", "The Nebuchadnezzar Crew", "The Cities of Gold", "The Argonauts", "The Praetorian Guard", "The Chaos Legion", "The Round Table", "The Duck Avengers", "The Borrowers", "The Space Goofs", "The Power Rangers", "The Night Spies", "Team Cobra", "The Retro Guardians", "The Time Visitors", "The Underdogs", "The Argonauts of Midnight", "The Unusual Suspects", "The Retro Squadron", "The Knights Templar", "The Oil Barons", "The Ghost Hunters", "The Night Daltons", "The Extraordinary League", "The Neighbourhood Musketeers", "The Quantum Smurfs", "The Survivors", "The Game Masters", "The Midnight Arcade", "The Tokyo Cadets"]
@@ -369,6 +370,11 @@ const catalogue = () => {
 }
 const shortOf = agent => catalogue().find(m => m.id === agent)?.short || String(agent).replace(/^(claude|codex)-/, '')
 
+// Does the model take a reasoning level? (written by lib/efforts.js)
+function hasLevels(agent) {
+  try { return JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'config', 'efforts.json'), 'utf8'))[agent]?.levels.length > 0 } catch { return false }
+}
+
 // Which provider serves each model (config/providers.json), to keep teams mixed.
 function providerOf(agent) {
   try {
@@ -430,7 +436,9 @@ function team({ title, goal, done_when, members, thread, from_thread, single_pro
       owned.set(f, name)
     }
     roster.push(`${agent}=${name}`)
-    return `- **${name}** (${agent}) — ${m.grade} — ${oneLine(need(m.tasks, 'tasks'))} — files: ${files.join(', ') || 'none'}${m.replaces ? ` — replaces ${oneLine(m.replaces)}` : ''}`
+    // Reasoning level, for the models that take one.
+    const effort = hasLevels(agent) ? (LEVELS.includes(m.effort) ? m.effort : 'medium') : ''
+    return `- **${name}** (${agent}) — ${m.grade} — ${oneLine(need(m.tasks, 'tasks'))}${effort ? ` — reasoning: ${effort}` : ''} — files: ${files.join(', ') || 'none'}${m.replaces ? ` — replaces ${oneLine(m.replaces)}` : ''}`
   })
   if (members.filter(m => m.grade === 'lead').length !== 1) throw new Error('a team needs exactly one lead')
   const squad = /^### Team: (.+)$/m.exec(previous)?.[1] ?? draw([...SQUADS])
@@ -506,7 +514,7 @@ const TOOLS = {
     schema({ thread: str('thread id'), after: { type: 'integer', description: 'last entry number you have read' }, timeout_seconds: { type: 'integer' }, as: str('your member name, in a team') }, ['thread', 'after']), wait],
   forum_team: ['Create the thread of a team of 2 to 8 members (the same agent may be listed several times, one entry per job) (charter, grades, tasks, file ownership, protocol) BEFORE delegating to them.',
     schema({ from_thread: str('ONLY to start a NEW team that continues earlier work (e.g. after a conversation was resumed): the old team thread; its wiki is copied into the new team\'s wiki'), thread: str('ONLY to give a new mission to an existing team: its thread id (keeps team and member names)'), title: str('short title'), single_provider_reason: str('only if a team of 3+ must use one provider: why'), no_free_model_reason: str('only if a team of 3+ has no free model: why none can do any part'), goal: str('self-contained goal'), done_when: str('checkable completion criterion'),
-      members: { type: 'array', items: schema({ agent: str('agent id from the Workers list'), grade: { type: 'string', enum: GRADES }, tasks: str('what this member does'), replaces: str('name of the member this one replaces after a failure'), files: { type: 'array', items: { type: 'string' } } }, ['agent', 'grade', 'tasks']) } },
+      members: { type: 'array', items: schema({ agent: str('agent id from the Workers list'), grade: { type: 'string', enum: GRADES }, tasks: str('what this member does'), effort: { type: 'string', enum: LEVELS, description: 'reasoning level, matching the delegation tool used' }, replaces: str('name of the member this one replaces after a failure'), files: { type: 'array', items: { type: 'string' } } }, ['agent', 'grade', 'tasks']) } },
       ['title', 'goal', 'done_when', 'members']), team],
   forum_wiki_read: ['Read the team wiki: goal, status, decisions, dead ends, interfaces, open points in a few lines. Do this FIRST instead of re-reading the whole thread.',
     schema({ thread: str('team thread id'), section: { type: 'string', enum: Object.keys(WIKI), description: 'optional: only this section' } }, ['thread']), wikiRead],

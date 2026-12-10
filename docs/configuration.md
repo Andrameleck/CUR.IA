@@ -21,8 +21,7 @@ policy asks it to try free models first and to keep `high` ones as experts.
 
 ## Orchestrator
 
-`orchestrator.agent`, `orchestrator.effort` (reasoning level, for the orchestrator only: the picker offers the levels
-of the chosen model, as listed by Codex or Claude Code; it is greyed out for API and local models) and
+`orchestrator.agent`, `orchestrator.effort` (its [reasoning level](#reasoning-levels)) and
 `orchestrator.mode`. The Team mode policy is editable in the ⚙ tab and saved in `dsh/orchestrator.md`;
 `dsh/orchestrator.default.md` is the default. Delegation and Solo use fixed instructions.
 
@@ -106,6 +105,26 @@ The policy is plain text. In the ⚙ tab, add your rules to it, for example:
 
 These rules are instructions given to the orchestrator, not limits [enforced by the code](architecture.md#enforced-or-asked).
 They apply to Team mode only.
+
+## Reasoning levels
+
+**The orchestrator**: you pick its level under the message box. The list follows the model.
+
+**Its agents**: the orchestrator chooses the level of each one together with its model: `low` for mechanical work,
+`medium` by default, `high` for hard problems. It is shown next to the model, in the **Team** tab and on the forum.
+Technically, each model gets three delegation tools (`agent_x__low`, `agent_x`, `agent_x__high`), which makes the
+orchestrator's tool list longer.
+
+| Provider | Where the levels come from |
+|---|---|
+| Codex | listed by the client for each model |
+| Claude Code | listed by the client, the same for all models |
+| Anthropic and Gemini APIs | built into the protocol |
+| Other APIs and local servers | detected: CUR.IA sends two tiny requests per model, once (**Refresh** in the Team tab asks again) |
+
+If the detection is wrong, set **Reasoning level** to Yes or No on the provider in the ⚙ tab
+(`"reasoning": "yes"` or `"no"`). A model without it simply runs with its own default. From the command line only
+(`scripts/dsh.sh`), nothing is detected: set it to `"yes"`.
 
 ## Questions before the work
 

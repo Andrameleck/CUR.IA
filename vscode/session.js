@@ -99,6 +99,14 @@ class Session {
     return true
   }
 
+  // The reasoning level of an agent (medium unless chosen), if its model takes one (config/efforts.json).
+  effortOf(id, level) {
+    try {
+      const found = JSON.parse(fs.readFileSync(path.join(this.root, 'config', 'efforts.json'), 'utf8'))[id]
+      return found?.levels.length ? level ?? 'medium' : level
+    } catch { return level }
+  }
+
   dshEvent(request, e) {
     if (e.type === 'session') this.state.sessionId = e.sessionId
     if (e.type === 'text' && e.text.trim()) this.state.messages.push({ who: 'orchestrator', text: e.text })
@@ -111,14 +119,16 @@ class Session {
     }
     if (e.type === 'tool_call') {
       if (e.tool === 'mcp__forum__forum_team') {
-        request.team = (e.input.members || []).map(m => ({ agent: m.agent, grade: m.grade, duty: m.tasks }))
+        request.team = (e.input.members || []).map(m => ({ agent: m.agent, grade: m.grade, duty: m.tasks, effort: this.effortOf(m.agent, m.effort) }))
       }
       if (e.tool.startsWith('agent_')) {
-        const id = e.tool.slice(6).replace(/_/g, '-')
+        // agent_<model> or agent_<model>__<reasoning level>
+        const [tool, level] = e.tool.slice(6).split('__')
+        const id = tool.replace(/_/g, '-')
         // Copies of an agent are told apart by the "You are <name> (<id>)" of their task.
         const name = new RegExp(`You are ([^()\\n"\\\\]{1,40}) \\(${id}\\)`).exec(JSON.stringify(e.input))?.[1].trim()
         const member = request.team?.find(m => m.agent === id && m.name === name) ?? request.team?.find(m => m.agent === id)
-        request.agents.push({ id, name, grade: member?.grade, duty: member?.duty, callId: e.callId, task: e.input.description || '', status: 'requested' })
+        request.agents.push({ id, name, effort: this.effortOf(id, level), grade: member?.grade, duty: member?.duty, callId: e.callId, task: e.input.description || '', status: 'requested' })
       }
       if (e.tool.startsWith('mcp__forum__') && e.input.thread && !request.threads.includes(e.input.thread)) request.threads.push(e.input.thread)
     }

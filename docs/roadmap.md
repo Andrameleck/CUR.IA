@@ -30,9 +30,10 @@ are rough estimates for one developer.
 
 ## Allocation
 
+(Change 11, a reasoning level per agent, is now implemented: see [configuration](configuration.md#reasoning-levels).)
+
 | Change | Benefit | Limits and risks | Effort | Extra tokens |
 |---|---|---|---|---|
-| **11. Reasoning effort per agent** | finer control of cost than model choice alone | support in dsh sub-agents not checked; effort levels differ between providers | unknown | may lower or raise |
 | **12. Token budget per mission** (warn, then stop) | the stated budget becomes real | stopping mid-work can waste everything spent; counts arrive with delay | 1 to 2 days | none |
 | **13. Give the orchestrator past results** (success and tokens per model and kind of task) | allocation based on evidence, not on written profiles | needs change 1 and many runs; small samples mislead; task kinds are hard to define | 3 to 5 days | a few hundred per call |
 | **14. A `modelFamily` field** in the model catalogue, used by the team rules | distinguishes model diversity from provider diversity | filled in by hand; "family" is a loose proxy for different failure modes | about 0.5 day | none |

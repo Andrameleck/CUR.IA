@@ -33,6 +33,9 @@ function modelTag(agent) {
   return m ? `${cap(m[2])} ${m[1]}` : model
 }
 const tag = agent => modelTag(agent) ? el('span', { className: 'model', textContent: modelTag(agent) }) : null
+const effortTag = level => level ? el('span', { className: 'model effort', textContent: level, title: 'Reasoning level' }) : null
+// Reasoning level of each member, as written in the team charter (the latest one wins).
+const effortsIn = thread => new Map(thread.entries.flatMap(e => [...e.body.matchAll(/^- \*\*(.+?)\*\* \(.+?\) — .*? — reasoning: (\w+)/gm)].map(m => [m[1], m[2]])))
 
 // Minimal Markdown: code blocks, headings, lists, tables, bold, inline code.
 function inline(text) {
@@ -162,10 +165,10 @@ function renderPicker() {
       textContent: `${a.id}${absent(a) ? ' (client not installed)' : silent(a.id) ? ' (not responding)' : down.has(a.provider) ? ' (not signed in)' : a.cost === 'low' ? ' (light: not advised as orchestrator)' : ''}` })))
   }
   $('model').value = config.orchestrator.agent
-  // The reasoning levels depend on the model; APIs offer none to choose from.
+  // The reasoning levels depend on the model; some offer none to choose from.
   const chosen = config.agents.find(a => a.id === config.orchestrator.agent)
   const effort = config.orchestrator.effort
-  const levels = chosen?.type === 'openai' ? [] : state.efforts?.[chosen?.id]?.levels ?? ['low', 'medium', 'high']
+  const levels = state.efforts?.[chosen?.id]?.levels ?? (chosen?.type === 'openai' ? [] : ['low', 'medium', 'high'])
   if (changed('effort', [levels, effort])) {
     $('effort').replaceChildren(...(levels.length ? levels.map(l => el('option', { value: l, textContent: l })) : [el('option', { value: effort, textContent: 'default' })]))
   }
@@ -187,7 +190,7 @@ function memberRow(a, name, usage, teamSpent) {
   const used = usage.length ? sum(total(usage)) : 0
   return el('div', { className: 'member', title: a.duty || a.task }, avatar(name),
     el('div', { className: 'who' },
-      el('div', { className: 'line' }, el('b', { textContent: name }), tag(a.id)),
+      el('div', { className: 'line' }, el('b', { textContent: name }), tag(a.id), effortTag(a.effort)),
       el('div', { className: 'dim role', textContent: role }),
       el('progress', { className: 'share', max: Math.max(teamSpent, 1), value: used })),
     el('div', { className: 'stat' }, el('span', { className: `badge ${BADGES[a.status] ?? 'failed'}`, textContent: a.status }),
@@ -205,7 +208,7 @@ function renderTeam() {
   for (const r of state.session?.requests ?? []) {
     // The team exists as soon as forum_team answers: members not launched yet show as "planned".
     const planned = (r.team ?? []).filter(m => m.name && !r.agents.some(a => (a.name ?? a.id) === m.name))
-      .map(m => ({ id: m.agent, name: m.name, grade: m.grade, duty: m.duty, task: m.duty, status: 'planned' }))
+      .map(m => ({ id: m.agent, name: m.name, effort: m.effort, grade: m.grade, duty: m.duty, task: m.duty, status: 'planned' }))
     const members = [...r.agents, ...planned]
     if (!members.length) continue
     // One card per team; sub-agent and solo runs of the conversation share a single "Delegation" card.
@@ -391,13 +394,14 @@ function renderForum() {
   const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 60
   box.dataset.thread = thread.id
   let day = ''
+  const efforts = effortsIn(thread)
   box.replaceChildren(...thread.entries.flatMap(e => {
     if (e.type === 'REACTION') return [el('div', { className: 'react' }, el('span', { className: 'e', textContent: [...e.body][0] }), el('span', { textContent: [...e.body].slice(1).join('').trim() }), el('span', { className: 'dim', textContent: e.time }))]
     const right = e.author === 'orchestrator' || e.author === 'human'
     const name = e.author.replace(/ \(.*\)$/, '')
     const account = /\((.*)\)$/.exec(e.author)?.[1]
     const bubble = el('div', { className: `bubble ${right ? 'right' : ''} ${e.type}` },
-      el('div', { className: `author t${color(name)}` }, name, tag(account ?? name), e.to ? ` → ${e.to}` : null),
+      el('div', { className: `author t${color(name)}` }, name, tag(account ?? name), effortTag(efforts.get(name)), e.to ? ` → ${e.to}` : null),
       el('div', { className: 'msg' }, ...markdown(e.body.split('### Team protocol')[0].replace('### Team:', '### 👥').replace('### Members', '### Team'))),
       el('div', { className: 'meta' }, el('span', { textContent: TYPES[e.type.toLowerCase()] ?? e.type }), el('span', { textContent: e.time })))
     const separator = e.date !== day ? el('div', { className: 'day', textContent: e.date }) : null
@@ -496,7 +500,8 @@ function providerCard(p) {
   if (p.type === 'openai') {
     const protocol = field(p, 'api', 'Protocol', [['openai-completions', 'OpenAI compatible (chat completions)'], ['openai-responses', 'OpenAI Responses'], ['anthropic-messages', 'Anthropic Messages'], ['google-generative-ai', 'Google Gemini']])
     protocol.querySelector('select').onchange = e => { p.api = e.target.value }
-    specific = [protocol, field(p, 'baseURL', 'API address (e.g. https://api.openai.com/v1 or http://localhost:11434)'), field(p, 'apiKeyEnv', 'Name of the variable holding the key (empty if none)'),
+    const reasoning = field(p, 'reasoning', 'Reasoning level (low / medium / high)', [['', 'Automatic: detected on the server'], ['yes', 'Yes, this provider accepts it'], ['no', 'No']])
+    specific = [protocol, reasoning, field(p, 'baseURL', 'API address (e.g. https://api.openai.com/v1 or http://localhost:11434)'), field(p, 'apiKeyEnv', 'Name of the variable holding the key (empty if none)'),
       el('div', { className: 'dim', textContent: 'The key itself is not typed here: add a NAME=key line to ~/.config/curia/keys.env.' })]
   } else {
     const c = state.clients?.[p.type]

@@ -50,6 +50,7 @@ usually follow it, nothing guarantees it.
 | The orchestrator asks framing questions before a substantial, unclear task | asked |
 | A member with an open decision asks the orchestrator instead of guessing | asked |
 | A member's question wakes the supervising orchestrator | enforced |
+| The reasoning level of an agent matches the difficulty of its task | asked: the orchestrator chooses it |
 
 The editable policy applies to **Team** mode. Delegation and Solo use fixed instructions
 (`dsh/subagents.md`, `dsh/agent.md`).
