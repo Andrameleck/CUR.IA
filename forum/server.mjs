@@ -401,8 +401,13 @@ function team({ title, goal, done_when, members, thread, from_thread, single_pro
   if (members.length >= 3 && catalogue().some(usable) && !members.some(m => free(String(m.agent))) && !oneLine(no_free_model_reason ?? '')) {
     throw new Error('no free model in this team. Free models are the default: give them every part that does not need a frontier model (the most capable free one is enough for most coding, tests and review), or explain in "no_free_model_reason".')
   }
+  // Only the models the human ticked in the settings can be agents.
+  const allowed = catalogue().filter(m => !m.disabled && m.worker !== false)
+  const refused = members.map(m => String(m.agent)).filter(id => catalogue().some(m => m.id === id) && !allowed.some(m => m.id === id))
+  if (refused.length) throw new Error(`the human did not allow ${[...new Set(refused)].join(', ')} for agents. Choose among: ${allowed.map(m => m.id).join(', ') || 'none (tell the human to tick models in the settings)'}.`)
   const providers = new Set(members.map(m => providerOf(String(m.agent))).filter(Boolean))
-  if (members.length >= 3 && providers.size === 1 && !oneLine(single_provider_reason ?? '')) {
+  const choice = new Set(allowed.map(m => m.provider)).size
+  if (members.length >= 3 && providers.size === 1 && choice > 1 && !oneLine(single_provider_reason ?? '')) {
     throw new Error(`all members come from one provider (${[...providers][0]}). Mix providers according to their skills (other paid provider, free models), or explain in "single_provider_reason".`)
   }
   const previous = thread ? readFileSync(fileOf(thread), 'utf8') : ''

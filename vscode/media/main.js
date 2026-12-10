@@ -508,7 +508,6 @@ function field(object, key, label, options) {
 
 const openCards = new WeakSet()
 const catalogs = new Map() // address -> { models } | { error } | { loading }
-const KNOWN = { claude: ['opus', 'sonnet', 'haiku'] }
 
 function fetchModels(p) {
   const address = (p.baseURL ?? '').trim()
@@ -532,23 +531,39 @@ const levelOf = (p, name) => !p.apiKeyEnv ? 'free' : HIGH.test(name) ? 'high' : 
 function adopt(p, names) {
   let count = 0
   const have = new Set(draft.models.filter(m => m.provider === p.id).map(m => m.model))
+  // If the human already left some of this server's models out, new ones are not ticked behind their back.
+  const restricted = draft.models.some(m => m.provider === p.id && m.worker === false)
   const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
   for (const name of names.filter(n => !have.has(n)).slice(0, 25)) {
     const base = slug(`${p.id}-${name}`).slice(0, 26) || 'model'
     let id = base, n = 2
     while (draft.models.some(m => m.id === id)) id = `${base}-${n++}`
-    draft.models.push({ id, provider: p.id, model: name, cost: levelOf(p, name), strengths: '', weaknesses: '', tasks: '' })
+    draft.models.push({ id, provider: p.id, model: name, cost: levelOf(p, name), strengths: '', weaknesses: '', tasks: '', ...(restricted ? { worker: false } : {}) })
     count++
   }
   return count
 }
 
+// The ticked models are the only ones the orchestrator can build agents from (model.worker).
 function providerModels(p) {
   const catalog = p.type === 'openai' ? catalogs.get((p.baseURL ?? '').trim()) : null
-  const names = [...new Set([...draft.models.filter(m => m.provider === p.id).map(m => m.model), ...(catalog?.models ?? KNOWN[p.type] ?? [])])]
   const status = catalog?.loading ? ' — loading…' : catalog?.error ? ` — list unavailable (${catalog.error})` : ''
-  return el('div', { className: 'group' }, el('div', { className: 'dim', textContent: `${p.id}${status}` }),
-    el('div', { className: 'modelbox', textContent: names.join('\n') || '—' }))
+  const mine = draft.models.filter(m => m.provider === p.id)
+  const title = el('span', { className: 'dim' })
+  const count = () => { title.textContent = `${p.id} — ${mine.filter(m => m.worker !== false).length} of ${mine.length} for agents${status}` }
+  const boxes = mine.map(m => {
+    const box = el('input', { type: 'checkbox', className: 'check', checked: m.worker !== false })
+    box.onchange = () => { if (box.checked) delete m.worker; else m.worker = false; count() }
+    return { m, box }
+  })
+  const all = on => () => { for (const { box } of boxes) { box.checked = on; box.onchange() } }
+  count()
+  return el('div', { className: 'group' },
+    el('div', { className: 'head' }, title, el('span', { className: 'grow' }),
+      mine.length > 1 ? el('button', { className: 'ghost', textContent: 'All', onclick: all(true) }) : null,
+      mine.length > 1 ? el('button', { className: 'ghost', textContent: 'None', onclick: all(false) }) : null),
+    el('div', { className: 'modelbox' }, ...(boxes.length ? boxes.map(({ m, box }) => el('label', { className: 'model' }, box, el('span', { textContent: m.model }), el('span', { className: 'dim', textContent: m.cost })))
+      : [el('span', { className: 'dim', textContent: p.type === 'openai' ? '—' : 'Save to get its models' })])))
 }
 
 const check = (checked, onchange, text) => el('label', {}, el('input', { type: 'checkbox', className: 'check', checked, onchange: e => onchange(e.target.checked) }), ` ${text}`)

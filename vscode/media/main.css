@@ -333,7 +333,10 @@ nav button.gear svg { width: 20px; height: 20px; display: block; }
 #permMenu button.choice:hover { background: var(--vscode-list-hoverBackground, #8882); }
 #permMenu button.choice span { display: block; font-size: 12px; line-height: 1.35; }
 #permMenu button.choice.danger b { color: var(--vscode-editorWarning-foreground, #d9a343); }
-.modelbox { white-space: pre; max-height: 9em; overflow: auto; padding: 6px 8px; margin: 2px 0 10px; background: var(--vscode-input-background); border: 1px solid var(--vscode-panel-border, #333); border-radius: 4px; font-family: var(--mono, monospace); }
+.modelbox label.model { display: flex; align-items: center; gap: 8px; padding: 2px 0; cursor: pointer; }
+.modelbox label.model input { width: auto; margin: 0; flex: none; }
+.modelbox label.model span:nth-of-type(1) { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.modelbox { max-height: 14em; overflow: auto; padding: 6px 8px; margin: 2px 0 10px; background: var(--vscode-input-background); border: 1px solid var(--vscode-panel-border, #333); border-radius: 4px; font-family: var(--mono, monospace); }
 
 /* first launch (Marketplace install) */
 body.needs-setup nav, body.needs-setup main { display: none; }

@@ -121,6 +121,12 @@ No level asks you about each command: the agents run unattended, so what is not 
 you get is before they write in a folder outside the project that your message mentions. Full access asks for a
 confirmation and applies to all projects until you change it.
 
+## Models the agents may use
+
+In the ⚙ tab, tick the models the orchestrator may build agents from (`"worker": false` on a model in
+`config/providers.json` unticks it). An unticked model gets no delegation tool and the forum refuses it in a team. It
+can still be chosen as the orchestrator, in the Chat tab.
+
 ## Reasoning levels
 
 **The orchestrator**: you pick its level under the message box. The list follows the model.

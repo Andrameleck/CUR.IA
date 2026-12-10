@@ -18,6 +18,10 @@ The engine is [dsh (DeepSeek Harness)](https://github.com/deepseek-ai/deepseek-h
 
 No provider is required: use an API (Gemini, Mistral, OpenAI…), a local server (Ollama, LM Studio…) or a [Claude Code](https://code.claude.com/docs/en/setup) or [Codex](https://github.com/openai/codex) subscription. The connector of a subscription is only downloaded if you add it.
 
+## You decide which models work
+
+In the ⚙ tab, tick the models the agents may use, for example only the free ones. The orchestrator's own model is your choice, in the chat.
+
 ## You decide what the agents may do
 
 A selector under the message box applies to the orchestrator and every agent: **Project only** (default: they change files in your project, nowhere else), **Approve for me** (risky actions are reviewed automatically) or **Full access** (no sandbox, after a confirmation).
