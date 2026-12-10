@@ -62,7 +62,10 @@ export function apply(ctx) {
       // Folders the human allowed (HARNESS_WRITABLE, set by the extension).
       const dirs = (process.env.HARNESS_WRITABLE || '').split(delimiter).filter(Boolean)
       if (spec.env.CLAUDE_CONFIG_DIR) spec = { ...spec, argv: [...spec.argv, '--tools', CLAUDE_TOOLS, ...dirs.flatMap(d => ['--add-dir', d])] }
-      else if (dirs.length) spec = { ...spec, argv: [...spec.argv, '-c', `sandbox_workspace_write.writable_roots=${JSON.stringify(dirs)}`] }
+      else {
+        if (spec.env.HARNESS_CODEX_SANDBOX) spec = { ...spec, argv: [...spec.argv, '-c', `sandbox_mode=${JSON.stringify(spec.env.HARNESS_CODEX_SANDBOX)}`] }
+        if (dirs.length) spec = { ...spec, argv: [...spec.argv, '-c', `sandbox_workspace_write.writable_roots=${JSON.stringify(dirs)}`] }
+      }
     }
     if (process.env.HARNESS_DEBUG_ARGV) append({ event: 'argv', argv: spec.argv })
     const child = spawn.call(this, spec)

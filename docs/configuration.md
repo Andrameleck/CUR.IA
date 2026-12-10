@@ -106,6 +106,21 @@ The policy is plain text. In the ⚙ tab, add your rules to it, for example:
 These rules are instructions given to the orchestrator, not limits [enforced by the code](architecture.md#enforced-or-asked).
 They apply to Team mode only.
 
+## Permissions
+
+The selector under the message box says what the orchestrator **and** every agent may do without you
+(`"permissions"` in `config/providers.json`).
+
+| Level | Orchestrator and API agents | Claude agents | Codex agents |
+|---|---|---|---|
+| **Project only** (`project`, default) | write in the project and the folders you allowed (dsh sandbox) | `acceptEdits`: edit files; other actions are refused unless their own settings allow them | `never` ask, sandbox pinned to `workspace-write` |
+| **Approve for me** (`auto`) | same as above | `auto`: Claude Code's automatic review | `approve-for-me`: Codex's automatic review, in `workspace-write` |
+| **Full access** (`full`) | no sandbox | `bypassPermissions` | approvals and sandbox bypassed |
+
+No level asks you about each command: the agents run unattended, so what is not allowed is refused. The one question
+you get is before they write in a folder outside the project that your message mentions. Full access asks for a
+confirmation and applies to all projects until you change it.
+
 ## Reasoning levels
 
 **The orchestrator**: you pick its level under the message box. The list follows the model.

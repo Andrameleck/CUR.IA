@@ -71,6 +71,8 @@ The editable policy applies to **Team** mode. Delegation and Solo use fixed inst
 
 ## Security
 
+- You choose the level in the chat: Project only (default), Approve for me, or Full access, which removes the
+  protections below ([permissions](configuration.md#permissions)).
 - API workers are confined by the dsh sandbox (`workspace-write`, root = the project); interactive approval fails
   closed in headless mode.
 - Folders outside the project: a dialog asks for permission, once or always; they are passed through `HARNESS_WRITABLE`.

@@ -179,7 +179,35 @@ function renderPicker() {
   $('effort').disabled = state.busy || !levels.length
   $('mode').value = config.orchestrator.mode ?? 'squad'
   $('mode').disabled = state.busy
+  renderPermissions()
 }
+
+// [level, name, what it means]: one setting for the orchestrator and every agent.
+const PERMISSIONS = [
+  ['project', 'Project only', 'Changes files in the open project and in the folders you allow, nowhere else. Claude agents edit files but do not run commands.'],
+  ['auto', 'Approve for me', 'Same limits. Claude and Codex agents also get their risky actions reviewed automatically, so they can run commands without asking you.'],
+  ['full', 'Full access', 'No sandbox, no approval: any command, any file of this computer, and the internet.'],
+]
+function showPermissions(open) {
+  $('permMenu').hidden = !open
+  $('perm').setAttribute('aria-expanded', open)
+}
+function renderPermissions() {
+  const level = state.permissions ?? 'project'
+  $('perm').textContent = PERMISSIONS.find(p => p[0] === level)[1]
+  $('perm').classList.toggle('danger', level === 'full')
+  $('perm').disabled = state.busy
+  if (state.busy) showPermissions(false)
+  if (!changed('permissions', level)) return
+  $('permMenu').replaceChildren(el('div', { className: 'dim', textContent: 'What may the orchestrator and the agents do?' }),
+    ...PERMISSIONS.map(([id, name, text]) => el('button', { className: `choice${id === 'full' ? ' danger' : ''}`, role: 'menuitemradio', ariaChecked: String(id === level), onclick: () => {
+      showPermissions(false)
+      if (id !== level) vscode.postMessage({ type: 'permissions', level: id })
+    } }, el('b', { textContent: `${name}${id === level ? '  ✓' : ''}` }), el('span', { className: 'dim', textContent: text }))))
+}
+$('perm').onclick = e => { e.stopPropagation(); showPermissions($('permMenu').hidden) }
+document.addEventListener('click', e => { if (!$('permMenu').contains(e.target)) showPermissions(false) })
+document.addEventListener('keydown', e => { if (e.key === 'Escape') showPermissions(false) })
 
 const BADGES = { planned: '', running: 'running', done: 'done', requested: '', interrupted: 'failed', refused: 'failed', error: 'failed' }
 const short = n => n < 1000 ? `${n}` : n < 1e6 ? `${(n / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 })} k` : `${(n / 1e6).toLocaleString('en-US', { maximumFractionDigits: 2 })} M`
@@ -517,8 +545,7 @@ function providerCard(p) {
 function renderSettings() {
   if (!draft) return
   const o = draft.orchestrator
-  $('orchestrator').replaceChildren(o.agent ? `Orchestrator: ${o.agent} (${o.effort}), chosen in the Chat tab.` : 'No orchestrator yet: add a provider below, then “Save”.',
-    check(!!draft.claudeCommands, on => { draft.claudeCommands = on }, 'Let Claude agents run commands (Claude Code “auto” mode)'))
+  $('orchestrator').replaceChildren(o.agent ? `Orchestrator: ${o.agent} (${o.effort}), chosen in the Chat tab.` : 'No orchestrator yet: add a provider below, then “Save”.')
   $('providers').replaceChildren(...draft.providers.map(providerCard))
   draft.models = draft.models.filter(m => draft.providers.some(p => p.id === m.provider))
   draft.providers.forEach(fetchModels)

@@ -17,6 +17,10 @@ The engine is [dsh (DeepSeek Harness)](https://github.com/deepseek-ai/deepseek-h
 
 Nothing else to install. If a subscription needs the [Claude Code](https://code.claude.com/docs/en/setup) or [Codex](https://github.com/openai/codex) client and it is missing, CUR.IA says so when you configure it.
 
+## You decide what the agents may do
+
+A selector under the message box applies to the orchestrator and every agent: **Project only** (default: they change files in your project, nowhere else), **Approve for me** (risky actions are reviewed automatically) or **Full access** (no sandbox, after a confirmation).
+
 ## Agent skills
 
 The agents use [Matt Pocock's skills](https://github.com/mattpocock/skills) (MIT licence): test-driven development, bug diagnosis, code review, design and more. They come with the extension; skills of yours with the same name are kept. You can add your own from the ⚙ tab (a folder with a `SKILL.md` file), which also shows how many the agents have.

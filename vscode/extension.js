@@ -88,7 +88,7 @@ function activate(context) {
     let policy = ''
     try { config = lib('config.js').load(); policy = lib('config.js').policy() } catch (error) { fail(error) }
     const s = getSession()
-    post({ type: 'state', clients: lib('clients.js').status(), health: lib('health.js').read(), presets: lib('config.js').PRESETS, history: history().map(({ state, ...meta }) => meta), folder: folder() ?? null, busy: s?.busy ?? false, session: s?.state ?? null, threads: threads(), config, efforts: lib('efforts.js').read(), policy, skills: config ? lib('skills.js').list() : [], skillCount: config ? lib('skills.js').count() : null, quotas, loadingQuotas })
+    post({ type: 'state', clients: lib('clients.js').status(), health: lib('health.js').read(), presets: lib('config.js').PRESETS, history: history().map(({ state, ...meta }) => meta), folder: folder() ?? null, busy: s?.busy ?? false, session: s?.state ?? null, threads: threads(), config, permissions: config ? lib('config.js').permissionsOf(config) : 'project', efforts: lib('efforts.js').read(), policy, skills: config ? lib('skills.js').list() : [], skillCount: config ? lib('skills.js').count() : null, quotas, loadingQuotas })
   }
 
   // Local agents are offered to the orchestrator only if they answer.
@@ -208,8 +208,21 @@ function activate(context) {
       if (!folder()) return fail(new Error('open a project folder first'))
       if (!vscode.workspace.isTrusted) return fail(new Error('the folder must be trusted (Workspace Trust)'))
       if (!lib('config.js').load().agents.length) { post({ type: 'restore', text: m.text }); return fail(new Error('no model yet: add a provider in the ⚙ tab, then “Save”')) }
-      if (!await allowFolders(m.text)) { post({ type: 'restore', text: m.text }); return vscode.window.showInformationMessage('CUR.IA: message not sent (folder not allowed).') }
+      const { permissionsOf, load } = lib('config.js')
+      if (permissionsOf(load()) !== 'full' && !await allowFolders(m.text)) { post({ type: 'restore', text: m.text }); return vscode.window.showInformationMessage('CUR.IA: message not sent (folder not allowed).') }
       getSession().send(m.text, [...new Set([...once, ...always()].map(real).filter(Boolean))])
+    },
+    permissions: async m => {
+      const config = lib('config.js').load()
+      if (session?.busy || !Object.hasOwn(lib('config.js').PERMISSIONS, m.level)) return
+      if (m.level === 'full') {
+        const choice = await vscode.window.showWarningMessage('Give the agents full access?', { modal: true, detail: 'The orchestrator and the agents will run any command and change any file of this computer, with internet access, without asking you. This applies to all your projects until you change it.' }, 'Give full access')
+        if (choice !== 'Give full access') return
+      }
+      config.permissions = m.level
+      delete config.claudeCommands
+      lib('config.js').save(config)
+      push()
     },
     steer: m => session?.steer(m.text),
     stop: () => session?.stop(),

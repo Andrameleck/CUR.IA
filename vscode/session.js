@@ -32,7 +32,9 @@ class Session {
   send(text, writable = []) {
     if (this.busy || !text.trim()) return
     const config = require(path.join(this.root, 'lib', 'config.js'))
-    config.generate()
+    const loaded = config.generate()
+    // The sandbox of the orchestrator and of the API agents (dsh/orchestrator.patch.yml).
+    const sandbox = config.PERMISSIONS[config.permissionsOf(loaded)].sandbox
     const events = path.join(os.tmpdir(), `harness-events-${process.pid}-${Date.now()}.jsonl`)
     fs.writeFileSync(events, '', { mode: 0o600 })
     // Comments written while the turn runs (one JSON string per line), read by plugins/dsh-steer.
@@ -50,7 +52,7 @@ class Session {
     // dsh is started through node: node_modules/.bin holds .cmd files on Windows.
     const child = spawn('node', [path.join(this.root, 'node_modules', '@deepseek-ai', 'dsh', 'lib', 'bin.js'), ...args], {
       cwd: this.cwd, detached: process.platform !== 'win32', windowsHide: true,
-      env: { ...process.env, HARNESS_ROOT: this.root, DSH_PROFILE_DIR: profile, HARNESS_EVENTS: events, HARNESS_STEER: steer, HARNESS_LOCAL_KEY: 'local', HARNESS_WRITABLE: writable.join(path.delimiter) },
+      env: { ...process.env, HARNESS_ROOT: this.root, DSH_PROFILE_DIR: profile, HARNESS_EVENTS: events, HARNESS_STEER: steer, HARNESS_LOCAL_KEY: 'local', HARNESS_WRITABLE: writable.join(path.delimiter), DSH_PERMISSION_MODE: sandbox },
     })
     this.child = child
     let buffer = ''
