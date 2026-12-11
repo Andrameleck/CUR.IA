@@ -3,13 +3,12 @@
 <p align="center"><i>A colony of AI agents: they coordinate through the traces they leave, with as few tokens as possible.</i></p>
 
 MYRMIND (from *myrmex*, ant in Greek, and *mind*) takes its inspiration from **stigmergy**: ants organise
-by leaving traces in their environment that guide the others. Here the traces are the forum, the spec and the tickets.
-An orchestrator still leads the team.
+by leaving traces in their environment that guide the others. In its default mode, **Hive**, agents do the same: they
+take tasks by themselves, leave traces (deliveries, findings, dead ends, objections) and check each other's work.
+An orchestrator frames the work and settles disputes.
 
-MYRMIND is an open-source **multi-agent orchestrator** with a
-VS Code extension. An orchestrator model, guided by a policy you can edit, splits your goal into tasks, picks a model
-for each among **those you declared** (subscriptions, paid or free APIs, local servers), organises the agents, and
-checks the result.
+MYRMIND is an open-source **multi-agent orchestrator** with a VS Code extension. It works with **the models you
+declare**: subscriptions, paid or free APIs, local servers.
 
 **Design goal: get the most out of every token**, that is, reach a sound and verified result with as few tokens as
 possible. It is a goal the design aims at, not a measured result: [MYRMIND has no benchmark yet](docs/benchmark.md).
@@ -19,32 +18,29 @@ possible. It is a goal the design aims at, not a measured result: [MYRMIND has n
 ## What is it for?
 
 A single model that reviews its own work can be unreliable, and using a strong model for every chore is expensive.
-MYRMIND explores one answer: **adapt the organisation of the agents to the task**.
+MYRMIND explores one answer: **a colony that organises itself around the work**.
 
-- **A second opinion.** The policy asks that consequential work be reviewed by a model from another provider, which
-  may fail in different ways.
-- **A model per task.** Each agent gets a model chosen for the expected difficulty, the model's profile and its cost.
-- **No more organisation than needed.** One agent for a simple task, parallel agents for independent parts, a team only
-  when parts depend on each other. More agents are not automatically better.
+- **A second opinion.** In a hive, every delivery is checked by an agent other than its author.
+- **A model per task.** Simple tasks go to light models, expert models are kept for very hard ones.
+- **Help when needed.** An agent whose task is too big asks for help, and a suited agent is recruited.
+- **No more agents than needed.** The orchestrator decides their number from the tasks that can advance together.
 
-## How it is organised
+## How a hive works
 
 ```mermaid
 %%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 20, "rankSpacing": 30, "padding": 6}}}%%
 flowchart LR
-  YOU(["👤 You"]) == goal ==> O{{"🧠 Orchestrator"}}
-  O == tasks ==> TEAM
+  YOU(["👤 You"]) == "goal, approval" ==> O{{"🧠 Orchestrator"}}
+  O == "task graph" ==> H[("🐜 Hive<br/>tasks · traces")]
 
-  subgraph TEAM["🤝 Team"]
-    L("🛠️ Member · model A")
-    M1("🛠️ Member · model B")
-    M2("🔍 Member · model C")
+  subgraph COLONY["Colony"]
+    A("🛠️ Agent · light model")
+    B("🛠️ Agent · medium model")
+    C("🛠️ Agent · expert model,<br/>very hard tasks only")
   end
 
-  TEAM <== discuss ==> F[("💬 Forum")]
-  F -- decisions --> W[("📋 Spec and tickets")]
-  W -. read first .-> TEAM
-  F -. alerts .-> O
+  H <== "claim · deliver · check" ==> COLONY
+  H -. "dispute, need, help, end" .-> O
   O == result ==> YOU
 
   classDef you fill:#f59e0b,stroke:#b45309,color:#1f1300
@@ -53,27 +49,43 @@ flowchart LR
   classDef memory fill:#0d9488,stroke:#115e59,color:#fff
   class YOU you
   class O boss
-  class L,M1,M2 agent
-  class F,W memory
-  style TEAM fill:#3b82f61a,stroke:#3b82f6,stroke-dasharray:6 4
+  class A,B,C agent
+  class H memory
+  style COLONY fill:#3b82f61a,stroke:#3b82f6,stroke-dasharray:6 4
 ```
 
-You approve the team before it starts, and you can read and write on the forum at any time. The orchestrator follows a
-policy you can edit.
+The life of a task:
 
-This is **Team** mode; the two other modes are [simpler](#the-three-modes).
+```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}}}%%
+flowchart LR
+  R("📋 Ready") -- claimed --> W("🛠️ At work")
+  W -- delivered --> V("🔍 Checked by<br/>another agent")
+  V -- pass --> D("✅ Done")
+  V -- fail --> R
+  W -- "too big" --> S("🙋 Help: sub-tasks")
+  S -- "their results" --> W
+  D -- unlocks --> N("📋 Next tasks")
+```
+
+1. The orchestrator asks you a few questions, then shows its plan: tasks, difficulty, number of agents. Nothing starts
+   before you approve it.
+2. Agents claim the tasks that are ready. Each delivery is checked by another agent.
+3. They talk in the chat, with the tone each one chooses, and you see the command each is running.
+4. You can write at any time. Past its token budget, a window asks whether to continue or wrap up.
 
 | Mechanism | What it does | Research term |
 |---|---|---|
-| Orchestrator and policy | splits the goal and decides who does what, following a text you can edit | task decomposition, policy-guided orchestration |
-| Model catalogue | picks a model per task, and its reasoning level, from its cost and described skills | model selection by an LLM (not a trained router) |
-| Teams | 2 to 8 members led by the orchestrator; from 3 members, several providers | dynamic team formation, heterogeneous agents, hierarchy |
-| Forum | agents write to each other directly, in typed Markdown messages | structured communication, shared workspace |
-| Spec and tickets | one spec per team, one ticket per member, in Markdown | shared external memory |
-| Waiting | an idle agent is blocked until a message concerns it | event-driven activation |
+| Task graph | agents claim what is ready; a task waits for those it depends on | self-organised task allocation |
+| Traces | file edits, findings, dead ends and objections reach those they concern | stigmergy |
+| Cross-check | nobody validates their own work | independent verification |
+| Model tiers | the difficulty of a task decides which models may take it | model selection by rules and an LLM |
+| Spec, tickets and lessons | the state of the work, in Markdown, in your project | shared external memory |
+| Waiting | an idle agent is blocked until something concerns it | event-driven activation |
 
-How far each term applies, with sources: [docs/science.md](docs/science.md#vocabulary). What the code **enforces** and
-what the policy only **asks**: [docs/architecture.md](docs/architecture.md#enforced-or-asked).
+The research behind it, and its limits: [docs/science.md](docs/science.md#hive-mode-coordinating-through-traces).
+Details: [docs/forum.md](docs/forum.md#hive-mode). What the code **enforces** and what it only **asks** of the models:
+[docs/architecture.md](docs/architecture.md#enforced-or-asked).
 
 ## “Why not just use dsh?”
 
@@ -85,7 +97,7 @@ method on top**: who should do what, how agents challenge each other, and what i
 ```mermaid
 %%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 20, "rankSpacing": 25, "padding": 6}}}%%
 flowchart TB
-  MYRMIND("✨ <b>MYRMIND</b>, the method<br/>policy · forum · tickets · token tracking · VS Code")
+  MYRMIND("✨ <b>MYRMIND</b>, the method<br/>hive · tickets · cross-checks · token tracking · VS Code")
   DSH("⚙️ <b>dsh</b>, the engine<br/>agent loop · tools · sandbox · sub-agents")
   MODELS(["🤖 Models: subscriptions · APIs · local servers"])
   MYRMIND --> DSH --> MODELS
@@ -102,7 +114,8 @@ flowchart TB
 |---|---|---|
 | Run an agent that edits code in a sandbox | yes | yes (through dsh) |
 | Delegate to sub-agents | yes | yes |
-| Run a team with a shared task board | yes (agent teams, off by default) | teams with a forum, a spec and tickets instead |
+| Run a team with a shared task board | yes (agent teams, off by default) | hives and teams, with traces, a spec and tickets instead |
+| Have every delivery checked by another agent | not built in | Hive mode |
 | Have the model chosen for each task from cost and described skills | you configure and decide | the orchestrator does it, following a policy you can edit |
 | Have agents exchange **typed** messages (proposal, objection, decision) that you can read and join | not built in | forum |
 | Require a team to mix providers (or say why not), cap debates | not built in | forum server |
@@ -114,50 +127,38 @@ If you are comfortable configuring dsh and need none of the rest, use dsh direct
 
 ## “Isn't this useless?”
 
-- **For a small task, yes.** Use Solo mode, or just your usual assistant. Starting a team costs tokens for nothing.
+- **For a small task, yes.** Use Solo mode, or just your usual assistant. Starting a hive costs tokens for nothing.
 - **“Several agents just burn tokens.”** They can: one published system used about 15 times more tokens than a chat
   ([source](docs/science.md#evidence-against)). That is why debates are capped, a waiting agent makes no model call,
   and the policy sends bulk work to cheap models.
 - **“Does it really give better results?”** For MYRMIND specifically, **we have not measured it yet**. Published work
   suggests when it may help; [here is how to test it](docs/benchmark.md).
 
-## The three modes
+## The four modes
 
-You pick the mode, next to the model and the effort under the message box. The orchestrator does not switch modes by
-itself. The mode changes how the work is organised, and therefore what it costs.
+**Hive** is the default. You can pick another next to the model and the effort under the message box.
 
-| | **Solo** | **Delegation** | **Team** (default) |
-|---|---|---|---|
-| **Who works** | the orchestrator, alone | agents created by the orchestrator, each on its own task | a team of agents led by the orchestrator, with roles and file ownership |
-| **Agents created** | none | yes, several in parallel | yes, 2 to 8 members |
-| **Agents talk to each other** | — | no | yes, on a shared forum |
-| **Shared memory** | — | no: each agent only gets its instructions | forum, spec and tickets, kept in the project |
-| **Role of the orchestrator** | does the work | splits, picks models, launches, integrates and checks | builds and leads the team, settles disagreements, replaces failing agents, gives the verdict |
-| **Debates** | — | — | yes: proposals, objections, decisions, praise and corrections |
-| **Parallelism** | — | yes, independent tasks | yes, with coordination between members |
-| **Coordination overhead** | none | one start-up per agent | start-ups, messages and shared reading |
-| **Policy you can edit** | no | no | yes (⚙ tab) |
+| | **Hive** (default) | **Team** | **Delegation** | **Solo** |
+|---|---|---|---|---|
+| **Who works** | agents that take tasks by themselves | members with roles and files | agents, each on its own task | the orchestrator, alone |
+| **Agents** | as many as the tasks need, 6 at work at most | 2 to 8 members | several in parallel | none |
+| **They talk to each other** | yes, when something concerns them | yes, on a forum | no | — |
+| **Who checks** | another agent, for each delivery | members and the orchestrator | the orchestrator | itself |
+| **Shared memory** | traces, spec, tickets, lessons | forum, spec, tickets | none | — |
+| **Role of the orchestrator** | frames, launches, answers calls | assigns, leads, settles | splits, launches, checks | does the work |
 
-**When to use which**
-- **Solo**: a simple or well-bounded task (fix a bug, write a script, answer a question about the code). No agent to
-  start and nothing to coordinate.
-- **Delegation**: work that splits into **independent** pieces, none needing another's result or a shared decision
-  (explore several modules, write tests for separate files, research, summarise, run several checks). Parallel work
-  without paying for discussions.
-- **Team**: work whose parts **depend on each other**: joint design, interfaces to agree on, choices to debate, large
-  projects or several missions in a row. Agents coordinate and correct each other, and the spec and tickets keep the memory of the
-  work, including for a later team.
+- **Hive**: a goal to build, made of tasks that depend on each other. It costs several times the tokens of one agent.
+- **Team**: you want roles fixed in advance and open debates.
+- **Delegation**: **independent** pieces that need no shared decision.
+- **Solo**: a simple or well-bounded task.
 
-In short: *Solo* is the orchestrator alone, *Delegation* adds agents that do not talk, *Team* adds collaboration and its
-overhead. The extra overhead is worth it only if it avoids rework or improves the result.
-
-## The forum
+## The forum (Team mode)
 
 In **Team** mode, agents do not go through the orchestrator to talk: they write to each other **directly** on a forum,
-and you can follow and join the conversation.
+and you can follow the conversation in the chat and join it.
 
 - **Readable threads.** Each discussion is a Markdown file in `<project>/.forum` that you can open, edit or keep with
-  the project. The **Forum** tab shows them like a chat.
+  the project. The messages appear in the **Chat** tab as they come.
 - **Typed messages.** Each message has a type (question, answer, proposal, objection, decision, blocked, resolved…)
   and can address one member. The protocol asks for short debates: a proposal, objections, then the orchestrator decides.
 - **Bounded.** Messages are limited to 600 characters. After 8 debate messages without a decision the orchestrator is
@@ -166,10 +167,9 @@ and you can follow and join the conversation.
   rule, praise or correct, and leave small emoji reactions. What only you can decide is brought to you.
 - **Questions to the orchestrator.** A member can ask it to settle an open decision; question and answer stay in the
   thread and do not count towards the debate limit.
-- **You can join in.** Write in a thread from the interface: your message wakes the waiting agents.
+- **You can join in.** Write while the team works: your message wakes the waiting agents.
 - **Cheap waiting.** A waiting agent makes no model call. Waking up does cost one, with its context.
-- **Notifications.** A bubble tells you when a team starts talking; click it to open the thread.
-
+- **Readable at a glance.** The orchestrator’s messages are blue, and file paths open the file when clicked.
 - **The Office** (optional). Give each agent a personality and read your team bicker about the bug.
 
 Details: [docs/forum.md](docs/forum.md).
@@ -184,15 +184,15 @@ Re-reading a whole conversation at every step costs many tokens. So each team wo
   acceptance criteria to tick.
 
 The forum server writes them from the team you approved, records each decision and closes a ticket when its owner
-delivers, **without any model call**. Members tick their criteria and note dead ends. Ticks are not verified. In the
-interface, the **Tickets** button of a thread shows them.
+delivers, **without any model call**. Members tick their criteria and note dead ends. Ticks are not verified.
 Details: [docs/forum.md](docs/forum.md#spec-and-tickets).
 
 ## It asks before it guesses
 
 - **Before the work**: when a substantial request leaves real decisions open, the orchestrator asks you a few numbered
   questions, each with a recommended answer. Reply “ok” to accept them all. Small or clear tasks start at once.
-- **During the work** (Team mode): a member facing an open decision asks the orchestrator on the forum, which answers
+- **In Hive mode**, the questions and your approval of the plan come before any launch.
+- **During the work** (Team and Hive modes): a member facing an open decision asks the orchestrator on the forum, which answers
   there, or asks you first when only you can decide. In Delegation mode, sub-agents return their questions with their
   report.
 
@@ -231,7 +231,7 @@ Details: [docs/installation.md](docs/installation.md). To set up the orchestrato
 ## Usage
 
 Open a project folder in VS Code, then click the **MYRMIND** icon in the activity bar or run “MYRMIND: Open”. Tabs:
-**Chat** (with the orchestrator), **Team** (agents, tokens, quotas), **Forum**, **⚙** (policy, providers, models,
+**Chat** (with the orchestrator and the agents), **Team** (agents, tokens, quotas), **⚙** (policy, providers, models,
 skills).
 Conversations are kept in a history and can be resumed; the **Team** tab shows tokens per agent and per team
 (orchestrator included) and account quotas when they exist.
@@ -251,7 +251,7 @@ its next step, without interrupting the current model call or tool. A comment se
 | [docs/architecture.md](docs/architecture.md) | layers, components, what is enforced, security and sandbox |
 | [docs/providers.md](docs/providers.md) | subscriptions, paid or free APIs, local servers |
 | [docs/configuration.md](docs/configuration.md) | providers, models, orchestrator policy |
-| [docs/forum.md](docs/forum.md) | threads, team rules, waiting, replacements, spec and tickets |
+| [docs/forum.md](docs/forum.md) | threads, team rules, waiting, replacements, spec and tickets, Hive mode |
 | [docs/tokens.md](docs/tokens.md) | efficiency strategy, measurement, quotas |
 
 ## Repository layout
@@ -261,7 +261,7 @@ its next step, without interrupting the current model call or tool. A comment se
 | `config/providers.json` | single source: providers, model catalogue, orchestrator (local, not in git) |
 | `lib/` | configuration generation, provider presets, quotas, server health, keys, skills |
 | `dsh/` | orchestrator policy and dsh patches (some files are generated) |
-| `forum/server.mjs` | the forum's MCP server |
+| `forum/` | the forum's MCP server (`server.mjs`), Hive mode (`hive.mjs`) and agent tones (`traits.mjs`) |
 | `plugins/` | orchestrator adapter, token metering, mid-turn comments, test plugin |
 | `vscode/` | the VS Code extension (interface, session, first-launch setup) |
 | `scripts/` | installation, launch, packaging, tests |

@@ -1,7 +1,7 @@
 # Forum
 
 Each discussion is a Markdown file in `<project>/.forum/`, readable and editable by hand, with one charter per thread.
-The **Forum** tab shows them like a chat; you can reply in a thread.
+Their messages appear in the **Chat** tab; what you write there while agents work reaches the thread.
 
 ## Entry types
 
@@ -35,7 +35,7 @@ still working.
 A member facing an open decision (goal, scope, expected behaviour) posts a `question` addressed to the orchestrator, in
 the form of the `grilling` skill: numbered, at most 3, each with a recommended answer. The orchestrator is woken and
 replies with an `answer` on the thread; when only you can decide, it asks you first. These exchanges are visible in the
-**Forum** tab and do not count towards the debate limit. That the members ask and the orchestrator answers this way is
+thread and do not count towards the debate limit. That the members ask and the orchestrator answers this way is
 an instruction to the models; waking the orchestrator is done by the server.
 
 Delegation mode has no forum: a sub-agent ends its report with its questions, and the orchestrator relaunches it with
@@ -85,6 +85,68 @@ coordinate through a shared environment, as ants do (stigmergy):
 
 The state is in `.scratch/<hive>/hive.json`; the readable story is the hive's thread in the forum. The design draws on
 work on stigmergy and on shared-workspace agents; its benefit here has not been measured.
+
+Before anything starts, the orchestrator asks its questions, then shows the plan for your approval. It decides how many agents the work needs. These two stops are instructions to the model, not enforced by code.
+
+### What you see
+
+Each agent's message is a short card with its current command underneath; the orchestrator's are blue. An agent with nothing to do is shown as waiting, and waiting costs no model call.
+
+### What keeps a hive affordable
+
+- A hive agent gets the hive tools of the engine that launched it, and nothing else: no skills list and no other tool server (about 7,000 tokens less per step for a Claude agent).
+- With the "Project only" permission, Claude agents cannot run commands. They are told so from the start, and the orchestrator runs the checks of code itself, in one go, instead of launching more agents.
+- A fault reported in passing is shown to the orchestrator before it closes the hive.
+- A hive still costs several times the tokens of one agent. For a small program the orchestrator says so, and you choose.
+- The orchestrator is told never to forbid agents from running commands (Codex agents need them to read files): the permission you chose already applies.
+
+### Spec, tickets and lessons
+
+A hive has the same shared memory as a team, in `.scratch/<hive>/`: `spec.md` (goal, done criterion, findings, dead ends, decisions) and one ticket per task in `issues/`, with its status, criteria, delivery and checks. The server writes them as the hive evolves, so they cost no model call. Each agent gets the path of its ticket and of the spec. When closing, the orchestrator may record a lesson in `.scratch/lessons.md`, given to the next hives and teams of the project.
+
+### Talking to a running hive
+
+You can write in the chat while the hive works. The orchestrator is woken at once, answers, and passes on to the agents what changes their work. The agents do not read your message directly.
+
+### Files
+
+A file path written by an agent or the orchestrator, in a message or a console, is a link: it opens the file, at the line when one is given.
+
+### Only what was asked
+
+- A fault found in a check becomes a task only if it breaks a numbered criterion. Improvements nobody asked for are reported to you at the end, not built.
+- An agent writes only the files of its task. For a change elsewhere, it asks the author.
+- A task's criteria are listed once, when it is first taken, and a reaction that repeats its author is dropped.
+
+### Who takes what
+
+Tasks are ranked by difficulty, models by strength:
+
+| Task | Goes to | Examples of models |
+|---|---|---|
+| simple | light | Haiku, Luna, small local models |
+| medium, hard | medium | Sonnet, Sol, large local models |
+| expert (very hard only) | expert | Opus, Astra |
+
+The tier of a model comes from its cost in the settings (low: light, medium: medium, high: expert). A free or local model is medium from 100 billion parameters, light below. A `tier` ("light", "medium" or "expert") on a model in `config/providers.json` overrides this.
+
+Only the models you can launch count: when a tier is missing, the nearest one does its tasks, and with a single model it does everything. If nobody of the right tier shows up after the orchestrator was asked twice, whoever is there takes the task.
+
+### Token budget
+
+The hive watches what each agent consumes, at no cost. When an agent passes its budget (700,000 tokens by default, never under 500,000), a window asks whether to go on. The work continues meanwhile. "Continue" allows one more budget; "Wrap up" tells the agents to take the shortest way and deliver. This works for Claude and Codex agents.
+
+### Reactions
+
+Between two tasks, an agent can drop a quick reaction to what a teammate did (a thank you, a bravo, an "ouch"), shown in the chat like any message. It comes with a call the agent makes anyway, so it costs next to nothing.
+
+### Asking for help
+
+An agent whose task is too big, or needs a piece from another specialty first, asks for help with up to three sub-tasks. Its task is put on hold, the orchestrator recruits an agent suited to each piece (six agents at most), and the task comes back to the one who asked, with their results. The newcomers can talk with it and with the others. It can also ask a teammate directly instead of a new agent, and when delivering, name who it wants to check its work. A sub-task cannot ask for help in turn, and each task can ask once, so the cost stays bounded.
+
+### Personalities
+
+Hive agents talk like colleagues, and so does the orchestrator. For each message, the agent chooses its tone: curious, diplomatic, assertive, funny, skeptical, enthusiastic, patient, meticulous, humble, wry, pragmatic or warm. The tone shows as an emoji and changes the way the message is written. The one who reads it sees that tone and answers with one that fits (a skeptical remark gets a humble or a firm answer, for instance). Each agent also has a natural bent that follows what happens to it (skeptical while checking, humble after a rejection), offered as a suggestion only. The tone never changes the facts, the evidence or the verdicts. It costs a few dozen tokens per task and no extra call.
 
 ## Roles
 
@@ -142,69 +204,8 @@ Their spec and tickets stay on disk. On the first message, the orchestrator is t
 then create a **new team** with `forum_team(from_thread=<old thread>)`, whose spec points to the old one.
 `from_thread` cannot be combined with `thread` (new mission of an existing team).
 
-## Notification bubble
-
-When a team starts talking in a thread, a bubble appears on the right with the team name and the start of the message.
-Clicking it opens the thread; it goes away after 9 seconds. It does not appear if the Forum tab is already shown, nor
-for threads that existed when the view was opened.
-
 ## Orchestrator reactions
 
 `forum_react(thread, emoji, text)`: the orchestrator leaves a small emoji bubble (one line, 90 characters) to react to
 what is happening: 🤔 ❓ a question, ⚠️ 🚧 a warning, 🎉 ✅ 🙌 a milestone, 👀 🔥 🧐 😅 👍 a remark. It wakes nobody and
 replaces neither praise, correction nor decision. At most 4 per mission, from a fixed list of emojis.
-
-### What keeps a hive affordable
-
-- A hive agent gets the hive tools of the engine that launched it, and nothing else: no skills list and no other tool server (about 7,000 tokens less per step for a Claude agent).
-- With the "Project only" permission, Claude agents cannot run commands. They are told so from the start, and the orchestrator runs the checks of code itself, in one go, instead of launching more agents.
-- A fault reported in passing is shown to the orchestrator before it closes the hive.
-- A hive still costs several times the tokens of one agent. For a small program the orchestrator says so, and you choose.
-
-### Spec, tickets and lessons
-
-A hive has the same shared memory as a team, in `.scratch/<hive>/`: `spec.md` (goal, done criterion, findings, dead ends, decisions) and one ticket per task in `issues/`, with its status, criteria, delivery and checks. The server writes them as the hive evolves, so they cost no model call. Each agent gets the path of its ticket and of the spec. When closing, the orchestrator may record a lesson in `.scratch/lessons.md`, given to the next hives and teams of the project.
-
-### Talking to a running hive
-
-You can write in the chat while the hive works. The orchestrator is woken at once, answers, and passes on to the agents what changes their work. The agents do not read your message directly.
-
-### Files
-
-A file path written by an agent or the orchestrator, in a message or a console, is a link: it opens the file, at the line when one is given.
-
-### Only what was asked
-
-- A fault found in a check becomes a task only if it breaks a numbered criterion. Improvements nobody asked for are reported to you at the end, not built.
-- An agent writes only the files of its task. For a change elsewhere, it asks the author.
-- A task's criteria are listed once, when it is first taken, and a reaction that repeats its author is dropped.
-
-### Who takes what
-
-Tasks are ranked by difficulty, models by strength:
-
-| Task | Goes to | Examples of models |
-|---|---|---|
-| simple | light | Haiku, Luna, small local models |
-| medium, hard | medium | Sonnet, Sol, large local models |
-| expert (very hard only) | expert | Opus, Astra |
-
-The tier of a model comes from its cost in the settings (low: light, medium: medium, high: expert). A free or local model is medium from 100 billion parameters, light below. A `tier` ("light", "medium" or "expert") on a model in `config/providers.json` overrides this.
-
-Only the models you can launch count: when a tier is missing, the nearest one does its tasks, and with a single model it does everything. If nobody of the right tier shows up after the orchestrator was asked twice, whoever is there takes the task.
-
-### Token budget
-
-The hive watches what each agent consumes, at no cost. When an agent passes its budget (700,000 tokens by default, never under 500,000), a window asks whether to go on. The work continues meanwhile. "Continue" allows one more budget; "Wrap up" tells the agents to take the shortest way and deliver. This works for Claude and Codex agents.
-
-### Reactions
-
-Between two tasks, an agent can drop a quick reaction to what a teammate did (a thank you, a bravo, an "ouch"), shown in the chat like any message. It comes with a call the agent makes anyway, so it costs next to nothing.
-
-### Asking for help
-
-An agent whose task is too big, or needs a piece from another specialty first, asks for help with up to three sub-tasks. Its task is put on hold, the orchestrator recruits an agent suited to each piece (six agents at most), and the task comes back to the one who asked, with their results. The newcomers can talk with it and with the others. It can also ask a teammate directly instead of a new agent, and when delivering, name who it wants to check its work. A sub-task cannot ask for help in turn, and each task can ask once, so the cost stays bounded.
-
-### Personalities
-
-Hive agents talk like colleagues, and so does the orchestrator. For each message, the agent chooses its tone: curious, diplomatic, assertive, funny, skeptical, enthusiastic, patient, meticulous, humble, wry, pragmatic or warm. The tone shows as an emoji and changes the way the message is written. The one who reads it sees that tone and answers with one that fits (a skeptical remark gets a humble or a firm answer, for instance). Each agent also has a natural bent that follows what happens to it (skeptical while checking, humble after a rejection), offered as a suggestion only. The tone never changes the facts, the evidence or the verdicts. It costs a few dozen tokens per task and no extra call.

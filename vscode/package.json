@@ -4,7 +4,7 @@
   "description": "MYRMIND — a colony of AI agents inspired by stigmergy: orchestrator chat, team, token quotas and a readable forum",
   "icon": "media/logo.png",
   "categories": ["AI", "Other"],
-  "version": "0.3.27",
+  "version": "0.3.28",
   "publisher": "Andrameleck",
   "preview": true,
   "license": "AGPL-3.0-only",

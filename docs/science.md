@@ -29,6 +29,7 @@ communication and a bounded shared memory. Each term below has limits.
 | Teams are created for a mission | dynamic team formation | applies |
 | Models of several providers | heterogeneous agents | applies |
 | Orchestrator, members | hierarchical multi-agent system | partly: the levels exist, but the orchestrator's authority is [mostly instruction](architecture.md#enforced-or-asked) |
+| Hive: agents claim tasks and read each other's traces | stigmergy | partly: an orchestrator and direct messages remain ([details](#hive-mode-coordinating-through-traces)) |
 | Forum | structured communication, *blackboard-inspired* shared workspace | not a full blackboard architecture: agents are woken by messages addressed to them, not selected by a controller from the board's content |
 | Spec, tickets and lessons | shared external memory | unverified |
 | Blocked waiting | event-driven activation | applies |
@@ -116,6 +117,35 @@ So the finding that voting explains most of the gains of debate [[21]](#referenc
 as a debating place, but it does not measure the forum as a coordination tool. Neither use is proven here: they have to
 be [tested separately](benchmark.md#what-can-be-tested).
 
+## Hive mode: coordinating through traces
+
+**Stigmergy** is the coordination of agents through signs they make and sense in a shared environment. The word was
+coined by the entomologist Grassé in the 1950s to describe social insects; it has since been applied to humans and to
+software agents [[22]](#references). With agents that reason, the traces can be shared artifacts they read and use on
+purpose, called *cognitive stigmergy* [[23]](#references). Hive mode follows that idea: tickets, findings, dead ends and
+observed file edits are what agents coordinate through.
+
+| In Hive mode | Research it resembles | Where the analogy stops |
+|---|---|---|
+| Agents claim tasks from a shared graph and read each other's traces | Stigmergic coordination [[22]](#references), artifacts as the medium [[23]](#references) | The orchestrator writes the graph and can arbitrate: it is **not** purely decentralised |
+| A remark about a file fades when that file changes | Transient marks in digital stigmergy [[24]](#references) | One simple rule; no strength or evaporation over time |
+| The server observes file edits and shows them to the agents concerned | Coordinating coding agents by observing each other's actions [[25]](#references) | See below |
+| Agents also talk to each other directly | — | Direct messages are not stigmergy; the cited results do not cover them |
+
+Two recent studies test something close with language-model agents:
+
+- Özaytürk and Buzluca (ESEM 2026) [[25]](#references): two identical agents sharing one Git workspace, each shown what
+  the other does, resolved significantly more tasks than a single agent. Against two agents without that view, cost per
+  resolved task fell by about 20 % and destructive concurrent edits by about 47 %. The authors also report, as
+  preliminary, that **beyond two agents interference increases several-fold**. Their agents exchange no messages and
+  have no orchestrator, unlike MYRMIND's.
+- SwarmWorld (preprint, 2026) [[26]](#references): in a simulated world, agents sharing an environment built broader
+  and more resilient sets of artifacts than the best of as many isolated searches, but isolated search stayed
+  competitive for the single best artifact. Not a software development task.
+
+Neither shows that Hive mode beats one agent on your work. We found no solid basis for the agents' **personalities**:
+they are there to make the exchanges readable and pleasant, and no benefit on the result is claimed.
+
 ## How far this carries over to software development
 
 Most studies above use reasoning, factual or instruction-following benchmarks, not changes to a real code base with
@@ -126,7 +156,7 @@ their own systems. Treat every transfer to MYRMIND as a hypothesis.
 
 | Risk or finding | Design choice in MYRMIND | Enforced by |
 |---|---|---|
-| Multi-agent can hurt, notably on sequential tasks [[10]](#references) | Three modes: **Solo**, **Delegation**, **Team**. Below 3 independent parts the policy asks for one agent | you (mode) and the policy |
+| Multi-agent can hurt, notably on sequential tasks [[10]](#references) | Four modes: **Solo**, **Delegation**, **Team**, **Hive**. Below 3 independent parts the policy asks for one agent | you (mode) and the policy |
 | Self-review is unreliable [[1]](#references) [[2]](#references) | Important work is reviewed by a model from **another provider** | policy |
 | Diversity of models helps debate [[6]](#references) | A team of 3 or more must mix at least two providers, or justify not doing so. This is only a proxy: two providers can serve the same model | forum server |
 | Debates cost tokens without reliable gain [[7]](#references) | Orchestrator asked to settle after 8 debate messages, further ones refused after 12; messages limited to 600 characters | forum server |
@@ -203,7 +233,7 @@ flowchart TD
 Claims are cheap; here is a test that would settle it for your work.
 
 1. Pick 10 to 20 tasks from your own projects, each with an objective check (tests that pass, an expected output).
-2. Run each task in **Solo**, **Delegation** and **Team**, with the same models available, several times.
+2. Run each task in **Solo**, **Delegation**, **Team** and **Hive**, with the same models available, several times.
 3. Record: success rate, total tokens (shown in the Team tab), wall-clock time.
 4. Compare **success at a given budget** and **tokens per solved task**, not just success rate.
 
@@ -234,6 +264,11 @@ yet, is in [benchmark.md](benchmark.md).
 19. S. Hong et al. *MetaGPT: Meta Programming for A Multi-Agent Collaborative Framework*. ICLR 2024. <https://proceedings.iclr.cc/paper_files/paper/2024/hash/6507b115562bb0a305f1958ccc87355a-Abstract-Conference.html>
 20. C. Qian et al. *ChatDev: Communicative Agents for Software Development*. ACL 2024. <https://aclanthology.org/2024.acl-long.810/>
 21. H. K. Choi, X. Zhu, S. Li. *Debate or Vote: Which Yields Better Decisions in Multi-Agent Large Language Models?* NeurIPS 2025. <https://proceedings.nips.cc/paper_files/paper/2025/hash/934252acd87f254d5d4672fbde283bd2-Abstract-Conference.html>
+22. H. Van Dyke Parunak. *A Survey of Environments and Mechanisms for Human-Human Stigmergy*. In Environments for Multi-Agent Systems II, LNCS, 163–186, Springer, 2006. <https://doi.org/10.1007/11678809_10>
+23. A. Ricci, A. Omicini, M. Viroli, L. Gardelli, E. Oliva. *Cognitive Stigmergy: Towards a Framework Based on Agents and Artifacts*. In Environments for Multi-Agent Systems III, LNCS, 124–140, Springer. <https://doi.org/10.1007/978-3-540-71103-2_7>
+24. R. Schubotz, T. Spieldenner, M. Chelli. *stigLD: Stigmergic Coordination in Linked Systems*. Mathematics 10(7), 1041, 2022. <https://doi.org/10.3390/math10071041>
+25. H. Özaytürk, F. Buzluca. *Coordinating Agents on a Shared Git Workspace: An Empirical Study of Action-Space Observation for Agentic Software Engineering*. ESEM 2026, LIPIcs 394, 18:1–18:20. <https://doi.org/10.4230/LIPIcs.ESEM.2026.18>
+26. S. Pal, F. Y. Wang, M. J. Buehler. *SwarmWorld: Stigmergic technological evolution in societies of language-model agents*. arXiv preprint, 2026. <https://arxiv.org/abs/2608.26081>
 
 Figures are those given in each source's abstract or page, under that source's own conditions. Sources were checked
 against their abstract or record pages, not read in full. A venue is named only where an official page or the earlier

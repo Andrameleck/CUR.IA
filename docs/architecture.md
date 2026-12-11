@@ -30,7 +30,7 @@ usually follow it, nothing guarantees it.
 
 | Rule | Status |
 |---|---|
-| The mode (Solo, Delegation, Team) | enforced: chosen by you; the tools of the other modes are not offered |
+| The mode (Solo, Delegation, Team, Hive) | enforced: chosen by you; the tools of the other modes are not offered |
 | A team has 2 to 8 members, none of them a lead: the orchestrator leads | enforced |
 | Agents are built only from the models you ticked | enforced |
 | Two members cannot be given the same file | enforced when the team is created. **Writes are not controlled** afterwards |
@@ -54,8 +54,18 @@ usually follow it, nothing guarantees it.
 | A member's question wakes the supervising orchestrator | enforced |
 | The reasoning level of an agent matches the difficulty of its task | asked: the orchestrator chooses it |
 
-The editable policy applies to **Team** mode. Delegation and Solo use fixed instructions
-(`dsh/subagents.md`, `dsh/agent.md`).
+The editable policy applies to **Team** mode. Hive, Delegation and Solo use fixed instructions
+(`dsh/hive.md`, `dsh/subagents.md`, `dsh/agent.md`).
+
+In **Hive** mode:
+
+| Rule | Status |
+|---|---|
+| A task starts only once the tasks it depends on have been checked | enforced |
+| A task goes to a model of the right tier (until nobody of that tier shows up) | enforced from the model the agent declares |
+| Past the token budget, you are asked whether to continue | enforced, in the VS Code extension |
+| Your approval before the hive starts | asked |
+| Agents write only the files of their task | asked |
 
 ## Components
 

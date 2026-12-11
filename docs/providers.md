@@ -5,7 +5,7 @@ tab of the extension or in `config/providers.json` (a local file, never publishe
 
 ## No particular model is required
 
-MYRMIND depends on no brand or subscription: **one declared model is enough** for all three modes. The orchestrator can
+MYRMIND depends on no brand or subscription: **one declared model is enough** for every mode. The orchestrator can
 be any model of your list, and it builds its agents from the available models, including copies of the same one. The
 `claude` and `codex` clients are only needed if you declare such a subscription.
 

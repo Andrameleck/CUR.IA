@@ -321,7 +321,7 @@ function renderPicker() {
   $('effort').title = levels.length ? 'Reasoning effort' : 'Reasoning effort: not adjustable for this model'
   $('model').disabled = state.busy
   $('effort').disabled = state.busy || !levels.length
-  $('mode').value = config.orchestrator.mode ?? 'squad'
+  $('mode').value = config.orchestrator.mode ?? 'hive'
   $('mode').disabled = state.busy
   renderPermissions()
 }

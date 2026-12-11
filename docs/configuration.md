@@ -34,7 +34,7 @@ provider with a single model is enough to start.
 
 ```json
 {
-  "orchestrator": { "agent": "claude-sonnet", "effort": "low", "mode": "squad" },
+  "orchestrator": { "agent": "claude-sonnet", "effort": "low", "mode": "hive" },
   "providers": [
     { "id": "claude", "type": "claude", "configDir": "~/.claude" },
     { "id": "codex", "type": "codex", "configDir": "~/.codex" },
@@ -81,7 +81,8 @@ provider with a single model is enough to start.
 | Setting | Meaning |
 |---|---|
 | `orchestrator.agent` | the `id` of the model that directs the work |
-| `orchestrator.mode` | `squad` (Team), `subagents` (Delegation) or `agent` (Solo) |
+| `orchestrator.mode` | `hive` (default), `squad` (Team), `subagents` (Delegation) or `agent` (Solo) |
+| `tier` | on a model, for Hive mode: `light`, `medium` or `expert`; otherwise deduced from `cost` ([details](forum.md#who-takes-what)) |
 | `apiKeyEnv` | the **name** of the variable holding the key, never the key itself. In the ⚙ tab you paste the key and MYRMIND saves it; by hand, put `MISTRAL_API_KEY=…` in `~/.config/curia/keys.env` |
 | `cost` | how sparingly the orchestrator should use the model |
 | `strengths`, `weaknesses`, `tasks` | free text the orchestrator reads to choose who does what: be concrete |
@@ -149,7 +150,7 @@ If the detection is wrong, set **Reasoning level** to Yes or No on the provider 
 
 ## Questions before the work
 
-In all three modes, the policy asks the orchestrator to load the `grilling` skill when a substantial request leaves
+In all modes, the policy asks the orchestrator to load the `grilling` skill when a substantial request leaves
 decisions open: one round of at most 5 numbered questions, each with a recommended answer, then a short restatement of
 the task. To skip it, say so in your message (“go ahead without asking”), or edit the *Framing the task first* section
 of the Team policy. If you saved your own policy before this was added, use **Default version** to get it.
@@ -174,16 +175,19 @@ same name. Add it again to update it. After adding a new account, use **Install 
 
 Agents act on what a skill says, with their usual rights on your files: only add skills you have read.
 
-## The three modes
+## The four modes
 
 | Mode | How it works | Policy |
 |---|---|---|
-| **Team** (`squad`, default) | the orchestrator builds teams of agents that discuss on the forum and share a spec and tickets | `dsh/orchestrator.md` (editable) |
+| **Hive** (`hive`, default) | agents claim tasks from a shared graph, help and check each other ([details](forum.md#hive-mode)) | `dsh/hive.md` |
+| **Team** (`squad`) | the orchestrator builds teams of agents that discuss on the forum and share a spec and tickets | `dsh/orchestrator.md` (editable) |
 | **Delegation** (`subagents`) | the orchestrator splits the goal into independent tasks and hands them, in parallel, to sub-agents it picks; no discussion, team, forum or tickets; it integrates and checks the results | `dsh/subagents.md` |
 | **Solo** (`agent`) | the orchestrator works alone with its own tools; no sub-agent | `dsh/agent.md` |
 
-See the comparison in the [README](../README.md#the-three-modes). In Delegation mode the forum server exposes no tool
+See the comparison in the [README](../README.md#the-four-modes). In Delegation mode the forum server exposes no tool
 to workers (`FORUM_OFF`), so they do not pay for tool descriptions they never use.
+
+Hive settings, as environment variables (defaults are fine for normal use): `HIVE_AGENT_BUDGET` (700000 tokens before you are asked whether to continue), `HIVE_MAX_AGENTS` (6).
 
 ## Commenting while it works
 

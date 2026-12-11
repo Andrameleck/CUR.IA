@@ -348,7 +348,7 @@ function activate(context) {
       if (session?.busy) return
       const config = lib('config.js').load()
       const efforts = lib('efforts.js')
-      config.orchestrator = { agent: m.agent, effort: efforts.fit(m.effort, efforts.read()[m.agent]), mode: ['agent', 'subagents', 'hive'].includes(m.mode) ? m.mode : 'squad' }
+      config.orchestrator = { agent: m.agent, effort: efforts.fit(m.effort, efforts.read()[m.agent]), mode: ['agent', 'subagents', 'squad'].includes(m.mode) ? m.mode : 'hive' }
       lib('config.js').save(config)
       push()
     },

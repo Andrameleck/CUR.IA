@@ -1,6 +1,6 @@
 # MYRMIND
 
-A colony of AI agents inside VS Code: an orchestrator splits your goal, picks models among those you connect (subscriptions, API keys or local servers), organises them (alone, in parallel, or as a team that discusses on a readable forum), and aims for the best result per token.
+A colony of AI agents inside VS Code: an orchestrator splits your goal, picks models among those you connect (subscriptions, API keys or local servers), organises them (alone, in parallel, as a team, or as a hive that organises itself), and aims for the best result per token.
 
 ## Why?
 
@@ -18,6 +18,19 @@ The engine is [dsh (DeepSeek Harness)](https://github.com/deepseek-ai/deepseek-h
 
 No provider is required: use an API (Gemini, Mistral, OpenAI…), a local server (Ollama, LM Studio…) or a [Claude Code](https://code.claude.com/docs/en/setup) or [Codex](https://github.com/openai/codex) subscription. The connector of a subscription is only downloaded if you add it.
 
+## Four modes
+
+Chosen under the message box:
+
+- **Hive** (default): agents take tasks by themselves, help each other and check each other's work.
+- **Team**: members with roles that discuss and share a spec and tickets.
+- **Delegation**: independent tasks, in parallel.
+- **Solo**: the orchestrator works alone.
+
+## What you see
+
+Agents talk in the chat, with the command each one is running under its message; the orchestrator's messages are blue. File paths are clickable. You can write while they work. In Hive mode, you approve the plan before anything starts, and when an agent passes its token budget a window asks whether to continue or wrap up.
+
 ## You decide which models work
 
 In the ⚙ tab, tick the models the agents may use, for example only the free ones. The orchestrator's own model is your choice, in the chat.
@@ -32,7 +45,7 @@ The agents use [Matt Pocock's skills](https://github.com/mattpocock/skills) (MIT
 
 ## It asks before it guesses
 
-Before a substantial task with open decisions, the orchestrator asks you a few questions in a form: pick among the choices (the recommended one is preselected) or write your own answer. During a team's work, agents ask the orchestrator on the forum, where you can read the exchange.
+Before a substantial task with open decisions, the orchestrator asks you a few questions in a form: pick among the choices (the recommended one is preselected) or write your own answer. During the work, agents ask the orchestrator in the chat, where you can read the exchange.
 
 ## What the extension writes
 
