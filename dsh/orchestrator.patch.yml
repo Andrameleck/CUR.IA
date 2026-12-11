@@ -13,6 +13,8 @@
           - !!js process.env.HARNESS_ROOT + '/forum/server.mjs'
         env:
           FORUM_AGENT: orchestrator
+          # What each agent consumes, read by the hive to warn those who spend too much.
+          HARNESS_EVENTS: !!js process.env.HARNESS_EVENTS ?? ''
           FORUM_DIR: !!js process.cwd() + '/.forum'
 
 # Folders the human allowed outside the workspace (extension popup): for the

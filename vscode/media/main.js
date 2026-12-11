@@ -39,10 +39,24 @@ const effortsIn = thread => new Map(thread.entries.flatMap(e => [...e.body.match
 
 // Minimal Markdown: code blocks, headings, lists, tables, bold, inline code.
 function inline(text) {
-  return text.split(/(`[^`]+`|\*\*[^*]+\*\*)/).filter(Boolean).map(part =>
-    part.startsWith('`') && part.length > 1 && part.endsWith('`') ? el('code', { textContent: part.slice(1, -1) })
-      : part.startsWith('**') && part.endsWith('**') && part.length > 4 ? el('b', {}, ...inline(part.slice(2, -2)))
-        : document.createTextNode(part))
+  return text.split(/(`[^`]+`|\*\*[^*]+\*\*)/).filter(Boolean).flatMap(part =>
+    part.startsWith('`') && part.length > 1 && part.endsWith('`') ? [el('code', {}, ...linked(part.slice(1, -1)))]
+      : part.startsWith('**') && part.endsWith('**') && part.length > 4 ? [el('b', {}, ...inline(part.slice(2, -2)))]
+        : linked(part))
+}
+
+// File paths become links that open the file ("src/page.py", "README.md:12", "/home/me/x.json").
+const FILE = /((?:~?\/|\.{1,2}\/)?(?:[\p{L}\p{N}_.@-]+\/)*[\p{L}\p{N}_@-][\p{L}\p{N}_.@-]*\.(?:py|ipynb|js|mjs|cjs|jsx|ts|tsx|json|jsonl|md|txt|rst|tex|csv|tsv|html|css|scss|svg|xml|yml|yaml|toml|ini|cfg|sh|sql|c|h|cpp|hpp|rs|go|java|kt|rb|php|R|Rmd|lock|log)(?::\d+)?)(?![\p{L}\p{N}_/(])/u
+function linked(text) {
+  return text.split(new RegExp(FILE, 'gu')).map((part, i) => {
+    if (!(i % 2)) return document.createTextNode(part)
+    const [, path, line] = /^(.*?)(?::(\d+))?$/.exec(part)
+    return el('a', { className: 'file', textContent: part, title: 'Open the file', href: '#', onclick: e => {
+      e.preventDefault()
+      e.stopPropagation()
+      vscode.postMessage({ type: 'openFile', path, line: Number(line) || 0 })
+    } })
+  })
 }
 function markdown(text) {
   const out = []
@@ -189,13 +203,71 @@ function renderAsk() {
 }
 
 // One message of the conversation: the human, the orchestrator, or an agent talking on the forum.
+// Like a terminal: what was run, then what came out. Clipped; a click shows all of it.
+const unfolded = new Set()
+function toolStep(m) {
+  const row = (label, text) => el('div', { className: 'io' }, el('span', { textContent: label }), el('pre', {}, ...linked(text)))
+  const box = el('div', { className: `step ${m.error ? 'error' : m.done ? 'done' : 'running'}${unfolded.has(m.id) ? ' all' : ''}` },
+    el('div', { className: 'head' }, el('i'), el('b', { textContent: m.name }), el('span', { textContent: m.title ?? '' }), el('em', { textContent: m.author })),
+    el('div', { className: 'box' }, row('IN', m.input), m.output ? row('OUT', m.output) : null))
+  box.onclick = () => {
+    if (String(getSelection())) return // selecting text is not a click
+    unfolded.delete(m.id) || unfolded.add(m.id)
+    box.classList.toggle('all')
+  }
+  return box
+}
+
+// What someone runs goes inside their own latest message: they say what they do, their console follows. Only the
+// last actions show; the earlier ones are behind a line to click.
+const SHOWN = 1
+function conversation(messages) {
+  const nodes = []
+  let latest = new Map() // name -> { node, steps }
+  for (const m of messages) {
+    if (m.who === 'tool') {
+      let mine = latest.get(m.author)
+      if (!mine) {
+        mine = { node: el('div', { className: `bubble INFO ${m.author === 'orchestrator' ? 'lead' : ''}` }, el('div', { className: `author t${color(m.author)}`, textContent: m.author })), steps: [] }
+        nodes.push(mine.node)
+        latest.set(m.author, mine)
+      }
+      mine.steps.push(m)
+      continue
+    }
+    const node = chatMessage(m)
+    nodes.push(node)
+    if (m.who === 'user') latest.forEach((v, name) => { consoleOf(v); latest.delete(name) })
+    else if (m.type !== 'REACTION') {
+      const name = m.who === 'orchestrator' ? 'orchestrator' : m.author?.replace(/ \(.*\)$/, '')
+      if (latest.has(name)) consoleOf(latest.get(name))
+      latest.set(name, { node, steps: [] })
+    }
+  }
+  latest.forEach(consoleOf)
+  return nodes
+}
+
+function consoleOf({ node, steps }) {
+  if (!steps.length) return
+  const key = `more:${steps[0].id}`
+  const earlier = steps.length - SHOWN
+  const box = el('div', { className: 'console' })
+  const fill = () => box.replaceChildren(
+    ...(earlier > 0 ? [el('div', { className: 'earlier', textContent: unfolded.has(key) ? 'Hide earlier actions' : `${earlier} earlier action${earlier > 1 ? 's' : ''}…`, onclick: () => { unfolded.delete(key) || unfolded.add(key); fill() } })] : []),
+    ...(unfolded.has(key) ? steps : steps.slice(-SHOWN)).map(toolStep))
+  fill()
+  node.append(box)
+}
+
 function chatMessage(m) {
   if (m.who !== 'agent') return el('div', { className: `msg ${m.who}` }, ...(m.who === 'orchestrator' ? markdown(readable(m.text)) : [m.text]))
-  if (m.type === 'REACTION') return el('div', { className: 'react' }, el('span', { className: 'e', textContent: [...m.text][0] }), el('span', { textContent: [...m.text].slice(1).join('').trim() }))
+  // A reaction looks like any message. It gets an emoji when the agent put none.
+  if (m.type === 'REACTION' && !/^\p{Extended_Pictographic}/u.test(m.text)) m = { ...m, text: `💬 ${m.text}` }
   const name = m.author.replace(/ \(.*\)$/, '')
   const account = /\((.*)\)$/.exec(m.author)?.[1]
   const body = el('div', { className: 'msg' }, ...markdown(m.text.split('### Team protocol')[0].replace('### Team:', '### 👥').replace('### Members', '### Team')))
-  return el('div', { className: `bubble ${m.type}` },
+  return el('div', { className: `bubble ${m.type} ${name === 'orchestrator' ? 'lead' : ''}` },
     el('div', { className: `author t${color(name)}` }, name, account ? tag(account) : null, m.to ? ` → ${m.to}` : null),
     // The plan of a team is long: folded.
     m.text.startsWith('### Team:') ? el('details', {}, el('summary', { textContent: 'Plan of the team' }), body) : body,
@@ -211,7 +283,7 @@ function renderChat() {
     // Agents talk often: do not pull down a reader who scrolled up.
     const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 80 || messages.at(-1)?.who === 'user'
     box.replaceChildren(...(messages.length
-      ? messages.map(chatMessage)
+      ? conversation(messages)
       : [el('p', { className: 'empty dim', textContent: empty ? 'Welcome. Add a provider in the ⚙ tab (subscription, API key or local server), then “Save”.' : state.folder ? 'The colony is ready: what do you want to build?' : 'Open a project folder to start.' })]))
     if (atEnd) box.scrollTop = box.scrollHeight
   }
@@ -289,7 +361,7 @@ const sum = u => u.in + u.out
 function memberRow(a, name, usage, teamSpent) {
   const asleep = a.status === 'running' && (state.threads ?? []).some(t => t.waiting?.includes(name))
   const status = asleep ? 'waiting' : a.status
-  const role = a.grade ? [a.role, GRADES[a.grade] ?? a.grade].filter(Boolean).join(' · ') : 'Single agent'
+  const role = a.grade ? [a.role, GRADES[a.grade] ?? a.grade].filter(Boolean).join(' · ') : state.config?.orchestrator?.mode === 'hive' ? 'Hive agent' : 'Single agent'
   const used = usage.length ? sum(total(usage)) : 0
   return el('div', { className: 'member', title: a.duty || a.task }, avatar(name),
     el('div', { className: 'who' },
@@ -381,7 +453,7 @@ function showHistory(index, st) {
   $('historyBody').replaceChildren(
     el('h3', { textContent: 'Missions' }), ...missionsOf(st),
     el('h3', { textContent: 'Messages' }),
-    ...st.messages.map(chatMessage))
+    ...conversation(st.messages))
   renderHistory()
 }
 const closeHistory = () => { viewed = null; $('historyPanel').hidden = true; renderHistory() }
@@ -427,7 +499,6 @@ function renderQuota() {
 }
 
 let wikiOn = false, wikiFor = null
-$('threadsBtn').onclick = () => document.querySelector('nav [data-tab=forum]').click()
 $('wikiBtn').onclick = () => { wikiOn = !wikiOn; renderForum() }
 function renderForum() {
   const threads = (state.threads ?? []).map(parseThread)
@@ -466,7 +537,7 @@ function renderForum() {
     const right = e.author === 'orchestrator' || e.author === 'human'
     const name = e.author.replace(/ \(.*\)$/, '')
     const account = /\((.*)\)$/.exec(e.author)?.[1]
-    const bubble = el('div', { className: `bubble ${right ? 'right' : ''} ${e.type}` },
+    const bubble = el('div', { className: `bubble ${right ? 'right' : ''} ${e.type} ${name === 'orchestrator' ? 'lead' : ''}` },
       el('div', { className: `author t${color(name)}` }, name, tag(account ?? name), effortTag(efforts.get(name)), e.to ? ` → ${e.to}` : null),
       el('div', { className: 'msg' }, ...markdown(e.body.split('### Team protocol')[0].replace('### Team:', '### 👥').replace('### Members', '### Team'))),
       el('div', { className: 'meta' }, el('span', { textContent: TYPES[e.type.toLowerCase()] ?? e.type }), el('span', { textContent: e.time })))

@@ -70,7 +70,7 @@ class Session {
       const lines = fs.readFileSync(events, 'utf8').split('\n').filter(Boolean)
       for (; read < lines.length; read++) this.agentEvent(request, JSON.parse(lines[read]))
     }
-    const timer = setInterval(() => { try { pollAgents(); this.collect(request); this.onChange() } catch {} }, 1000)
+    const timer = setInterval(() => { try { this.collect(request); pollAgents(); this.onChange() } catch {} }, 1000)
     child.stdout.setEncoding('utf8').on('data', data => {
       const lines = (buffer + data).split('\n')
       buffer = lines.pop()
@@ -83,7 +83,7 @@ class Session {
     const finish = code => {
       if (this.child !== child) return
       clearInterval(timer)
-      try { pollAgents(); this.collect(request) } catch {}
+      try { this.collect(request); pollAgents(); this.collect(request) } catch {}
       fs.rmSync(events, { force: true })
       fs.rmSync(steer, { force: true })
       this.steerFile = null
@@ -140,6 +140,11 @@ class Session {
     if (e.type === 'tool_call') request.activity = activity(e.tool)
     if (e.type === 'tool_result' || e.type === 'text') delete request.activity
     if (e.type === 'session') this.state.sessionId = e.sessionId
+    if (e.type === 'tool_call' && !/^(mcp__forum__|agent_)/.test(e.tool)) {
+      const main = e.input?.command ?? e.input?.file_path ?? e.input?.pattern ?? e.input?.path ?? e.input?.name ?? JSON.stringify(e.input ?? {})
+      this.step('orchestrator', e.callId, { name: e.tool, title: String(e.input?.description ?? '').slice(0, 120), input: String(main).slice(0, 600) })
+    }
+    if (e.type === 'tool_result') this.stepEnd(e.callId, String(typeof e.result === 'string' ? e.result : JSON.stringify(e.result ?? '')).slice(0, 1200), e.status !== 'completed')
     if (e.type === 'text' && e.text.trim()) this.collect(request) // what the agents said before comes first
     if (e.type === 'text' && e.text.trim()) this.state.messages.push({ who: 'orchestrator', text: e.text })
     if (e.type === 'status' && e.usage) {
@@ -167,7 +172,7 @@ class Session {
     if (e.type === 'tool_result') {
       const agent = request.agents.find(a => a.callId === e.callId)
       if (agent && e.status !== 'completed') agent.status = 'refused'
-      const opened = /^opened thread (\S+)/.exec(String(e.result))
+      const opened = /^opened thread (\S+)/m.exec(String(e.result))
       if (opened) { request.threads.push(opened[1]); (request.opened ??= []).push(opened[1]) }
       const updated = /^updated thread ([a-z0-9-]+)/.exec(String(e.result))
       if (updated) request.threads.push(updated[1])
@@ -188,8 +193,25 @@ class Session {
     }
   }
 
+  // A command or a file access, shown in the conversation. Only the latest are kept: the conversation is saved.
+  step(who, id, step) {
+    this.state.messages.push({ who: 'tool', id, author: who, ...step })
+    const steps = this.state.messages.filter(m => m.who === 'tool')
+    if (steps.length > 150) this.state.messages.splice(this.state.messages.indexOf(steps[0]), 1)
+  }
+
+  stepEnd(id, output, error) {
+    const found = this.state.messages.findLast(m => m.who === 'tool' && m.id === id)
+    if (found) Object.assign(found, { output, error, done: true })
+  }
+
   agentEvent(request, e) {
-    if (e.event === 'usage') {
+    if (e.event === 'tool') {
+      const agent = request.agents.find(a => (e.runId ? a.runId === e.runId : a.id === e.agent && (!e.instance || a.name === e.instance)))
+      this.step(e.instance ?? agent?.name ?? e.agent ?? agent?.id ?? 'agent', `${e.key}:${e.id}`, { name: e.name, title: e.title, input: e.input })
+    } else if (e.event === 'tool_end') {
+      this.stepEnd(`${e.key}:${e.id}`, e.output, e.error)
+    } else if (e.event === 'usage') {
       // Running totals, one per process or local run: replaced, never added twice.
       let mine = request.agents.filter(a => (e.runId ? a.runId === e.runId : a.id === e.agent))
       if (e.instance && mine.some(a => a.name === e.instance)) mine = mine.filter(a => a.name === e.instance)

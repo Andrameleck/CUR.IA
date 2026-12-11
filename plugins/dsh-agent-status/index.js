@@ -2,6 +2,7 @@
 import { appendFileSync } from 'node:fs'
 import { delimiter } from 'node:path'
 import { identify, meter } from './meter.js'
+import { ended, reader as steps, started } from './steps.js'
 
 export const name = 'agent-status'
 // Token economy: Claude Code sends every tool description at each step. Workers
@@ -43,6 +44,14 @@ export function apply(ctx) {
   const totals = new Map()
   ctx.on('session/event', (session, event) => {
     const runId = children.get(session.id)
+    if (runId && event.type === 'tool/call') {
+      const step = started(event.data.callId, event.data.name, event.data.arguments)
+      if (step) append({ ...step, runId, key: runId })
+    }
+    if (runId && event.type === 'tool/result') {
+      const m = event.data.message
+      append({ ...ended(m?.toolCallId, m?.content, m?.isError), runId, key: runId })
+    }
     const u = event.data?.usage
     if (!runId || !u || !/^assistant\/(message|attempt)$/.test(event.type)) return
     const t = totals.get(runId) ?? { in: 0, cached: 0, out: 0 }
@@ -61,8 +70,18 @@ export function apply(ctx) {
     if (spec.env?.HARNESS_AGENT && spec.argv) {
       // Folders the human allowed (HARNESS_WRITABLE, set by the extension).
       const dirs = (process.env.HARNESS_WRITABLE || '').split(delimiter).filter(Boolean)
-      if (spec.env.CLAUDE_CONFIG_DIR) spec = { ...spec, argv: [...spec.argv, '--tools', CLAUDE_TOOLS, ...dirs.flatMap(d => ['--add-dir', d])] }
+      // A hive agent works from its task: it gets the hive server and nothing else. The list of skills alone would
+      // cost a Claude agent about 7,000 tokens at every step.
+      const hive = spec.env.HARNESS_HIVE
+      if (spec.env.CLAUDE_CONFIG_DIR) {
+        const tools = hive
+          ? [CLAUDE_TOOLS.replace(',Skill', ''), '--disable-slash-commands', '--strict-mcp-config', '--mcp-config',
+              JSON.stringify({ mcpServers: { forum: { command: process.execPath, args: [hive], env: { FORUM_AGENT: 'claude', ...(spec.env.HARNESS_NO_RUN ? { FORUM_CANNOT_RUN: '1' } : {}) } } } })]
+          : [CLAUDE_TOOLS]
+        spec = { ...spec, argv: [...spec.argv, '--tools', ...tools, ...dirs.flatMap(d => ['--add-dir', d])] }
+      }
       else {
+        if (hive) spec = { ...spec, argv: [...spec.argv, '-c', `mcp_servers.forum.command=${JSON.stringify(process.execPath)}`, '-c', `mcp_servers.forum.args=${JSON.stringify([hive])}`, '-c', 'mcp_servers.forum.env.FORUM_AGENT="codex"'] }
         if (spec.env.HARNESS_CODEX_SANDBOX) spec = { ...spec, argv: [...spec.argv, '-c', `sandbox_mode=${JSON.stringify(spec.env.HARNESS_CODEX_SANDBOX)}`] }
         if (dirs.length) spec = { ...spec, argv: [...spec.argv, '-c', `sandbox_workspace_write.writable_roots=${JSON.stringify(dirs)}`] }
       }
@@ -74,7 +93,7 @@ export function apply(ctx) {
       const key = `${process.pid}-${Date.now()}-${++count}`
       let instance
       identify(child.stdin, agent, found => { instance ??= found })
-      meter(child.stdout, usage => append({ event: 'usage', agent, instance, key, ...usage }))
+      meter(child.stdout, usage => append({ event: 'usage', agent, instance, key, ...usage }), steps(step => append({ ...step, agent, instance, key })))
     }
     return child
   }

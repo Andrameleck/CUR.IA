@@ -30,8 +30,8 @@ export function reader(report) {
   }
 }
 
-export function meter(stream, report) {
-  const read = reader(report)
+export function meter(stream, report, ...others) {
+  const readers = [reader(report), ...others]
   const decoder = new StringDecoder('utf8')
   const push = stream.push
   let buffer = ''
@@ -40,7 +40,7 @@ export function meter(stream, report) {
       if (chunk !== null) {
         const lines = (buffer + (typeof chunk === 'string' ? chunk : decoder.write(chunk))).split('\n')
         buffer = lines.pop()
-        lines.forEach(read)
+        for (const line of lines) for (const read of readers) read(line)
       }
     } catch {} // counting must never break the agent
     return push.call(this, chunk, encoding)

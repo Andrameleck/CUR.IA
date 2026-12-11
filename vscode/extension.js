@@ -138,6 +138,31 @@ function activate(context) {
   }
   context.subscriptions.push({ dispose: () => clearInterval(watching) })
 
+  // A hive over its token budget asks here (forum/hive.mjs writes the question, and reads the answer).
+  const asked = new Set()
+  const budgets = setInterval(() => {
+    if (!session?.busy || !folder()) return
+    const dir = path.join(folder(), '.forum', '.state')
+    let files = []
+    try { files = fs.readdirSync(dir).filter(f => f.endsWith('.budget.json')) } catch {}
+    for (const name of files) {
+      const file = path.join(dir, name)
+      let q, key
+      try { key = `${name} ${fs.statSync(file).mtimeMs}`; q = JSON.parse(fs.readFileSync(file, 'utf8')) } catch { continue }
+      if (asked.has(key)) continue
+      asked.add(key)
+      const go = q.french ? 'Continuer' : 'Continue', wrap = q.french ? 'Conclure' : 'Wrap up'
+      const text = q.french
+        ? `${q.title} : budget de ${q.limit} tokens dépassé par ${q.who}. Continuer (encore ${q.more}) ou conclure au plus vite ?`
+        : `${q.title}: ${q.who} passed the budget of ${q.limit} tokens. Continue (${q.more} more) or wrap up now?`
+      vscode.window.showWarningMessage(text, go, wrap).then(choice => {
+        // Closed without answering: nothing changes, the work goes on.
+        if (choice && fs.existsSync(file)) fs.writeFileSync(file.replace(/json$/, 'answer'), choice === go ? 'continue' : 'stop')
+      })
+    }
+  }, 2000)
+  context.subscriptions.push({ dispose: () => clearInterval(budgets) })
+
   // At each launch, before the view is even opened.
   if (managed() && setup.supported()) setup.requirements().then(({ fixes }) => {
     const fix = fixes[0]
@@ -356,9 +381,9 @@ function activate(context) {
     },
     steer: m => {
       if (!session?.steer(m.text)) return
-      // A running team hears it too (the hive is led by the orchestrator, who gets it above).
+      // The thread gets it too: it reaches the members of a team, and wakes the orchestrator of a hive.
       const thread = session.state.requests.at(-1)?.squadThread
-      if (thread && lib('config.js').load().orchestrator?.mode !== 'hive' && m.text.trim().length <= 600) handlers.forumPost({ id: thread, text: m.text })
+      if (thread && m.text.trim().length <= 600) handlers.forumPost({ id: thread, text: m.text })
     },
     stop: () => session?.stop(),
     reset: async () => {
@@ -456,6 +481,21 @@ function activate(context) {
         push()
       })
       child.stdin.end(`${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'forum_post', arguments: { thread: m.id, type: 'info', message: m.text } } })}\n`)
+    },
+    // A path clicked in the chat. Agents often give it relative to their own folder: found by name then.
+    openFile: async m => {
+      const base = folder()
+      if (!base || typeof m.path !== 'string') return
+      const wanted = m.path.replace(/^~(?=\/)/, require('os').homedir()).replace(/^\.\//, '')
+      let file = path.resolve(base, wanted)
+      const isFile = f => { try { return fs.statSync(f).isFile() } catch { return false } }
+      if (!isFile(file) && !path.isAbsolute(wanted)) {
+        const found = await vscode.workspace.findFiles(`**/${wanted.replace(/[*?{}\[\]]/g, '?')}`, '**/node_modules/**', 2)
+        if (found[0]) file = found[0].fsPath
+      }
+      if (!isFile(file)) return void vscode.window.showWarningMessage(`MYRMIND: no file “${m.path}” (not created yet, or moved).`)
+      const line = Math.max(0, (m.line || 1) - 1)
+      vscode.window.showTextDocument(vscode.Uri.file(file), { preview: true, selection: new vscode.Range(line, 0, line, 0) })
     },
     openThread: m => {
       if (!/^[a-z0-9-]+$/.test(m.id) || !folder()) return

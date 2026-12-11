@@ -610,7 +610,8 @@ const HIVE = hiveTools({ dir: DIR, agent: AGENT, locked, roles: ROLES })
 const hiveMode = () => {
   try { return JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'config', 'providers.json'), 'utf8')).orchestrator?.mode === 'hive' } catch { return false }
 }
-const offered = () => hiveMode() ? { ...HIVE, forum_list: TOOLS.forum_list, forum_read: TOOLS.forum_read } : TOOLS
+// The human posts with forum_post in every mode (from the extension).
+const offered = () => hiveMode() && AGENT !== 'human' ? { ...HIVE, forum_list: TOOLS.forum_list, forum_read: TOOLS.forum_read } : TOOLS
 
 const send = msg => process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', ...msg })}\n`)
 createInterface({ input: process.stdin }).on('line', async line => {
