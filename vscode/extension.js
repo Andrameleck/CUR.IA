@@ -464,6 +464,7 @@ function activate(context) {
     const nonce = crypto.randomBytes(16).toString('base64')
     webview.html = fs.readFileSync(path.join(__dirname, 'media', 'index.html'), 'utf8')
       .replace(/\{csp\}/g, webview.cspSource).replace(/\{nonce\}/g, nonce)
+      .replace('{version}', require('./package.json').version)
       .replace('{css}', uri('main.css')).replace('{js}', uri('main.js'))
     webview.onDidReceiveMessage(async m => {
       try { await handlers[m.type]?.(m) } catch (error) { fail(error) }
