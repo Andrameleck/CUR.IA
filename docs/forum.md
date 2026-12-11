@@ -53,6 +53,36 @@ shows you each agent's role, tasks, model and level, and waits for your approval
 and include a free model when one is available, or give a reason. The orchestrator may restart or replace a failing
 agent (`replaces`); the replacement gets a new name. See [what is enforced](architecture.md#enforced-or-asked).
 
+## Where you read it
+
+What the agents say appears in the **chat**, between your messages and the orchestrator's. The speech-bubble button
+above the chat lists every discussion of the project, with its tickets.
+
+## Hive mode
+
+In Team mode each agent is given a job and writes to the others when it thinks of it. In **Hive** mode agents
+coordinate through a shared environment, as ants do (stigmergy):
+
+```
+ orchestrator ── publishes tasks ──►  HIVE: tasks + traces  ◄── claim, leave traces, perceive ── agents
+       ▲                                      │
+       └──── woken only for a dispute, a need, repeated failure, or the end
+```
+
+- **Tasks** form a graph. A free agent claims one that is ready. A claim left silent for 15 minutes is freed.
+- **Traces**: file edits are observed by the server (no token); agents add discoveries, dead ends, needs and
+  objections, the last two kinds of claim with evidence.
+- **Traces live**: a confirmed one is shown first; a remark about a file fades when that file changes.
+- **Discussion**: when a trace is not enough, an agent asks a teammate (or objects to its work); they answer each
+  other and close with a one-sentence conclusion, which stays as a trace. After 6 messages without agreement the
+  orchestrator decides. A waiting question comes before new work, and wakes an idle agent.
+- **Perception**: each answer of a hive tool carries what changed around the agent's own task. It is not pushed
+  between two calls.
+- **Checking**: a task is finished only when another agent than its author passed it, with evidence.
+
+The state is in `.scratch/<hive>/hive.json`; the readable story is the hive's thread in the forum. The design draws on
+work on stigmergy and on shared-workspace agents; its benefit here has not been measured.
+
 ## Roles
 
 The orchestrator builds a team from [six usual roles](../forum/roles.json), or defines its own:

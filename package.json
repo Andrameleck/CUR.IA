@@ -1,7 +1,7 @@
 {
   "name": "curia",
   "version": "0.1.0",
-  "description": "CUR.IA — orchestrated multi-agent teams across providers, with a readable forum",
+  "description": "MYRMIND — orchestrated multi-agent teams across providers, with a readable forum",
   "scripts": {
     "config": "node lib/config.js",
     "smoke": "bash scripts/smoke-test.sh"

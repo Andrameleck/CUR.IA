@@ -1,11 +1,11 @@
 # Model providers
 
-CUR.IA accepts every kind of provider: subscription or API, free or paid, hosted or local. They are declared in the ⚙
+MYRMIND accepts every kind of provider: subscription or API, free or paid, hosted or local. They are declared in the ⚙
 tab of the extension or in `config/providers.json` (a local file, never published).
 
 ## No particular model is required
 
-CUR.IA depends on no brand or subscription: **one declared model is enough** for all three modes. The orchestrator can
+MYRMIND depends on no brand or subscription: **one declared model is enough** for all three modes. The orchestrator can
 be any model of your list, and it builds its agents from the available models, including copies of the same one. The
 `claude` and `codex` clients are only needed if you declare such a subscription.
 
@@ -37,7 +37,7 @@ The type name `openai` is historical: it means any API, not only OpenAI's.
 | `baseURL` | address of the API |
 | `apiKeyEnv` | **name** of the environment variable holding the key (never the key); empty for a server without key |
 
-In the ⚙ tab, paste the key: CUR.IA saves it in `~/.config/curia/keys.env`, readable by you only. By hand, add one
+In the ⚙ tab, paste the key: MYRMIND saves it in `~/.config/curia/keys.env`, readable by you only. By hand, add one
 `NAME=key` line to that file (for example `OPENAI_API_KEY=…`).
 
 In the ⚙ tab, the **Type** list fills in protocol, address and variable name for the known providers. The addresses
@@ -74,6 +74,6 @@ node scripts/import-zoo.js export.json --apply   # merge into config/providers.j
 ```
 
 The `settings.json` export of Zoo/Roo Code (`providerProfiles.apiConfigs`) is read profile by profile: the provider is
-converted to a CUR.IA preset, with its address, model and context size when given. **Keys in the export are ignored**:
+converted to a MYRMIND preset, with its address, model and context size when given. **Keys in the export are ignored**:
 the script prints the environment variable to set. Providers with no equivalent (Bedrock, Vertex, VS Code LM, OAuth…)
 are listed as skipped.

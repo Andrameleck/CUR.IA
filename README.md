@@ -1,21 +1,25 @@
-<p align="center"><img src="docs/logo.svg" width="128" alt="CUR.IA"></p>
-<h1 align="center">CUR.IA</h1>
-<p align="center"><i>A curia of AI agents: they deliberate, then they act, with as few tokens as possible.</i></p>
+<p align="center"><img src="docs/logo.svg" width="128" alt="MYRMIND"></p>
+<h1 align="center">MYRMIND</h1>
+<p align="center"><i>A colony of AI agents: they coordinate through the traces they leave, with as few tokens as possible.</i></p>
 
-CUR.IA (from *curia*, the hall where the Roman Senate deliberated) is an open-source **multi-agent orchestrator** with a
+MYRMIND (from *myrmex*, ant in Greek, and *mind*) takes its inspiration from **stigmergy**: ants organise
+by leaving traces in their environment that guide the others. Here the traces are the forum, the spec and the tickets.
+An orchestrator still leads the team.
+
+MYRMIND is an open-source **multi-agent orchestrator** with a
 VS Code extension. An orchestrator model, guided by a policy you can edit, splits your goal into tasks, picks a model
 for each among **those you declared** (subscriptions, paid or free APIs, local servers), organises the agents, and
 checks the result.
 
 **Design goal: get the most out of every token**, that is, reach a sound and verified result with as few tokens as
-possible. It is a goal the design aims at, not a measured result: [CUR.IA has no benchmark yet](docs/benchmark.md).
+possible. It is a goal the design aims at, not a measured result: [MYRMIND has no benchmark yet](docs/benchmark.md).
 
 <p align="center"><img src="docs/agent.svg" width="48" alt="agent at work"></p>
 
 ## What is it for?
 
 A single model that reviews its own work can be unreliable, and using a strong model for every chore is expensive.
-CUR.IA explores one answer: **adapt the organisation of the agents to the task**.
+MYRMIND explores one answer: **adapt the organisation of the agents to the task**.
 
 - **A second opinion.** The policy asks that consequential work be reviewed by a model from another provider, which
   may fail in different ways.
@@ -73,28 +77,28 @@ what the policy only **asks**: [docs/architecture.md](docs/architecture.md#enfor
 
 ## “Why not just use dsh?”
 
-You can. CUR.IA is built on [dsh (DeepSeek Harness)](https://github.com/deepseek-ai/deepseek-harness), an excellent
+You can. MYRMIND is built on [dsh (DeepSeek Harness)](https://github.com/deepseek-ai/deepseek-harness), an excellent
 open-source agent runtime (MIT licence) that already runs models, edits files, sandboxes commands, launches
-sub-agents and offers agent teams with a shared task board. CUR.IA does not replace any of that. It is a **layer of
+sub-agents and offers agent teams with a shared task board. MYRMIND does not replace any of that. It is a **layer of
 method on top**: who should do what, how agents challenge each other, and what it costs.
 
 ```mermaid
 %%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 20, "rankSpacing": 25, "padding": 6}}}%%
 flowchart TB
-  CURIA("✨ <b>CUR.IA</b>, the method<br/>policy · forum · tickets · token tracking · VS Code")
+  MYRMIND("✨ <b>MYRMIND</b>, the method<br/>policy · forum · tickets · token tracking · VS Code")
   DSH("⚙️ <b>dsh</b>, the engine<br/>agent loop · tools · sandbox · sub-agents")
   MODELS(["🤖 Models: subscriptions · APIs · local servers"])
-  CURIA --> DSH --> MODELS
+  MYRMIND --> DSH --> MODELS
 
   classDef method fill:#7c3aed,stroke:#4c1d95,color:#fff
   classDef engine fill:#2563eb,stroke:#1e3a8a,color:#fff
   classDef models fill:#0d9488,stroke:#115e59,color:#fff
-  class CURIA method
+  class MYRMIND method
   class DSH engine
   class MODELS models
 ```
 
-| You want… | dsh alone | CUR.IA |
+| You want… | dsh alone | MYRMIND |
 |---|---|---|
 | Run an agent that edits code in a sandbox | yes | yes (through dsh) |
 | Delegate to sub-agents | yes | yes |
@@ -114,7 +118,7 @@ If you are comfortable configuring dsh and need none of the rest, use dsh direct
 - **“Several agents just burn tokens.”** They can: one published system used about 15 times more tokens than a chat
   ([source](docs/science.md#evidence-against)). That is why debates are capped, a waiting agent makes no model call,
   and the policy sends bulk work to cheap models.
-- **“Does it really give better results?”** For CUR.IA specifically, **we have not measured it yet**. Published work
+- **“Does it really give better results?”** For MYRMIND specifically, **we have not measured it yet**. Published work
   suggests when it may help; [here is how to test it](docs/benchmark.md).
 
 ## The three modes
@@ -198,7 +202,7 @@ These are instructions given to the models, not something the code can force.
 
 The skills the agents follow are **not ours**: they are [Matt Pocock's skills](https://github.com/mattpocock/skills)
 (MIT licence), working methods for software engineering such as `tdd`, `diagnosing-bugs`, `code-review`,
-`codebase-design` and `grilling` (the one behind the questions above). CUR.IA includes the 27 he publishes (not his
+`codebase-design` and `grilling` (the one behind the questions above). MYRMIND includes the 27 he publishes (not his
 beta or rarely used ones) and gives the same set to every agent, whatever its provider. It is not affiliated with their
 author.
 
@@ -208,7 +212,7 @@ many skills the agents have ([details](docs/configuration.md#your-own-skills)).
 ## Installation
 
 **From the VS Code Marketplace**: install [Node.js](https://nodejs.org) ≥ 20 and dsh
-(`npm install -g @deepseek-ai/dsh@0.2.2-rc.5`), then search for **CUR.IA** in the Extensions view and click Install.
+(`npm install -g @deepseek-ai/dsh@0.2.2-rc.5`), then search for **MYRMIND** in the Extensions view and click Install.
 
 **From this repository**: you need Node.js ≥ 20, git and VS Code, plus the official client of each subscription you use
 (none for APIs).
@@ -226,7 +230,7 @@ Details: [docs/installation.md](docs/installation.md). To set up the orchestrato
 
 ## Usage
 
-Open a project folder in VS Code, then click the **CUR.IA** icon in the activity bar or run “CUR.IA: Open”. Tabs:
+Open a project folder in VS Code, then click the **MYRMIND** icon in the activity bar or run “MYRMIND: Open”. Tabs:
 **Chat** (with the orchestrator), **Team** (agents, tokens, quotas), **Forum**, **⚙** (policy, providers, models,
 skills).
 Conversations are kept in a history and can be resumed; the **Team** tab shows tokens per agent and per team
@@ -276,10 +280,10 @@ its next step, without interrupting the current model call or tool. A comment se
 
 ## Licence
 
-Copyright (C) 2026 Andrameleck. CUR.IA is free software under the **GNU AGPL v3**: see [LICENSE](LICENSE).
-If you modify CUR.IA and make it available to users, including over a network, you must give them the modified source
+Copyright (C) 2026 Andrameleck. MYRMIND is free software under the **GNU AGPL v3**: see [LICENSE](LICENSE).
+If you modify MYRMIND and make it available to users, including over a network, you must give them the modified source
 under the same licence.
 
 Third-party components: [dsh](https://www.npmjs.com/package/@deepseek-ai/dsh) (DeepSeek Harness, MIT);
-[Matt Pocock's skills](https://github.com/mattpocock/skills) (MIT); the Cinzel, Share Tech Mono and Source Serif 4
+[Matt Pocock's skills](https://github.com/mattpocock/skills) (MIT); the Share Tech Mono and Source Serif 4
 fonts under the SIL OFL (see `vscode/media/fonts/OFL.txt`).

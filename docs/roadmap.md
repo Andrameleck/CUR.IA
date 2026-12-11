@@ -42,7 +42,7 @@ are rough estimates for one developer.
 |---|---|---|---|---|
 | **15. Optional Docker container** for the orchestrator and the agents | protects the machine even with full access; packages installed by agents stay inside | needs Docker; Linux first; the image must hold each project's tools; the agents still reach the network and the account folders | 2 to 4 days | none |
 
-A trained router, as in MasRouter, is **not** proposed: it needs training data CUR.IA does not have and would replace
+A trained router, as in MasRouter, is **not** proposed: it needs training data MYRMIND does not have and would replace
 the readable policy with an opaque model.
 
 ## Suggested order

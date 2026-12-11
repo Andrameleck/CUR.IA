@@ -36,13 +36,13 @@ async function nodeFix() {
   let command = null
   if (WINDOWS && await run('winget', ['--version'])) command = `winget ${verb} -e --id OpenJS.NodeJS.LTS`
   else if (process.platform === 'darwin' && await run('brew', ['--version'])) command = `brew ${verb} node`
-  const why = old && !recent(old) ? `Node.js ${old.slice(1)} is too old, CUR.IA needs ${MIN_NODE} or later` : old ? 'npm is not found' : 'Node.js is not installed'
+  const why = old && !recent(old) ? `Node.js ${old.slice(1)} is too old, MYRMIND needs ${MIN_NODE} or later` : old ? 'npm is not found' : 'Node.js is not installed'
   return { name: 'Node.js', action, why, command, url: 'https://nodejs.org/en/download' }
 }
 
 function dshFix(found, tested) {
   if (found?.compatible) return null
-  const why = found ? `dsh ${found.version} is installed, CUR.IA needs ${tested}` : 'dsh is not installed'
+  const why = found ? `dsh ${found.version} is installed, MYRMIND needs ${tested}` : 'dsh is not installed'
   return { name: 'dsh', action: found ? 'Update' : 'Install', why, command: `npm install -g @deepseek-ai/dsh@${tested}` }
 }
 
@@ -72,7 +72,7 @@ async function check() {
 // choices: { dsh: folder of the user's dsh; providers: those to configure } on a first setup; absent on an update,
 // which keeps what was chosen. progress(label) before each step, log(text) for the raw output.
 async function install(dir, choices, progress, log) {
-  progress('Copying CUR.IA')
+  progress('Copying MYRMIND')
   fs.rmSync(marker(dir), { force: true })
   fs.mkdirSync(dir, { recursive: true })
   fs.cpSync(EMBEDDED, dir, { recursive: true })

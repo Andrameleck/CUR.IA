@@ -34,3 +34,6 @@ potager-galactique/
 textstats/
 unit-converter/
 /*.zip
+
+# Reference papers: local only (copyright)
+docs/ref/

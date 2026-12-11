@@ -7,6 +7,7 @@ const path = require('path')
 
 const ACTIVITIES = [
   [/forum_team$/, 'Creating the team'], [/^(agent_|subagent)/, 'Launching the agents'], [/forum_supervise$/, 'Waiting for the team'],
+  [/hive_create$/, 'Building the hive'], [/hive_watch$/, 'Watching the hive'],
   [/forum_(post|react)$/, 'Writing to the team'], [/forum_/, 'Reading the forum'], [/^skill$/, 'Reading a skill'],
   [/^(read|grep|glob|list)/, 'Reading the project'], [/^(bash|shell)/, 'Running a command'], [/^(write|edit)/, 'Editing files'],
 ]
@@ -69,7 +70,7 @@ class Session {
       const lines = fs.readFileSync(events, 'utf8').split('\n').filter(Boolean)
       for (; read < lines.length; read++) this.agentEvent(request, JSON.parse(lines[read]))
     }
-    const timer = setInterval(() => { try { pollAgents(); this.onChange() } catch {} }, 1000)
+    const timer = setInterval(() => { try { pollAgents(); this.collect(request); this.onChange() } catch {} }, 1000)
     child.stdout.setEncoding('utf8').on('data', data => {
       const lines = (buffer + data).split('\n')
       buffer = lines.pop()
@@ -82,7 +83,7 @@ class Session {
     const finish = code => {
       if (this.child !== child) return
       clearInterval(timer)
-      try { pollAgents() } catch {}
+      try { pollAgents(); this.collect(request) } catch {}
       fs.rmSync(events, { force: true })
       fs.rmSync(steer, { force: true })
       this.steerFile = null
@@ -97,6 +98,24 @@ class Session {
     child.stdin.end(this.resumeNote() + text)
     this.state.resumed = false
     this.onChange()
+  }
+
+  // What the agents say on the forum, added to the same conversation, in the order it happens.
+  collect(request) {
+    const read = this.state.read ??= {}
+    for (const id of new Set([request.squadThread, ...(request.opened ?? [])])) {
+      if (!/^[a-z0-9-]+$/.test(id ?? '')) continue
+      let text
+      try { text = fs.readFileSync(path.join(this.cwd, '.forum', `${id}.md`), 'utf8') } catch { continue }
+      for (const part of text.split(/^(?=## \[\d+\] )/m).slice(1)) {
+        const head = /^## \[(\d+)\] ([A-Z]+) — (.+?) — (.+)\n/.exec(part)
+        if (!head || Number(head[1]) <= (read[id] ?? 0)) continue
+        read[id] = Number(head[1])
+        const [author, to] = head[3].split(' → ')
+        // The human's own words are already in the conversation.
+        if (author !== 'human') this.state.messages.push({ who: 'agent', thread: id, type: head[2], author, to, time: head[4].slice(-5), text: part.slice(head[0].length).trim() })
+      }
+    }
   }
 
   // A comment for the running turn: picked up before the orchestrator's next step.
@@ -121,6 +140,7 @@ class Session {
     if (e.type === 'tool_call') request.activity = activity(e.tool)
     if (e.type === 'tool_result' || e.type === 'text') delete request.activity
     if (e.type === 'session') this.state.sessionId = e.sessionId
+    if (e.type === 'text' && e.text.trim()) this.collect(request) // what the agents said before comes first
     if (e.type === 'text' && e.text.trim()) this.state.messages.push({ who: 'orchestrator', text: e.text })
     if (e.type === 'status' && e.usage) {
       this.state.tokens.in += e.usage.inputTokens || 0
@@ -148,7 +168,7 @@ class Session {
       const agent = request.agents.find(a => a.callId === e.callId)
       if (agent && e.status !== 'completed') agent.status = 'refused'
       const opened = /^opened thread (\S+)/.exec(String(e.result))
-      if (opened) request.threads.push(opened[1])
+      if (opened) { request.threads.push(opened[1]); (request.opened ??= []).push(opened[1]) }
       const updated = /^updated thread ([a-z0-9-]+)/.exec(String(e.result))
       if (updated) request.threads.push(updated[1])
       const squad = /\nteam: (.+)/.exec(String(e.result))

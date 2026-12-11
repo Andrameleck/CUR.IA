@@ -1,19 +1,19 @@
-# CUR.IA
+# MYRMIND
 
-A curia of AI agents inside VS Code: an orchestrator splits your goal, picks models among those you connect (subscriptions, API keys or local servers), organises them (alone, in parallel, or as a team that discusses on a readable forum), and aims for the best result per token.
+A colony of AI agents inside VS Code: an orchestrator splits your goal, picks models among those you connect (subscriptions, API keys or local servers), organises them (alone, in parallel, or as a team that discusses on a readable forum), and aims for the best result per token.
 
 ## Why?
 
-A model reviewing its own work can be unreliable, and using a strong model for every chore is expensive. CUR.IA adapts the organisation to the task: a review by another model for work that matters, cheaper or local models for bulk work, a single agent when the task is simple. Research on multi-agent systems is promising but mixed ([evidence for and against](https://github.com/Andrameleck/CUR.IA/blob/main/docs/science.md)), and CUR.IA's own benefit has not been measured yet.
+A model reviewing its own work can be unreliable, and using a strong model for every chore is expensive. MYRMIND adapts the organisation to the task: a review by another model for work that matters, cheaper or local models for bulk work, a single agent when the task is simple. Research on multi-agent systems is promising but mixed ([evidence for and against](https://github.com/Andrameleck/CUR.IA/blob/main/docs/science.md)), and MYRMIND's own benefit has not been measured yet.
 
 **Alpha. Linux, macOS and Windows (macOS and Windows support is new).**
 
-The engine is [dsh (DeepSeek Harness)](https://github.com/deepseek-ai/deepseek-harness), an open-source agent runtime (MIT). CUR.IA installs it for you and adds the orchestrator, the teams, the forum and this interface. It does not require DeepSeek models.
+The engine is [dsh (DeepSeek Harness)](https://github.com/deepseek-ai/deepseek-harness), an open-source agent runtime (MIT). MYRMIND installs it for you and adds the orchestrator, the teams, the forum and this interface. It does not require DeepSeek models.
 
 ## Getting started
 
-1. Install [Node.js](https://nodejs.org) 20 or later, then dsh, the engine CUR.IA runs on: `npm install -g @deepseek-ai/dsh@0.2.2-rc.5`
-2. Install this extension and open the CUR.IA view. It checks both (at each launch, with an **Install** or **Update** button if needed), shows the models you can already use (local servers, API keys, subscriptions), and you click **Start**.
+1. Install [Node.js](https://nodejs.org) 20 or later, then dsh, the engine MYRMIND runs on: `npm install -g @deepseek-ai/dsh@0.2.2-rc.5`
+2. Install this extension and open the MYRMIND view. It checks both (at each launch, with an **Install** or **Update** button if needed), shows the models you can already use (local servers, API keys, subscriptions), and you click **Start**.
 3. Add other providers in the ⚙ tab: for an API, just paste your key. It stays on your computer, in a file only you can read.
 
 No provider is required: use an API (Gemini, Mistral, OpenAI…), a local server (Ollama, LM Studio…) or a [Claude Code](https://code.claude.com/docs/en/setup) or [Codex](https://github.com/openai/codex) subscription. The connector of a subscription is only downloaded if you add it.

@@ -1,10 +1,10 @@
 # Why several agents? The evidence, for and against
 
-CUR.IA lets AI agents split work, discuss it and review each other. This page says what published research supports,
-what it contradicts, and which design choices in CUR.IA follow from it.
+MYRMIND lets AI agents split work, discuss it and review each other. This page says what published research supports,
+what it contradicts, and which design choices in MYRMIND follow from it.
 
-> **Read this first.** None of the studies below tested CUR.IA. They motivate or resemble its design; they do not prove
-> that it works better on your tasks. CUR.IA has no benchmark of its own yet ([how to measure it](#measuring-it-yourself)).
+> **Read this first.** None of the studies below tested MYRMIND. They motivate or resemble its design; they do not prove
+> that it works better on your tasks. MYRMIND has no benchmark of its own yet ([how to measure it](#measuring-it-yourself)).
 > This is a selection, not a systematic review.
 
 ## Summary
@@ -19,10 +19,10 @@ what it contradicts, and which design choices in CUR.IA follow from it.
 
 ## Vocabulary
 
-CUR.IA is best described as a **policy-guided orchestrator of heterogeneous LLM agents**, with on-demand teams, typed
+MYRMIND is best described as a **policy-guided orchestrator of heterogeneous LLM agents**, with on-demand teams, typed
 communication and a bounded shared memory. Each term below has limits.
 
-| In CUR.IA | Research term | How far it applies |
+| In MYRMIND | Research term | How far it applies |
 |---|---|---|
 | The orchestrator splits the goal | task decomposition | done by an LLM following instructions |
 | A model is picked for each task | model selection, routing | a prompted choice from described profiles. **Not** a trained router, and nothing learns from past runs |
@@ -105,7 +105,7 @@ The two figures have different baselines. They do **not** mean "90 % better for 
 
 ## Debate is not coordination
 
-| Debate, as most studies test it | Team work, as CUR.IA mostly uses it |
+| Debate, as most studies test it | Team work, as MYRMIND mostly uses it |
 |---|---|
 | several agents solve the **same** question | members usually hold **different** parts |
 | answers are compared | intermediate results are combined |
@@ -120,11 +120,11 @@ be [tested separately](benchmark.md#what-can-be-tested).
 
 Most studies above use reasoning, factual or instruction-following benchmarks, not changes to a real code base with
 tests and tools. Studies on software development [[15]](#references) [[19]](#references) [[20]](#references) test
-their own systems. Treat every transfer to CUR.IA as a hypothesis.
+their own systems. Treat every transfer to MYRMIND as a hypothesis.
 
-## What CUR.IA does about it
+## What MYRMIND does about it
 
-| Risk or finding | Design choice in CUR.IA | Enforced by |
+| Risk or finding | Design choice in MYRMIND | Enforced by |
 |---|---|---|
 | Multi-agent can hurt, notably on sequential tasks [[10]](#references) | Three modes: **Solo**, **Delegation**, **Team**. Below 3 independent parts the policy asks for one agent | you (mode) and the policy |
 | Self-review is unreliable [[1]](#references) [[2]](#references) | Important work is reviewed by a model from **another provider** | policy |
@@ -165,19 +165,19 @@ sequenceDiagram
 
 ## Related work
 
-Systems and ideas close to parts of CUR.IA. **Resemblance is not validation**: results belong to the cited systems.
+Systems and ideas close to parts of MYRMIND. **Resemblance is not validation**: results belong to the cited systems.
 
-| Work | What it studies | Link with CUR.IA | Where the analogy stops |
+| Work | What it studies | Link with MYRMIND | Where the analogy stops |
 |---|---|---|---|
-| MasRouter, ACL 2025 [[12]](#references) | Routing LLMs inside multi-agent systems: collaboration mode, roles, model per agent | CUR.IA also chooses organisation and models | MasRouter trains a router; CUR.IA prompts an LLM with a policy, and **you** pick the mode |
-| Kim et al., 2026 [[10]](#references) | Single agent against several architectures | Supports offering several modes | Different tasks and architectures; none is CUR.IA's |
-| Han & Zhang, 2025, preprint [[13]](#references) | LLM agents sharing a blackboard, picked according to its content; competitive with fewer tokens | Shared forum, selective activation | No controller picks CUR.IA's agents from the board |
+| MasRouter, ACL 2025 [[12]](#references) | Routing LLMs inside multi-agent systems: collaboration mode, roles, model per agent | MYRMIND also chooses organisation and models | MasRouter trains a router; MYRMIND prompts an LLM with a policy, and **you** pick the mode |
+| Kim et al., 2026 [[10]](#references) | Single agent against several architectures | Supports offering several modes | Different tasks and architectures; none is MYRMIND's |
+| Han & Zhang, 2025, preprint [[13]](#references) | LLM agents sharing a blackboard, picked according to its content; competitive with fewer tokens | Shared forum, selective activation | No controller picks MYRMIND's agents from the board |
 | Hayes-Roth, 1985 [[16]](#references) | Blackboard architecture for control | Historical background of shared workspaces | Predates LLMs; cited for the concept (full text not read) |
-| AgentPrune, 2024 [[14]](#references) | Pruning the communication graph: 28.1 % to 72.8 % fewer tokens on six benchmarks | Motivates restricting who reads what | CUR.IA uses fixed addressing rules and limits, no learned pruning. **These figures say nothing about CUR.IA** |
-| Experiential Co-Learning, ACL 2024 [[15]](#references) | Software agents reusing experience from past trajectories | Lessons and dead ends passed on to later teams | CUR.IA keeps a few free-text lines; nothing is learned or retrieved by similarity |
+| AgentPrune, 2024 [[14]](#references) | Pruning the communication graph: 28.1 % to 72.8 % fewer tokens on six benchmarks | Motivates restricting who reads what | MYRMIND uses fixed addressing rules and limits, no learned pruning. **These figures say nothing about MYRMIND** |
+| Experiential Co-Learning, ACL 2024 [[15]](#references) | Software agents reusing experience from past trajectories | Lessons and dead ends passed on to later teams | MYRMIND keeps a few free-text lines; nothing is learned or retrieved by similarity |
 | AutoGen, 2023 [[17]](#references) | Applications built from conversing agents, with humans in the loop | Agents converse, you can join | A general programming framework |
-| Magentic-One, 2024 [[18]](#references) | An orchestrator that plans, tracks and re-plans for specialised agents | Central orchestrator that replaces and arbitrates | Fixed set of specialists; CUR.IA builds agents on demand |
-| MetaGPT, ICLR 2024 [[19]](#references) and ChatDev, ACL 2024 [[20]](#references) | Software development by agents with roles and structured processes | Grades, file ownership, protocol | Their processes are predefined; CUR.IA's team is decided per mission |
+| Magentic-One, 2024 [[18]](#references) | An orchestrator that plans, tracks and re-plans for specialised agents | Central orchestrator that replaces and arbitrates | Fixed set of specialists; MYRMIND builds agents on demand |
+| MetaGPT, ICLR 2024 [[19]](#references) and ChatDev, ACL 2024 [[20]](#references) | Software development by agents with roles and structured processes | Grades, file ownership, protocol | Their processes are predefined; MYRMIND's team is decided per mission |
 
 ## Choosing a mode
 
@@ -208,7 +208,7 @@ Claims are cheap; here is a test that would settle it for your work.
 4. Compare **success at a given budget** and **tokens per solved task**, not just success rate.
 
 Expect Solo to win on small tasks. If Team never wins on your large ones, use Solo: that is a valid result.
-Results are welcome as issues on the repository. The full protocol, with hypotheses and what CUR.IA does not record
+Results are welcome as issues on the repository. The full protocol, with hypotheses and what MYRMIND does not record
 yet, is in [benchmark.md](benchmark.md).
 
 ## References

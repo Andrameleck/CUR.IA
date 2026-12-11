@@ -188,15 +188,32 @@ function renderAsk() {
     el('button', { className: 'alt', textContent: 'Dismiss', title: 'Answer in the message box instead', onclick: close })))
 }
 
+// One message of the conversation: the human, the orchestrator, or an agent talking on the forum.
+function chatMessage(m) {
+  if (m.who !== 'agent') return el('div', { className: `msg ${m.who}` }, ...(m.who === 'orchestrator' ? markdown(readable(m.text)) : [m.text]))
+  if (m.type === 'REACTION') return el('div', { className: 'react' }, el('span', { className: 'e', textContent: [...m.text][0] }), el('span', { textContent: [...m.text].slice(1).join('').trim() }))
+  const name = m.author.replace(/ \(.*\)$/, '')
+  const account = /\((.*)\)$/.exec(m.author)?.[1]
+  const body = el('div', { className: 'msg' }, ...markdown(m.text.split('### Team protocol')[0].replace('### Team:', '### 👥').replace('### Members', '### Team')))
+  return el('div', { className: `bubble ${m.type}` },
+    el('div', { className: `author t${color(name)}` }, name, account ? tag(account) : null, m.to ? ` → ${m.to}` : null),
+    // The plan of a team is long: folded.
+    m.text.startsWith('### Team:') ? el('details', {}, el('summary', { textContent: 'Plan of the team' }), body) : body,
+    el('div', { className: 'meta' }, el('span', { textContent: TYPES[m.type.toLowerCase()] ?? m.type }), el('span', { textContent: m.time })))
+}
+
 function renderChat() {
   renderAsk()
   const messages = state.session?.messages ?? []
   const empty = state.config && !state.config.agents.length
   if (changed('chat', [messages, state.folder, empty])) {
-    $('messages').replaceChildren(...(messages.length
-      ? messages.map(m => el('div', { className: `msg ${m.who}` }, ...(m.who === 'orchestrator' ? markdown(readable(m.text)) : [m.text])))
-      : [el('p', { className: 'empty dim', textContent: empty ? 'Welcome. Add a provider in the ⚙ tab (subscription, API key or local server), then “Save”.' : state.folder ? 'The curia is in session: what do you want to build?' : 'Open a project folder to start.' })]))
-    $('messages').scrollTop = $('messages').scrollHeight
+    const box = $('messages')
+    // Agents talk often: do not pull down a reader who scrolled up.
+    const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 80 || messages.at(-1)?.who === 'user'
+    box.replaceChildren(...(messages.length
+      ? messages.map(chatMessage)
+      : [el('p', { className: 'empty dim', textContent: empty ? 'Welcome. Add a provider in the ⚙ tab (subscription, API key or local server), then “Save”.' : state.folder ? 'The colony is ready: what do you want to build?' : 'Open a project folder to start.' })]))
+    if (atEnd) box.scrollTop = box.scrollHeight
   }
   const request = state.session?.requests.at(-1)
   const running = request?.agents.filter(a => a.status === 'running') ?? []
@@ -364,7 +381,7 @@ function showHistory(index, st) {
   $('historyBody').replaceChildren(
     el('h3', { textContent: 'Missions' }), ...missionsOf(st),
     el('h3', { textContent: 'Messages' }),
-    ...st.messages.map(m => el('div', { className: `msg ${m.who}` }, ...(m.who === 'orchestrator' ? markdown(readable(m.text)) : [m.text]))))
+    ...st.messages.map(chatMessage))
   renderHistory()
 }
 const closeHistory = () => { viewed = null; $('historyPanel').hidden = true; renderHistory() }
@@ -409,46 +426,8 @@ function renderQuota() {
         q.windows ? null : el('div', { className: 'dim state', textContent: q.api ? localState(q.id) : '⚠' }))))))
 }
 
-// Bubble on the right when a team starts talking on the forum; a click opens that thread.
-const announced = new Set()
-let announcedInit = false
-function toast(t, first, reaction) {
-  const squad = /### Team: (.+)/.exec(t.entries[0]?.body ?? '')?.[1]?.trim()
-  const name = first.author.replace(/ \(.*\)$/, '')
-  const emoji = reaction ? [...first.body][0] : null
-  const node = el('button', { className: 'toast', title: 'Open in the forum', onclick: () => {
-    node.remove()
-    current = t.id
-    document.querySelector('nav [data-tab=forum]').click()
-    renderForum()
-  } }, avatar(squad ?? t.title),
-  el('div', { className: 'who' }, el('b', { textContent: squad ? `${squad} is talking` : 'New discussion' }),
-    el('div', { className: 'dim', textContent: `${name}: ${first.body.replace(/[#*`\n]+/g, ' ').slice(0, 80)}` })),
-  el('span', { className: 'x', textContent: '×', title: 'Close', onclick: e => { e.stopPropagation(); node.remove() } }))
-  const box = $('toasts')
-  box.append(node)
-  while (box.children.length > 3) box.firstChild.remove()
-  setTimeout(() => node.remove(), 9000)
-}
-const reacted = new Set()
-function announce() {
-  const away = () => !document.querySelector('nav [data-tab=forum]').classList.contains('on')
-  for (const t of (state.threads ?? []).map(parseThread)) {
-    for (const e of t.entries.filter(e => e.type === 'REACTION')) {
-      const id = `${t.id}:${e.body}`
-      if (reacted.has(id)) continue
-      reacted.add(id)
-      if (announcedInit && (away() || current !== t.id)) toast(t, e, true)
-    }
-    const first = t.entries.find(e => e.author !== 'orchestrator' && e.author !== 'human')
-    if (!first || announced.has(t.id)) continue
-    announced.add(t.id)
-    if (announcedInit && !document.querySelector('nav [data-tab=forum]').classList.contains('on')) toast(t, first)
-  }
-  announcedInit = true
-}
-
 let wikiOn = false, wikiFor = null
+$('threadsBtn').onclick = () => document.querySelector('nav [data-tab=forum]').click()
 $('wikiBtn').onclick = () => { wikiOn = !wikiOn; renderForum() }
 function renderForum() {
   const threads = (state.threads ?? []).map(parseThread)
@@ -662,7 +641,7 @@ function renderSkills() {
     : [el('p', { className: 'dim', textContent: 'None yet.' })]))
 }
 
-// First launch of a Marketplace install: CUR.IA checks what it needs. It does not install Node.js or dsh: it says
+// First launch of a Marketplace install: MYRMIND checks what it needs. It does not install Node.js or dsh: it says
 // how, and waits for the user.
 function renderSetup(s) {
   document.body.classList.add('needs-setup')
@@ -698,8 +677,8 @@ function renderSetup(s) {
       el('button', { className: ready ? 'alt' : '', textContent: 'Check again', onclick: () => vscode.postMessage({ type: 'recheck' }) })),
   ]
   $('setup').replaceChildren(...[
-    el('h3', { textContent: s.update ? 'Updating CUR.IA' : 'Set up CUR.IA' }),
-    s.supported ? null : el('p', { className: 'failure', textContent: 'CUR.IA does not run on this system (Linux, macOS or Windows expected).' }),
+    el('h3', { textContent: s.update ? 'Updating MYRMIND' : 'Set up MYRMIND' }),
+    s.supported ? null : el('p', { className: 'failure', textContent: 'MYRMIND does not run on this system (Linux, macOS or Windows expected).' }),
     s.update ? el('p', { className: 'dim', textContent: 'Your configuration is kept.' }) : null,
     s.error ? el('p', { className: 'failure', textContent: s.error }) : null,
     s.checking ? el('p', { className: 'dim', textContent: 'Checking this machine…' }) : null,
@@ -732,7 +711,6 @@ window.addEventListener('message', ({ data }) => {
   renderQuota()
   renderHistory()
   renderForum()
-  announce()
   renderSkills()
   if (data.policy && changed('policy', data.policy)) setPolicy(data.policy)
   // Rebuild the form only when the saved file changes, not on every refresh.

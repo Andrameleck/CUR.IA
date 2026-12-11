@@ -24,12 +24,12 @@ function activate(context) {
   const root = () => ownRoot() || (managed() && setup.ready(engineDir) ? engineDir : '')
   const defaultRoot = () => { try { return fs.readFileSync(path.join(__dirname, 'root.txt'), 'utf8').trim() } catch { return '' } }
   const lib = name => {
-    if (!root()) throw new Error('CUR.IA repository not found: set “curia.root” (the folder that contains scripts/dsh.sh), or run scripts/install-extension.sh again')
+    if (!root()) throw new Error('MYRMIND repository not found: set “curia.root” (the folder that contains scripts/dsh.sh), or run scripts/install-extension.sh again')
     return require(path.join(root(), 'lib', name))
   }
   const folder = () => vscode.workspace.workspaceFolders?.[0]?.uri.fsPath
   const post = message => { for (const v of views) v.postMessage(message) }
-  const fail = error => vscode.window.showErrorMessage(`CUR.IA: ${error.message}`)
+  const fail = error => vscode.window.showErrorMessage(`MYRMIND: ${error.message}`)
 
   const getSession = () => {
     if (!session && folder()) {
@@ -115,12 +115,12 @@ function activate(context) {
     if (found) pushSetup()
   }
 
-  // The Install / Update button: the command runs in a terminal, where the user sees it, then CUR.IA checks again
+  // The Install / Update button: the command runs in a terminal, where the user sees it, then MYRMIND checks again
   // until the program is there.
   let watching = null
   function repair(fix) {
     if (!fix.command) return vscode.env.openExternal(vscode.Uri.parse(fix.url))
-    const terminal = vscode.window.createTerminal(`CUR.IA: ${fix.action.toLowerCase()} ${fix.name}`)
+    const terminal = vscode.window.createTerminal(`MYRMIND: ${fix.action.toLowerCase()} ${fix.name}`)
     terminal.show()
     terminal.sendText(fix.command)
     clearInterval(watching)
@@ -130,7 +130,7 @@ function activate(context) {
       const still = await setup.requirements().catch(() => null)
       if (!still || still.fixes.some(f => f.name === fix.name)) return
       clearInterval(watching)
-      vscode.window.showInformationMessage(`CUR.IA: ${fix.name} is ready.`)
+      vscode.window.showInformationMessage(`MYRMIND: ${fix.name} is ready.`)
       found = null
       setupError = ''
       if (views.size) handlers.ready()
@@ -141,7 +141,7 @@ function activate(context) {
   // At each launch, before the view is even opened.
   if (managed() && setup.supported()) setup.requirements().then(({ fixes }) => {
     const fix = fixes[0]
-    if (fix) vscode.window.showWarningMessage(`CUR.IA: ${fix.why}.`, fix.action).then(choice => { if (choice) repair(fix) })
+    if (fix) vscode.window.showWarningMessage(`MYRMIND: ${fix.why}.`, fix.action).then(choice => { if (choice) repair(fix) })
   }).catch(fail)
 
   // The first setup waits for the user; an update starts by itself and keeps their choices.
@@ -156,7 +156,7 @@ function activate(context) {
     } else if (!setup.installed(engineDir) || dshProblem()) return pushSetup()
     setupError = ''
     installing = { step: 'Preparing', log: '' }
-    const output = vscode.window.createOutputChannel('CUR.IA: installation')
+    const output = vscode.window.createOutputChannel('MYRMIND: installation')
     let last = 0
     try {
       await setup.install(engineDir, choices, step => { installing.step = step; output.appendLine(`\n== ${step}`); pushSetup() }, text => {
@@ -165,7 +165,7 @@ function activate(context) {
         if (Date.now() - last > 1000) { last = Date.now(); pushSetup() }
       })
     } catch (error) {
-      setupError = `${error.message}. Details in the “CUR.IA: installation” output.`
+      setupError = `${error.message}. Details in the “MYRMIND: installation” output.`
       output.show(true)
     }
     installing = null
@@ -199,10 +199,10 @@ function activate(context) {
     if (!types.length) return true
     if (adding) return false
     const list = types.map(t => `${dsh.RUNTIMES[t].name} (${dsh.RUNTIMES[t].size})`).join(' and ')
-    if (await vscode.window.showWarningMessage(`CUR.IA needs to download ${list}.`, { modal: true, detail: 'Your configuration uses this subscription.' }, 'Download') !== 'Download') return false
-    const output = vscode.window.createOutputChannel('CUR.IA: installation')
+    if (await vscode.window.showWarningMessage(`MYRMIND needs to download ${list}.`, { modal: true, detail: 'Your configuration uses this subscription.' }, 'Download') !== 'Download') return false
+    const output = vscode.window.createOutputChannel('MYRMIND: installation')
     try {
-      adding = vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `CUR.IA: downloading ${list}` }, () => setup.addRuntimes(root(), text => output.append(text)))
+      adding = vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `MYRMIND: downloading ${list}` }, () => setup.addRuntimes(root(), text => output.append(text)))
       await adding
     } catch (error) {
       output.show(true)
@@ -218,7 +218,7 @@ function activate(context) {
     for (const type of new Set(providers.map(p => p.type))) {
       const c = clients[type]
       if (!c || c.found) continue
-      vscode.window.showWarningMessage(`CUR.IA: this provider needs the ${c.name} client, which is not installed (${c.install}). Installation: ${c.url}`, 'Install', 'Installation page').then(choice => {
+      vscode.window.showWarningMessage(`MYRMIND: this provider needs the ${c.name} client, which is not installed (${c.install}). Installation: ${c.url}`, 'Install', 'Installation page').then(choice => {
         if (!choice) return
         if (choice !== 'Install') return vscode.env.openExternal(vscode.Uri.parse(c.url))
         const terminal = vscode.window.createTerminal(`Install ${c.name}`)
@@ -323,7 +323,7 @@ function activate(context) {
       if (session?.busy) return
       const config = lib('config.js').load()
       const efforts = lib('efforts.js')
-      config.orchestrator = { agent: m.agent, effort: efforts.fit(m.effort, efforts.read()[m.agent]), mode: ['agent', 'subagents'].includes(m.mode) ? m.mode : 'squad' }
+      config.orchestrator = { agent: m.agent, effort: efforts.fit(m.effort, efforts.read()[m.agent]), mode: ['agent', 'subagents', 'hive'].includes(m.mode) ? m.mode : 'squad' }
       lib('config.js').save(config)
       push()
     },
@@ -333,7 +333,7 @@ function activate(context) {
       if (!lib('config.js').load().agents.length) { post({ type: 'restore', text: m.text }); return fail(new Error('no model yet: add a provider in the ⚙ tab, then “Save”')) }
       const { permissionsOf, load } = lib('config.js')
       if (!await ensureRuntimes(load().providers)) return post({ type: 'restore', text: m.text })
-      if (permissionsOf(load()) !== 'full' && !await allowFolders(m.text)) { post({ type: 'restore', text: m.text }); return vscode.window.showInformationMessage('CUR.IA: message not sent (folder not allowed).') }
+      if (permissionsOf(load()) !== 'full' && !await allowFolders(m.text)) { post({ type: 'restore', text: m.text }); return vscode.window.showInformationMessage('MYRMIND: message not sent (folder not allowed).') }
       getSession().send(m.text, [...new Set([...once, ...always()].map(real).filter(Boolean))])
     },
     style: m => {
@@ -354,7 +354,12 @@ function activate(context) {
       lib('config.js').save(config)
       push()
     },
-    steer: m => session?.steer(m.text),
+    steer: m => {
+      if (!session?.steer(m.text)) return
+      // A running team hears it too (the hive is led by the orchestrator, who gets it above).
+      const thread = session.state.requests.at(-1)?.squadThread
+      if (thread && lib('config.js').load().orchestrator?.mode !== 'hive' && m.text.trim().length <= 600) handlers.forumPost({ id: thread, text: m.text })
+    },
     stop: () => session?.stop(),
     reset: async () => {
       if (session?.busy) return
@@ -393,7 +398,7 @@ function activate(context) {
       quotas = null
       checkLocal(false)
       refreshEfforts()
-      vscode.window.showInformationMessage('CUR.IA: configuration saved.')
+      vscode.window.showInformationMessage('MYRMIND: configuration saved.')
       push()
       post({ type: 'saved' }) // the view forgets the keys typed, and asks the models again
       if (await ensureRuntimes(lib('config.js').load().providers)) warnClients(m.config.providers)
@@ -401,7 +406,7 @@ function activate(context) {
     },
     savePolicy: m => {
       lib('config.js').savePolicy(m.text)
-      vscode.window.showInformationMessage('CUR.IA: policy saved, applied from the next message.')
+      vscode.window.showInformationMessage('MYRMIND: policy saved, applied from the next message.')
       push()
     },
     defaultPolicy: () => post({ type: 'policy', text: lib('config.js').defaultPolicy() }),
@@ -414,17 +419,17 @@ function activate(context) {
       const picked = await vscode.window.showOpenDialog({ canSelectFolders: true, canSelectFiles: false, canSelectMany: false, title: 'Folder of the skill (it contains SKILL.md)', openLabel: 'Add this skill' })
       if (!picked) return
       const name = lib('skills.js').add(picked[0].fsPath)
-      vscode.window.showInformationMessage(`CUR.IA: skill “${name}” added to the agents.`)
+      vscode.window.showInformationMessage(`MYRMIND: skill “${name}” added to the agents.`)
       push()
     },
     removeSkill: async m => {
-      const choice = await vscode.window.showWarningMessage(`Remove the skill “${m.name}”?`, { modal: true, detail: 'CUR.IA deletes its copy. The folder you added it from is not touched.' }, 'Remove')
+      const choice = await vscode.window.showWarningMessage(`Remove the skill “${m.name}”?`, { modal: true, detail: 'MYRMIND deletes its copy. The folder you added it from is not touched.' }, 'Remove')
       if (choice !== 'Remove') return
       lib('skills.js').remove(m.name)
       push()
     },
     install: () => {
-      const terminal = vscode.window.createTerminal({ name: 'CUR.IA: skills + forum', env: { PATH: process.env.PATH } })
+      const terminal = vscode.window.createTerminal({ name: 'MYRMIND: skills + forum', env: { PATH: process.env.PATH } })
       terminal.show()
       terminal.sendText(shellLine('node', path.join(root(), 'scripts', 'install-agent-tools.js')))
     },
@@ -481,7 +486,7 @@ function activate(context) {
     }, { webviewOptions: { retainContextWhenHidden: true } }),
     vscode.commands.registerCommand('curia.open', () => {
       if (panel) return panel.reveal()
-      panel = vscode.window.createWebviewPanel('curia', 'CUR.IA', vscode.ViewColumn.One, { retainContextWhenHidden: true })
+      panel = vscode.window.createWebviewPanel('curia', 'MYRMIND', vscode.ViewColumn.One, { retainContextWhenHidden: true })
       const webview = panel.webview
       attach(webview)
       panel.onDidDispose(() => { views.delete(webview); panel = undefined })

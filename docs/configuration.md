@@ -82,7 +82,7 @@ provider with a single model is enough to start.
 |---|---|
 | `orchestrator.agent` | the `id` of the model that directs the work |
 | `orchestrator.mode` | `squad` (Team), `subagents` (Delegation) or `agent` (Solo) |
-| `apiKeyEnv` | the **name** of the variable holding the key, never the key itself. In the ⚙ tab you paste the key and CUR.IA saves it; by hand, put `MISTRAL_API_KEY=…` in `~/.config/curia/keys.env` |
+| `apiKeyEnv` | the **name** of the variable holding the key, never the key itself. In the ⚙ tab you paste the key and MYRMIND saves it; by hand, put `MISTRAL_API_KEY=…` in `~/.config/curia/keys.env` |
 | `cost` | how sparingly the orchestrator should use the model |
 | `strengths`, `weaknesses`, `tasks` | free text the orchestrator reads to choose who does what: be concrete |
 | `parallel` | how many copies may run at once (useful for a local server) |
@@ -141,7 +141,7 @@ orchestrator's tool list longer.
 | Codex | listed by the client for each model |
 | Claude Code | listed by the client, the same for all models |
 | Anthropic and Gemini APIs | built into the protocol |
-| Other APIs and local servers | detected: CUR.IA sends two tiny requests per model, once (**Refresh** in the Team tab asks again) |
+| Other APIs and local servers | detected: MYRMIND sends two tiny requests per model, once (**Refresh** in the Team tab asks again) |
 
 If the detection is wrong, set **Reasoning level** to Yes or No on the provider in the ⚙ tab
 (`"reasoning": "yes"` or `"no"`). A model without it simply runs with its own default. From the command line only

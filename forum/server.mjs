@@ -7,6 +7,7 @@ import { appendFileSync, mkdirSync, readFileSync, readdirSync, rmSync, rmdirSync
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createInterface } from 'node:readline'
+import { hiveTools } from './hive.mjs'
 
 const DIR = resolve(process.env.FORUM_DIR || '.forum')
 const AGENT = process.env.FORUM_AGENT || 'unknown'
@@ -604,6 +605,13 @@ const TOOLS = {
     schema({ thread: str('thread id'), type: kind, message: str('a few short sentences, max 600 characters'), to: str('addressee: required to wake a sleeping teammate'), done: { type: 'boolean', description: 'true on your final report: you will not act again' }, lesson: str('orchestrator only, when closing: one thing to do or avoid next time, given to the next teams of the project'), as: str('in a team, required: your member name, or "orchestrator" if you lead it') }, ['thread', 'type', 'message']), post],
 }
 
+// Hive mode has its own tools; the team tools are for the other forum mode.
+const HIVE = hiveTools({ dir: DIR, agent: AGENT, locked, roles: ROLES })
+const hiveMode = () => {
+  try { return JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'config', 'providers.json'), 'utf8')).orchestrator?.mode === 'hive' } catch { return false }
+}
+const offered = () => hiveMode() ? { ...HIVE, forum_list: TOOLS.forum_list, forum_read: TOOLS.forum_read } : TOOLS
+
 const send = msg => process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', ...msg })}\n`)
 createInterface({ input: process.stdin }).on('line', async line => {
   let req
@@ -615,11 +623,12 @@ createInterface({ input: process.stdin }).on('line', async line => {
   } else if (method === 'ping') {
     send({ id, result: {} })
   } else if (method === 'tools/list') {
-    send({ id, result: { tools: process.env.FORUM_OFF ? [] : Object.entries(TOOLS).map(([name, [description, inputSchema]]) => ({ name, description, inputSchema })) } })
+    send({ id, result: { tools: process.env.FORUM_OFF ? [] : Object.entries(offered()).map(([name, [description, inputSchema]]) => ({ name, description, inputSchema })) } })
   } else if (method === 'tools/call') {
     try {
-      if (!Object.hasOwn(TOOLS, params.name)) throw new Error(`unknown tool: ${params.name}`)
-      send({ id, result: { content: [{ type: 'text', text: await TOOLS[params.name][2](params.arguments ?? {}) }] } })
+      const tools = offered()
+      if (!Object.hasOwn(tools, params.name)) throw new Error(`unknown tool: ${params.name}`)
+      send({ id, result: { content: [{ type: 'text', text: await tools[params.name][2](params.arguments ?? {}) }] } })
     } catch (e) {
       send({ id, result: { content: [{ type: 'text', text: `error: ${e.message}` }], isError: true } })
     }

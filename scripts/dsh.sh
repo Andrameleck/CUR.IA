@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CUR.IA — launch the agents (web UI) on the current directory:
+# MYRMIND — launch the agents (web UI) on the current directory:
 #   cd /path/to/project && /path/to/curia/scripts/dsh.sh
 set -euo pipefail
 export HARNESS_ROOT="$(cd "$(dirname "$0")/.." && pwd)"

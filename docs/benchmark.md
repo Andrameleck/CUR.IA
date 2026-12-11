@@ -1,6 +1,6 @@
 # Benchmark protocol
 
-**Status: a protocol. No benchmark has been run, and CUR.IA claims no measured gain.**
+**Status: a protocol. No benchmark has been run, and MYRMIND claims no measured gain.**
 
 The question: *which organisation of agents solves a task with sufficient quality at the lowest resource cost?*
 
@@ -18,7 +18,7 @@ A ratio such as quality per token may be shown, never alone: it rewards cheap, i
 
 ## What can be tested
 
-| | Question | With CUR.IA today |
+| | Question | With MYRMIND today |
 |---|---|---|
 | H0 | Do Delegation or Team beat Solo, and on which tasks? | **yes**: switch the mode |
 | H1 | Is a mixed-provider team more efficient than a single-provider one? | yes: restrict the declared models |
@@ -50,8 +50,8 @@ H3 to H5 need the switches described in the [roadmap](roadmap.md). The intended 
 
 1. **Tasks**: 10 to 20, each with an automatic check (hidden tests, expected output), spread over three kinds:
    small and self-contained, several independent parts, interdependent parts. Fix them before the first run.
-2. **Fixed conditions**: same models, model versions, CUR.IA and dsh versions, policy file, time limit and token
-   budget. CUR.IA does not enforce a token budget yet: the runner must stop the run, or the overrun must be reported.
+2. **Fixed conditions**: same models, model versions, MYRMIND and dsh versions, policy file, time limit and token
+   budget. MYRMIND does not enforce a token budget yet: the runner must stop the run, or the overrun must be reported.
    Each run starts from a clean copy of the project, with an empty `.forum` (lessons would leak between runs).
    Each mode has its own instructions, so a difference between modes includes the effect of those texts: keep them
    unchanged and publish them with the results.

@@ -1,7 +1,7 @@
 # Architecture
 
 ```
-VS Code (CUR.IA extension, webview)
+VS Code (MYRMIND extension, webview)
    │  spawn, HARNESS_* variables
    ▼
 dsh (agents-cli profile) ── orchestrator: official claude or codex client (plugins/dsh-llm-claude-cli), or any API model
@@ -84,5 +84,4 @@ The editable policy applies to **Team** mode. Delegation and Solo use fixed inst
 
 ## Fonts
 
-The interface ships three fonts under the SIL OFL (`vscode/media/fonts/`, licence in `OFL.txt`): Cinzel (titles and
-tabs), Share Tech Mono (technical labels) and Source Serif 4 (replies). Latin subsets in WOFF2.
+The interface ships two fonts under the SIL OFL (`vscode/media/fonts/`, licence in `OFL.txt`): Share Tech Mono (technical labels) and Source Serif 4 (replies). Latin subsets in WOFF2.
