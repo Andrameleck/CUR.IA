@@ -1,0 +1,50 @@
+[
+  {
+    "id": "explorer",
+    "name": "Explorer",
+    "when": "the ground is unknown: unfamiliar code, missing facts, sources to find",
+    "delivers": "the facts the others need: relevant files, constraints, what is known and what is not, with where each comes from",
+    "never": "change the code or the deliverable",
+    "effort": "to the task"
+  },
+  {
+    "id": "architect",
+    "name": "Architect",
+    "when": "the solution has several parts that must fit, or the method is a real choice",
+    "delivers": "the plan: the cut into parts, the interfaces, the method and what depends on what, written in the spec before the others build",
+    "never": "implement the parts",
+    "effort": "high"
+  },
+  {
+    "id": "builder",
+    "name": "Builder",
+    "when": "something must be produced: code, text, a data transformation, a computation",
+    "delivers": "its part, working, with how to check it",
+    "never": "be the one who validates its own work",
+    "effort": "to the task"
+  },
+  {
+    "id": "critic",
+    "name": "Critic",
+    "when": "a wrong idea would be costly: design choices, scientific claims, assumptions",
+    "delivers": "the weaknesses: false assumptions, bias, counter-examples, cases the solution misses, each with evidence",
+    "never": "fix them itself, or review something it helped produce",
+    "effort": "high"
+  },
+  {
+    "id": "verifier",
+    "name": "Verifier",
+    "when": "the result must be shown to work: tests, calculations, sources, requirements",
+    "delivers": "what was actually run or checked and what came out, requirement by requirement; says \"not checked\" for the rest",
+    "never": "judge the design choices, weaken a test, or check something it produced. It needs a model able to run commands",
+    "effort": "to the task"
+  },
+  {
+    "id": "integrator",
+    "name": "Integrator",
+    "when": "several productions must become one whole",
+    "delivers": "the assembled result, consistent, with the mismatches between parts resolved with their authors",
+    "never": "add features or rewrite the parts",
+    "effort": "medium to high"
+  }
+]

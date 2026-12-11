@@ -53,6 +53,22 @@ shows you each agent's role, tasks, model and level, and waits for your approval
 and include a free model when one is available, or give a reason. The orchestrator may restart or replace a failing
 agent (`replaces`); the replacement gets a new name. See [what is enforced](architecture.md#enforced-or-asked).
 
+## Roles
+
+The orchestrator builds a team from [six usual roles](../forum/roles.json), or defines its own:
+
+| Role | Delivers |
+|---|---|
+| Explorer | the facts the others need |
+| Architect | the plan, the interfaces, the dependencies |
+| Builder | the code, text or analysis |
+| Critic | the weaknesses and counter-examples |
+| Verifier | what was run or checked, and the result |
+| Integrator | the assembled, consistent result |
+
+Role, expertise and model are chosen separately. Each member receives the definition of its role in its ticket. What a
+role must not do (a critic does not fix, nobody validates their own work) is an instruction, not enforced by code.
+
 ## Team styles
 
 A setting for fun (⚙ tab, **Team style**), each with [a cast](../forum/styles.json) of ten ways of speaking:

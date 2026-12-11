@@ -321,7 +321,8 @@ function seedBoard(thread, title, goal, done, jobs, from) {
     for (const t of existing.filter(t => open_(t) && t.assignee === j.name)) setStatus(t, 'wontfix', 'Superseded by a new ticket.')
     const blockers = j.blockedBy.map(n => numbers[n - 1]?.number).filter(n => n && n !== numbers[i].number)
     const file = join(dir, `${numbers[i].number}-${slugOf(j.role)}.md`)
-    writeFileSync(file, `# ${numbers[i].number}: ${j.role}\n\n**What to build:** ${j.tasks}\n\n**Assignee:** ${j.name}\n**Blocked by:** ${blockers.join(', ') || 'None (can start immediately)'}\n**Files:** ${j.files}\n**Status:** ready-for-agent\n\n${(j.criteria.length ? j.criteria : [done]).map(c => `- [ ] ${oneLine(c)}`).join('\n')}\n\n## Comments\n`)
+    const brief = [...j.kinds.map(k => ROLES.find(r => r.id === k)).map(r => `**Role:** ${roleSheet(r)}`), j.expertise ? `**Expertise:** ${j.expertise}` : ''].filter(Boolean).join('\n')
+    writeFileSync(file, `# ${numbers[i].number}: ${j.role}\n\n${brief ? `${brief}\n\n` : ''}**What to build:** ${j.tasks}\n\n**Assignee:** ${j.name}\n**Blocked by:** ${blockers.join(', ') || 'None (can start immediately)'}\n**Files:** ${j.files}\n**Status:** ready-for-agent\n\n${(j.criteria.length ? j.criteria : [done]).map(c => `- [ ] ${oneLine(c)}`).join('\n')}\n\n## Comments\n`)
     return `${j.name}=${file}`
   })
 }
@@ -397,6 +398,10 @@ function noGimmick(text, author, body) {
   if (again) throw new Error(`you already did "(${again})". Find something else, or no gesture at all.`)
 }
 
+// The usual roles (forum/roles.json). The orchestrator picks among them or defines its own.
+const ROLES = (() => { try { return JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'roles.json'), 'utf8')) } catch { return [] } })()
+const roleSheet = r => `**${r.name}**: delivers ${r.delivers}. It does not ${r.never}.`
+
 // Does the model take a reasoning level? (written by lib/efforts.js)
 function hasLevels(agent) {
   try { return JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'config', 'efforts.json'), 'utf8'))[agent]?.levels.length > 0 } catch { return false }
@@ -466,6 +471,7 @@ function team({ title, goal, done_when, members, thread, from_thread, single_pro
   const known_ = text => lively?.cast.find(c => [c.id, c.label.toLowerCase()].includes(String(text).trim().toLowerCase()))
   // Characters the orchestrator asked for are not drawn again for someone else.
   const spare = (lively?.cast ?? []).filter(c => !members.some(m => known_(m.personality ?? '') === c))
+  const duties = {} // role id -> the members holding it
   const rows = members.map(m => {
     const agent = oneLine(need(m.agent, 'agent'))
     if (!GRADES.includes(m.grade)) throw new Error(`grade must be one of: ${GRADES.join(', ')}. You, the orchestrator, lead the team: no member is its lead.`)
@@ -476,7 +482,12 @@ function team({ title, goal, done_when, members, thread, from_thread, single_pro
       owned.set(f, name)
     }
     roster.push(`${agent}=${name}`)
-    jobs.push({ name, grade: m.grade, role: oneLine(need(m.role, 'role')), tasks: oneLine(need(m.tasks, 'tasks')), files: files.join(', ') || 'none', replaces: m.replaces ? oneLine(m.replaces) : '', criteria: (m.criteria ?? []).map(String), blockedBy: (m.blocked_by ?? []).map(Number) })
+    const kinds = [m.kind ?? []].flat().map(k => String(k).trim().toLowerCase()).filter(Boolean)
+    const unknown = kinds.find(k => !ROLES.some(r => r.id === k))
+    if (unknown) throw new Error(`unknown kind "${unknown}": use ${ROLES.map(r => r.id).join(', ')}, or leave "kind" out for a role of your own`)
+    for (const k of kinds) (duties[k] ??= []).push(name)
+    const expertise = cut(oneLine(m.expertise ?? '').replace(/—/g, '-'), 120)
+    jobs.push({ kinds, expertise, name, grade: m.grade, role: oneLine(need(m.role, 'role')), tasks: oneLine(need(m.tasks, 'tasks')), files: files.join(', ') || 'none', replaces: m.replaces ? oneLine(m.replaces) : '', criteria: (m.criteria ?? []).map(String), blockedBy: (m.blocked_by ?? []).map(Number) })
     // Reasoning level, for the models that take one.
     const effort = hasLevels(agent) ? (LEVELS.includes(m.effort) ? m.effort : 'medium') : ''
     // A member keeps their character from one mission to the next.
@@ -488,11 +499,13 @@ function team({ title, goal, done_when, members, thread, from_thread, single_pro
       characters[name] = trait
       sheets[name] = person ? `${person.label}. ${person.voice}` : cut(wish, 600)
     }
-    return `- **${name}** (${agent}) — ${m.grade} — ${oneLine(need(m.role, 'role'))}: ${oneLine(need(m.tasks, 'tasks'))}${effort ? ` — reasoning: ${effort}` : ''}${trait ? ` — personality: ${trait}` : ''} — files: ${files.join(', ') || 'none'}${m.replaces ? ` — replaces ${oneLine(m.replaces)}` : ''}`
+    return `- **${name}** (${agent}) — ${m.grade} — ${oneLine(need(m.role, 'role'))}${expertise ? ` (expert in ${expertise})` : ''}: ${oneLine(need(m.tasks, 'tasks'))}${effort ? ` — reasoning: ${effort}` : ''}${trait ? ` — personality: ${trait}` : ''} — files: ${files.join(', ') || 'none'}${m.replaces ? ` — replaces ${oneLine(m.replaces)}` : ''}`
   })
   const squad = /^### Team: (.+)$/m.exec(previous)?.[1] ?? draw([...SQUADS])
   const lessons = recentLessons()
-  const charter = `### Team: ${squad}\n\n### Goal\n${goal}\n\n### Done when\n${done_when}\n\n### Members\n${rows.join('\n')}\n\n${lessons ? `### Lessons from earlier work\n${lessons}\n\n` : ''}${lively ? `### Characters\n\n${Object.entries(sheets).map(([name, sheet]) => `**${name}**: ${sheet}`).join('\n\n')}\n\n` : ''}${PROTOCOL}${lively ? `\n${styleRules(lively)}` : ''}`
+  const held = ROLES.filter(r => duties[r.id])
+  const roleNotes = held.length ? `### Roles\n\n${held.map(r => `${roleSheet(r)} Held by: ${duties[r.id].join(', ')}.`).join('\n\n')}\n\n` : ''
+  const charter = `### Team: ${squad}\n\n### Goal\n${goal}\n\n### Done when\n${done_when}\n\n### Members\n${rows.join('\n')}\n\n${roleNotes}${lessons ? `### Lessons from earlier work\n${lessons}\n\n` : ''}${lively ? `### Characters\n\n${Object.entries(sheets).map(([name, sheet]) => `**${name}**: ${sheet}`).join('\n\n')}\n\n` : ''}${PROTOCOL}${lively ? `\n${styleRules(lively)}` : ''}`
   // A new mission: nobody is finished yet.
   if (thread) for (const m of roster) unmark(thread, m.slice(m.indexOf('=') + 1), 'done')
   let result, board
@@ -579,7 +592,7 @@ const TOOLS = {
     schema({ thread: str('thread id'), after: { type: 'integer', description: 'last entry number you have read' }, timeout_seconds: { type: 'integer' }, as: str('your member name, in a team') }, ['thread', 'after']), wait],
   forum_team: ['Create the thread of a team of 2 to 8 members that YOU lead (do not list yourself; the same agent may be listed several times, one entry per job) (charter, grades, tasks, file ownership, protocol) BEFORE delegating to them.',
     schema({ from_thread: str('ONLY to start a NEW team that continues earlier work (e.g. after a conversation was resumed): the old team thread; its spec and tickets are referenced by the new spec'), thread: str('ONLY to give a new mission to an existing team: its thread id (keeps team and member names)'), title: str('short title'), single_provider_reason: str('only if a team of 3+ must use one provider: why'), no_free_model_reason: str('only if a team of 3+ has no free model: why none can do any part'), goal: str('self-contained goal'), done_when: str('checkable completion criterion'),
-      members: { type: 'array', items: schema({ agent: str('agent id from the Workers list'), grade: { type: 'string', enum: GRADES }, role: str('the role you defined for this member, a few words, in the language of the human'), personality: str('only in a team style: a character id of the cast listed in your instructions, or your own description of how this member speaks'), tasks: str('what this member does'), effort: { type: 'string', enum: LEVELS, description: 'reasoning level, matching the delegation tool used' }, replaces: str('name of the member this one replaces after a failure'), files: { type: 'array', items: { type: 'string' } }, criteria: { type: 'array', items: { type: 'string' }, description: 'acceptance criteria of this ticket, each checkable' }, blocked_by: { type: 'array', items: { type: 'integer' }, description: 'positions (1 = first member of this list) of the members who must deliver first' } }, ['agent', 'grade', 'role', 'tasks']) } },
+      members: { type: 'array', items: schema({ agent: str('agent id from the Workers list'), grade: { type: 'string', enum: GRADES }, role: str('the role of this member, a few words, in the language of the human'), kind: { type: 'array', items: { type: 'string', enum: ROLES.map(r => r.id) }, description: 'the usual role(s) it holds, from the list in your instructions; leave out for a role of your own' }, expertise: str('what this member must know, e.g. "hydrology, R"'), personality: str('only in a team style: a character id of the cast listed in your instructions, or your own description of how this member speaks'), tasks: str('what this member does'), effort: { type: 'string', enum: LEVELS, description: 'reasoning level, matching the delegation tool used' }, replaces: str('name of the member this one replaces after a failure'), files: { type: 'array', items: { type: 'string' } }, criteria: { type: 'array', items: { type: 'string' }, description: 'acceptance criteria of this ticket, each checkable' }, blocked_by: { type: 'array', items: { type: 'integer' }, description: 'positions (1 = first member of this list) of the members who must deliver first' } }, ['agent', 'grade', 'role', 'tasks']) } },
       ['title', 'goal', 'done_when', 'members']), team],
   forum_react: ['Orchestrator: react to what happens in a team thread with ONE emoji and a short line (90 characters), shown to the human as a small bubble. Wakes nobody, costs the team nothing. Sparingly (4 per mission): a question you wonder about (🤔 ❓), a warning (⚠️ 🚧), a milestone (🎉 ✅ 🙌), noticing something (👀 🔥 🧐 😅 👍).',
     schema({ thread: str('team thread id'), emoji: { type: 'string', enum: REACTIONS }, text: str('one short line, 90 characters max; name members without @') }, ['thread', 'emoji', 'text']), react],

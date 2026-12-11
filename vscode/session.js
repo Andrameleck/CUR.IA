@@ -131,7 +131,7 @@ class Session {
     }
     if (e.type === 'tool_call') {
       if (e.tool === 'mcp__forum__forum_team') {
-        request.team = (e.input.members || []).map(m => ({ agent: m.agent, grade: m.grade, role: m.role, personality: m.personality, duty: m.tasks, effort: this.effortOf(m.agent, m.effort) }))
+        request.team = (e.input.members || []).map(m => ({ agent: m.agent, grade: m.grade, role: [m.role, m.expertise].filter(Boolean).join(' — '), personality: m.personality, duty: m.tasks, effort: this.effortOf(m.agent, m.effort) }))
       }
       if (e.tool.startsWith('agent_')) {
         // agent_<model> or agent_<model>__<reasoning level>
